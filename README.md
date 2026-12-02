@@ -1,36 +1,269 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GDG on Campus: Website and 3D Ticket Booking
 
-## Getting Started
+An animated landing page for a GDG on Campus chapter, plus event ticket booking where students pick their exact seat in a 3D model of the auditorium.
 
-First, run the development server:
+> **Status:** the landing page and the 3D seat picker are built. Booked seats are fake data for now. Seat holding, payment, QR tickets and check-in are designed below but not built yet.
+
+---
+
+## Contents
+
+1. [Features](#features)
+2. [Tech stack](#tech-stack)
+3. [Getting started](#getting-started)
+4. [Project structure](#project-structure)
+5. [System design](#system-design)
+6. [Capacity and scaling](#capacity-and-scaling)
+7. [Security](#security)
+8. [Roadmap](#roadmap)
+
+---
+
+## Features
+
+### Landing page (`/`)
+| Section | Effect | How it is built |
+|---|---|---|
+| Preloader | The GDG `< >` logo pops in, a 0–100% counter runs, then "Enter" splits the logo apart and wipes the screen | GSAP timeline, SVG |
+| Hero | Glossy 3D pills and brackets that float, follow the mouse and fly toward you as you scroll | React Three Fiber, GSAP ScrollTrigger (pin + scrub) |
+| About | Each word lights up as you scroll | ScrollTrigger scrub on word spans |
+| Stats | Numbers count up the first time they appear | ScrollTrigger `once` |
+| Tech marquee | Two endless rows that speed up with scroll speed | `gsap.ticker` + Lenis velocity |
+| Events | Vertical scroll moves cards sideways, with parallax numbers | Pinned horizontal scroll, `containerAnimation` |
+| Call to action | A blue circle grows to fill the section, the title rises in letter by letter, and the button follows the cursor | `clip-path` scrub, SplitText |
+| Always on screen | Nav that hides while scrolling down, Google-colour progress bar | Lenis direction, ScrollTrigger |
+
+"I don't like animations" on the preloader skips the intro and turns off smooth scrolling.
+
+### Ticket booking (`/book`)
+- 200 theatre chairs in 10 curved, stepped rows (A–J) facing a stage and screen.
+- All chairs render as **one instanced mesh** (one draw call), so it runs smoothly on phones.
+- Hover a seat to highlight it. Click to select it, and the camera flies to the **view from that seat**.
+- Price tiers: rows A–C ₹499, D–G ₹299, H–J ₹199. Up to 4 seats per booking.
+- Drag to orbit and scroll to zoom. The camera can't go under the floor.
+
+---
+
+## Tech stack
+
+| Layer | Choice | Why |
+|---|---|---|
+| Framework | Next.js 16 (App Router), TypeScript | Static pages and API routes in one project, easy Vercel deploy |
+| Styling | Tailwind CSS 4, Google Sans | Fast to build, Google look |
+| Animation | GSAP 3 (ScrollTrigger, SplitText), `@gsap/react` | Industry standard for scroll animation. All plugins are free |
+| Smooth scroll | Lenis | Smooth scrolling that stays in sync with ScrollTrigger |
+| 3D | three.js, React Three Fiber, Drei | 3D written as React components |
+| Backend *(planned)* | Firebase Auth, Firestore, Cloud Functions | Live seat updates, transactions, generous free tier, GDG-friendly |
+| Payments *(planned)* | Razorpay | UPI and cards in India, simple webhooks |
+| Email *(planned)* | Resend | Ticket emails with a QR code |
+| Hosting | Vercel (frontend), Firebase (backend) | Free tiers cover a college event |
+
+---
+
+## Getting started
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cd web
+npm install
+npm run dev          # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+```bash
+npm run build && npm start   # production build
+npm run lint
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Node 20 or newer is required.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Editing content
+All the text (college name, stats, events, the about statement, the next event) lives in **`src/lib/site.ts`**. You don't need to touch the components to change it.
 
-## Learn More
+---
 
-To learn more about Next.js, take a look at the following resources:
+## Project structure
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+web/src
+├── app
+│   ├── layout.tsx            # fonts, metadata
+│   ├── globals.css           # theme colours, glass buttons
+│   ├── page.tsx              # landing page
+│   └── book/page.tsx         # ticket booking page
+├── components
+│   ├── Landing.tsx           # puts the landing sections together
+│   ├── SmoothScroll.tsx      # Lenis + GSAP ticker
+│   ├── Preloader.tsx
+│   ├── Hero.tsx / HeroScene.tsx   # title + 3D floating shapes
+│   ├── Statement.tsx, Stats.tsx, Marquee.tsx, Events.tsx, CTA.tsx
+│   ├── Chrome.tsx            # nav, progress bar, footer
+│   ├── Logo.tsx              # GDG < > mark (SVG)
+│   ├── SeatPicker.tsx        # 3D auditorium + booking panel
+│   └── SeatPickerClient.tsx  # browser-only loader for WebGL
+└── lib
+    ├── gsap.ts               # registers plugins, shared scroll state
+    └── site.ts               # all editable content
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+---
 
-## Deploy on Vercel
+## System design
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Architecture
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```mermaid
+flowchart LR
+  U[Student browser] -->|static pages| V[Vercel CDN]
+  U -->|Sign in with Google| A[Firebase Auth]
+  U -->|live seat map: onSnapshot| F[(Firestore)]
+  U -->|hold seats| H[Cloud Function: holdSeats]
+  H -->|transaction| F
+  U -->|pay| R[Razorpay Checkout]
+  R -->|webhook: payment.captured| W[Cloud Function: confirmBooking]
+  W -->|transaction: held → booked| F
+  W --> E[Resend: email QR ticket]
+  S[Scheduled function every minute] -->|release expired holds| F
+  C[Volunteer check-in page] -->|scan QR, mark used| F
+```
+
+The browser **never writes seat status directly**. It reads seats live, but every change goes through a Cloud Function, so the rules can't be bypassed from DevTools.
+
+### Data model (Firestore)
+
+```
+events/{eventId}
+  name, date, venue, rows, seatsPerRow, priceTiers, salesOpenAt, salesCloseAt
+  stats: { available, held, booked }          # maintained by functions
+
+events/{eventId}/seats/{seatId}               # e.g. "C12", one document per seat
+  row, col, tier, price
+  status: "available" | "held" | "booked"
+  heldBy: uid | null
+  holdExpiresAt: timestamp | null
+  bookingId: string | null
+
+bookings/{bookingId}
+  uid, eventId, seatIds[], amount
+  status: "pending" | "paid" | "failed" | "refunded" | "expired"
+  razorpayOrderId, razorpayPaymentId
+  ticketCode                                   # random, put in the QR code
+  checkedInAt: timestamp | null
+  createdAt
+
+users/{uid}
+  name, email, college, rollNo
+```
+
+**Why one document per seat?** Firestore can sustain about **1 write per second on a single document**. If all seats lived in one document, everyone would fight over that one document during a booking rush. With one document per seat, writes are spread out, and two students only conflict when they pick the *same* seat, which is exactly the conflict we want to detect.
+
+### Booking flow (no double booking)
+
+```mermaid
+sequenceDiagram
+  participant S as Student
+  participant H as holdSeats()
+  participant DB as Firestore
+  participant RP as Razorpay
+  participant C as confirmBooking()
+
+  S->>H: hold ["C11","C12"]
+  H->>DB: transaction: read both seats
+  alt any seat booked, or held by someone else and not expired
+    H-->>S: 409 "Seat just got taken"
+  else all free
+    H->>DB: set status=held, heldBy=uid, holdExpiresAt=now+8min
+    H->>DB: create booking (pending)
+    H->>RP: create order (amount computed on the server)
+    H-->>S: orderId
+  end
+  S->>RP: pay (UPI / card)
+  RP->>C: webhook payment.captured (signed)
+  C->>C: verify signature
+  C->>DB: transaction: seats held by this booking → booked, booking → paid
+  C-->>S: email QR ticket
+```
+
+Rules this flow enforces:
+1. **Transactions** read and write the seats together. If two students click C12 at the same moment, Firestore retries one transaction, which then sees `held` and fails cleanly.
+2. **Holds expire after 8 minutes.** A scheduled function frees expired holds every minute. The client also treats `held` with a past `holdExpiresAt` as available, so seats free up even between runs.
+3. **The price is calculated on the server** from the seat tiers. The client's total is only for display.
+4. **Payment is confirmed only by the signed Razorpay webhook**, never by the browser saying "it worked". The webhook is idempotent: if it arrives twice for the same payment, nothing happens the second time.
+5. **Late payment edge case:** if payment succeeds after the hold expired and someone else took the seat, mark the booking `refunded` and refund automatically through Razorpay.
+6. **Limits:** at most 4 seats per booking and 1 active hold per user.
+
+### Check-in
+Each ticket's QR code holds the random `ticketCode`, not personal data. The volunteer page (volunteers only, enforced with an Auth custom claim) scans it, looks up the booking and sets `checkedInAt` in a transaction, so the same ticket can't be scanned in twice.
+
+---
+
+## Capacity and scaling
+
+These are **estimates** for planning. Check them against current Firebase, Vercel and Razorpay pricing and limits before the event.
+
+### What one event looks like
+| Item | Typical college event | Large event |
+|---|---|---|
+| Seats | 200–500 | 2,000 |
+| Students opening the page in the first 10 minutes | 1,000–2,000 | 10,000 |
+| Peak booking attempts | 20–50 per second | 200 per second |
+
+### Where the limits are
+| Part | Limit | Effect on us |
+|---|---|---|
+| Static pages on the Vercel CDN | Effectively unlimited for this traffic | The landing page and 3D scene are static files, so traffic spikes are absorbed by the CDN |
+| 3D rendering | Runs on the student's device | 200–2,000 instanced chairs = 1 draw call. Fine on mid-range phones |
+| Firestore concurrent listeners | Up to about 1,000,000 per database | 10,000 people watching the seat map live is well within this |
+| Firestore writes per document | About 1 per second sustained | One document per seat, so only same-seat clashes compete, and those are supposed to fail |
+| Firestore writes per database | Thousands per second | A booking rush is 2–3 writes per booking (seats + booking) |
+| Cloud Functions | Auto-scale to many instances | Set `minInstances: 1` during ticket sales to avoid cold starts |
+
+### Read cost (the part that actually matters)
+Each viewer that opens the live seat map reads **every seat document once**, plus one read per seat change after that.
+
+- 500 seats × 2,000 viewers = **1,000,000 reads** just to open the page.
+- The Firebase free (Spark) plan allows about **50,000 reads per day**, so a real launch needs the **Blaze** (pay-as-you-go) plan. At current rates that is roughly a few US dollars for this traffic. Set a **budget alert**.
+
+To cut reads by about 99%, add a **summary document**: a single `events/{id}/seatmap/summary` document holding a compact status string for every seat (for example `"AAAHBB..."`), updated by the functions. Viewers listen to that one document instead of hundreds. A 2,000-seat map is about 2 KB, well under Firestore's 1 MB document limit. Keep the per-seat documents for transactions.
+
+### Handling the opening rush
+- Open sales at a set time (`salesOpenAt`) and show a countdown, so traffic doesn't hit before you're ready.
+- Optional **queue**: when holds per second go over a threshold, put new visitors in a short virtual waiting room (a Firestore counter plus a client-side countdown).
+- Rate limit `holdSeats` per user (for example 5 calls per minute) with Firebase App Check, to block bots.
+
+### Performance targets
+| Metric | Target |
+|---|---|
+| Landing page Largest Contentful Paint | < 2.5 s on 4G |
+| 3D seat map interactive | < 3 s on a mid-range phone |
+| Frame rate while orbiting | 60 fps desktop, 30+ fps phones (`dpr` capped at 1.5) |
+| Hold response (click → seat turns blue) | < 500 ms |
+
+---
+
+## Security
+
+- **Firestore rules:** clients can only *read* events and seats, and only read their *own* bookings and user document. All writes go through Cloud Functions using the Admin SDK.
+- **Auth:** Google sign-in. Optionally restrict to the college email domain in `holdSeats`.
+- **Payments:** verify the Razorpay webhook signature with the secret, which is kept in Firebase Secret Manager and never sent to the client.
+- **App Check** on functions to block scripted abuse.
+- **No personal data in QR codes or URLs.** The QR code holds only a random ticket code.
+- **Secrets:** `.env.local` is git-ignored. Never commit Razorpay or Firebase service-account keys.
+
+---
+
+## Roadmap
+
+- [x] Animated landing page
+- [x] 3D auditorium with instanced chairs, hover, select and view-from-seat
+- [ ] Firebase Auth (Google sign-in)
+- [ ] Firestore seat data and the live seat map
+- [ ] `holdSeats` function with transactions and hold expiry
+- [ ] Razorpay order and webhook → `confirmBooking`
+- [ ] QR ticket email (Resend)
+- [ ] Volunteer check-in scanner
+- [ ] Admin page: create events, set the seat layout and prices, export attendees
+- [ ] Accessibility: a 2D list view of seats for screen readers and keyboard users
+- [ ] Real chair and hall models (GLB from Blender)
+
+---
+
+*Built by the GDG on Campus team. This is a community project, not an official Google product.*

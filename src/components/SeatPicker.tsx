@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, ThreeEvent } from "@react-three/fiber";
 import { CameraControls } from "@react-three/drei";
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { GOOGLE } from "@/lib/site";
 
 // ---- Layout -------------------------------------------------------------
@@ -14,14 +16,17 @@ const ROW_LABELS = "ABCDEFGHIJ";
 
 export type Seat = { id: string; row: number; col: number; pos: THREE.Vector3; rotY: number; booked: boolean };
 
+const SEAT_GAP = 0.85; // distance between seat centres along a row
+
 // Rows curve around the stage and step up like an auditorium.
 function buildSeats(): Seat[] {
   const seats: Seat[] = [];
   for (let r = 0; r < ROWS; r++) {
-    const radius = 8 + r * 1.1;
-    const spread = 0.9; // radians the row covers
+    const radius = 8 + r * 1.15;
+    const step = SEAT_GAP / radius; // same spacing on every row, so back rows are wider
+    const spread = step * (PER_ROW - 1);
     for (let c = 0; c < PER_ROW; c++) {
-      const a = -spread / 2 + (spread * c) / (PER_ROW - 1);
+      const a = -spread / 2 + step * c;
       const x = Math.sin(a) * radius;
       const z = Math.cos(a) * radius - 6;
       const y = r * 0.35;
@@ -31,6 +36,27 @@ function buildSeats(): Seat[] {
     }
   }
   return seats;
+}
+
+// One theatre chair (cushion, tilted backrest, armrests, base) merged into a
+// single geometry so all 200 seats still render in one draw call.
+let chairGeometry: THREE.BufferGeometry | null = null;
+function getChair() {
+  if (chairGeometry) return chairGeometry;
+  const part = (w: number, h: number, d: number, r: number, x: number, y: number, z: number, tilt = 0) => {
+    const g = new RoundedBoxGeometry(w, h, d, 3, r);
+    if (tilt) g.rotateX(tilt);
+    g.translate(x, y, z);
+    return g;
+  };
+  chairGeometry = mergeGeometries([
+    part(0.64, 0.14, 0.56, 0.06, 0, 0.06, -0.02), // cushion
+    part(0.64, 0.66, 0.12, 0.06, 0, 0.42, 0.3, 0.14), // backrest, leaning back
+    part(0.08, 0.3, 0.56, 0.035, -0.36, 0.12, 0), // left armrest
+    part(0.08, 0.3, 0.56, 0.035, 0.36, 0.12, 0), // right armrest
+    part(0.46, 0.22, 0.36, 0.03, 0, -0.14, 0.04), // base
+  ])!;
+  return chairGeometry;
 }
 
 export const priceFor = (row: number) => (row < 3 ? 499 : row < 7 ? 299 : 199);
@@ -104,9 +130,8 @@ function Seats({
         if (i !== null && !seats[i].booked) onPick(seats[i]);
       }}
     >
-      {/* Simple chair: one box is enough at this distance and keeps it fast on phones. */}
-      <boxGeometry args={[0.7, 0.55, 0.7]} />
-      <meshStandardMaterial roughness={0.6} />
+      <primitive object={getChair()} attach="geometry" />
+      <meshStandardMaterial roughness={0.55} />
     </instancedMesh>
   );
 }
@@ -139,7 +164,7 @@ function Hall() {
   );
 }
 
-const OVERVIEW: [number, number, number, number, number, number] = [0, 14, 22, 0, 0, 2];
+const OVERVIEW: [number, number, number, number, number, number] = [0, 15, 23, 0, 0, 3];
 
 function Scene({
   seats,

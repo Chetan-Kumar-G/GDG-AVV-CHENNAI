@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-paper: #f3f2ee;
+  --color-ink: #111111;
+  --color-g-blue: #4285f4;
+  --color-g-red: #ea4335;
+  --color-g-yellow: #f9ab00;
+  --color-g-green: #34a853;
+  --font-sans: var(--font-gsans), system-ui, sans-serif;
+  --font-mono: var(--font-gmono), ui-monospace, monospace;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+/* Frosted pill buttons */
+@utility btn-glass {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  padding: 0.7rem 1.3rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--color-ink);
+  background: rgb(255 255 255 / 0.55);
+  border: 1px solid rgb(17 17 17 / 0.08);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 6px 24px -8px rgb(66 133 244 / 0.35);
+  transition: transform 0.3s, background 0.3s, box-shadow 0.3s;
+  &:hover {
+    transform: translateY(-2px);
+    background: rgb(255 255 255 / 0.85);
+    box-shadow: 0 10px 30px -8px rgb(234 67 53 / 0.35);
+  }
+}
+
+@utility btn-glass--dark {
+  color: #fff;
+  background: rgb(17 17 17 / 0.88);
+  &:hover {
+    background: #111;
+  }
+}

@@ -2,7 +2,7 @@
 
 export const site = {
   chapter: "GDG on Campus",
-  college: "Your College Name",
+  college: "Amrita Vishwa Vidyapeetham",
   city: "Chennai",
   tagline: "Build, learn and ship with the student developer community on campus.",
   nextEvent: {

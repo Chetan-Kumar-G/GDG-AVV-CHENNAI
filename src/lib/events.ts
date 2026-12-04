@@ -1,0 +1,65 @@
+// Shapes that leave the server. Safe to import from client components.
+
+export type Person = { id: string; name: string; avatarUrl: string; removed: boolean };
+
+export type EventKind = "Workshop" | "Study Jam" | "Hackathon" | "Talk" | "Meetup" | "Other";
+export type EventStatus = "draft" | "published" | "cancelled";
+export type TaskStatus = "todo" | "doing" | "done";
+
+export type ClubEvent = {
+  id: string;
+  title: string;
+  slug: string;
+  kind: EventKind;
+  status: EventStatus;
+  summary: string;
+  description: string;
+  venue: string;
+  startsAt: string;
+  endsAt: string | null;
+  posterUrl: string;
+  registrationUrl: string;
+  lead: Person | null;
+};
+
+export type Task = {
+  id: string;
+  eventId: string;
+  title: string;
+  notes: string;
+  status: TaskStatus;
+  dueAt: string | null;
+  assignee: Person | null;
+  completedAt: string | null;
+};
+
+export type TaskWithEvent = Task & { event: { title: string; slug: string } };
+
+export const KIND_COLORS: Record<EventKind, string> = {
+  Workshop: "#4285F4",
+  "Study Jam": "#34A853",
+  Hackathon: "#EA4335",
+  Talk: "#F9AB00",
+  Meetup: "#4285F4",
+  Other: "#5f6368",
+};
+
+export const TASK_COLUMNS: { status: TaskStatus; label: string; color: string }[] = [
+  { status: "todo", label: "To do", color: "#5f6368" },
+  { status: "doing", label: "Doing", color: "#4285F4" },
+  { status: "done", label: "Done", color: "#34A853" },
+];
+
+export function isOverdue(t: Pick<Task, "dueAt" | "status">) {
+  return t.status !== "done" && !!t.dueAt && new Date(t.dueAt).getTime() < Date.now();
+}
+
+/** Upcoming (soonest first) and past (latest first). An event is past once it has ended. */
+export function splitByTime(events: ClubEvent[]) {
+  const now = Date.now();
+  const end = (e: ClubEvent) => new Date(e.endsAt ?? e.startsAt).getTime();
+  return {
+    upcoming: events.filter((e) => end(e) >= now).sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
+    past: events.filter((e) => end(e) < now).sort((a, b) => b.startsAt.localeCompare(a.startsAt)),
+  };
+}

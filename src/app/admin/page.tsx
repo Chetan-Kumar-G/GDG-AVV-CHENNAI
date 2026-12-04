@@ -7,6 +7,7 @@ import PortalHeader from "@/components/portal/PortalHeader";
 import Avatar from "@/components/portal/Avatar";
 import { site } from "@/lib/site";
 import AddMemberForm from "./AddMemberForm";
+import AdminTabs from "@/components/portal/AdminTabs";
 
 export const metadata = { title: `Admin · ${site.chapter}` };
 
@@ -55,6 +56,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin">["se
     <>
       <PortalHeader user={me} />
       <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+        <AdminTabs active="members" />
         {sp.deleted === "1" && (
           <p className="mb-6 rounded-xl bg-g-green/10 px-4 py-3 text-sm text-[#1e7e34]">Member deleted permanently.</p>
         )}

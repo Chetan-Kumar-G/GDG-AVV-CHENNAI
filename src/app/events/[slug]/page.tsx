@@ -1,0 +1,78 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { isDbConfigured } from "@/lib/db/mongoose";
+import { getPublicEvent } from "@/lib/events-data";
+import { KIND_COLORS } from "@/lib/events";
+import { formatDateTime } from "@/lib/time";
+import PortalHeader from "@/components/portal/PortalHeader";
+import { site } from "@/lib/site";
+
+export const metadata = { title: `Event · ${site.chapter}` };
+
+export default function EventPage(props: PageProps<"/events/[slug]">) {
+  return (
+    <>
+      <PortalHeader />
+      <Suspense fallback={<p className="p-10 text-center text-sm text-ink/50">Loading event…</p>}>
+        <Content params={props.params} />
+      </Suspense>
+    </>
+  );
+}
+
+async function Content({ params }: { params: PageProps<"/events/[slug]">["params"] }) {
+  await connection();
+  if (!isDbConfigured()) notFound();
+  const { slug } = await params;
+  const e = await getPublicEvent(slug);
+  if (!e) notFound(); // drafts are not public
+  const color = KIND_COLORS[e.kind];
+  const past = new Date(e.endsAt ?? e.startsAt) < new Date();
+
+  return (
+    <main className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
+      <Link href="/events" className="text-sm text-ink/60 hover:text-ink">
+        ← All events
+      </Link>
+      {e.posterUrl && (
+        // eslint-disable-next-line @next/next/no-img-element -- admins paste any image URL
+        <img src={e.posterUrl} alt="" referrerPolicy="no-referrer" className="mt-6 aspect-[2/1] w-full rounded-3xl object-cover" />
+      )}
+      <div className="mt-6 flex flex-wrap items-center gap-2 text-sm">
+        <span className="rounded-full px-3 py-1 font-medium" style={{ background: `${color}1a`, color }}>
+          {e.kind}
+        </span>
+        {e.status === "cancelled" && <span className="rounded-full bg-g-red/10 px-3 py-1 font-medium text-g-red">Cancelled</span>}
+        {past && e.status !== "cancelled" && <span className="rounded-full bg-ink/5 px-3 py-1 text-ink/60">Past event</span>}
+      </div>
+      <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">{e.title}</h1>
+      <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
+        <div className="rounded-2xl bg-white p-4 ring-1 ring-ink/5">
+          <dt className="text-ink/50">When</dt>
+          <dd className="mt-1 font-medium">
+            {formatDateTime(e.startsAt)}
+            {e.endsAt && <span className="block font-normal text-ink/60">until {formatDateTime(e.endsAt)}</span>}
+          </dd>
+        </div>
+        <div className="rounded-2xl bg-white p-4 ring-1 ring-ink/5">
+          <dt className="text-ink/50">Where</dt>
+          <dd className="mt-1 font-medium">{e.venue || "To be announced"}</dd>
+        </div>
+      </dl>
+      {e.registrationUrl && !past && e.status !== "cancelled" && (
+        <a
+          href={e.registrationUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-6 inline-flex rounded-full bg-ink px-6 py-3 text-sm font-medium text-white hover:bg-black"
+        >
+          Register →
+        </a>
+      )}
+      {e.summary && <p className="mt-8 text-lg text-ink/80">{e.summary}</p>}
+      {e.description && <div className="mt-4 whitespace-pre-line leading-relaxed text-ink/75">{e.description}</div>}
+    </main>
+  );
+}

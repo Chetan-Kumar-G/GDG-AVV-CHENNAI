@@ -52,6 +52,13 @@ Stored in **MongoDB** (Mongoose).
 - **`/team`** is the public team page: active members with "show on team page" on, sorted by order.
 - Safety: passwords hashed with bcrypt, signed httpOnly session cookie, 5 wrong passwords locks the account for 15 minutes, every page and action re-checks the account in the database (so removing someone or changing their role takes effect immediately), and the club can never be left without an admin.
 
+### Events and task boards (`/events`, `/admin/events`, `/events/[slug]/board`)
+- **Admins create events** (type, date and time in India time, venue, summary, description, poster, registration link) and pick an **event lead**.
+- **Draft** events are only visible to the team. **Published** ones appear on the public `/events` page; **Cancelled** ones stay listed with a badge.
+- Every event has a **task board** (To do, Doing, Done). Admins and the event lead add tasks, assign them, set due dates and edit or delete them. Overdue tasks are marked in red.
+- **Every signed-in member** can see every board. Members can move only the tasks assigned to them.
+- Members see **My tasks** and **Upcoming events** on their profile page.
+
 #### Setting it up
 1. Copy `.env.example` to `.env.local` and fill in `MONGODB_URI` and `SESSION_SECRET`.
 2. Create the first admin:

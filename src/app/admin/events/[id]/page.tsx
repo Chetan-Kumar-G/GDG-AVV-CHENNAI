@@ -1,0 +1,86 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { requireAdmin } from "@/lib/auth/dal";
+import { getEventById, listActiveMembers } from "@/lib/events-data";
+import PortalHeader from "@/components/portal/PortalHeader";
+import AdminTabs from "@/components/portal/AdminTabs";
+import StatusBadge from "@/components/portal/StatusBadge";
+import { site } from "@/lib/site";
+import EventForm, { DeleteEventForm } from "../EventForm";
+
+export const metadata = { title: `Edit event · ${site.chapter}` };
+
+export default function EditEventPage(props: PageProps<"/admin/events/[id]">) {
+  return (
+    <Suspense fallback={<p className="p-10 text-center text-sm text-ink/50">Loading event…</p>}>
+      <Content params={props.params} searchParams={props.searchParams} />
+    </Suspense>
+  );
+}
+
+async function Content({
+  params,
+  searchParams,
+}: {
+  params: PageProps<"/admin/events/[id]">["params"];
+  searchParams: PageProps<"/admin/events/[id]">["searchParams"];
+}) {
+  const me = await requireAdmin();
+  const { id } = await params;
+  const sp = await searchParams;
+  const [event, members] = await Promise.all([getEventById(id), listActiveMembers()]);
+  if (!event) notFound();
+
+  // Keep a removed lead visible in the dropdown so saving doesn't silently clear it.
+  const leadOptions = event.lead && !members.some((m) => m.id === event.lead!.id) ? [event.lead, ...members] : members;
+
+  return (
+    <>
+      <PortalHeader user={me} />
+      <main className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
+        <AdminTabs active="events" />
+        <Link href="/admin/events" className="text-sm text-ink/60 hover:text-ink">
+          ← All events
+        </Link>
+        {sp.created === "1" && (
+          <p className="mt-4 rounded-xl bg-g-green/10 px-4 py-3 text-sm text-[#1e7e34]">
+            Event created. Next, open the task board and add the jobs that need doing.
+          </p>
+        )}
+
+        <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div className="text-xs">
+              <StatusBadge status={event.status} />
+            </div>
+            <h1 className="mt-2 text-3xl font-semibold tracking-tight">{event.title}</h1>
+          </div>
+          <div className="flex gap-2 text-sm">
+            <Link href={`/events/${event.slug}/board`} className="rounded-full bg-ink px-5 py-2.5 font-medium text-white">
+              Open task board
+            </Link>
+            {event.status !== "draft" && (
+              <Link href={`/events/${event.slug}`} className="rounded-full px-5 py-2.5 ring-1 ring-ink/10 hover:bg-ink/5">
+                View public page
+              </Link>
+            )}
+          </div>
+        </div>
+
+        <section className="mt-6 rounded-3xl bg-white p-6 ring-1 ring-ink/5 sm:p-8">
+          <h2 className="mb-5 text-lg font-semibold">Event details</h2>
+          <EventForm event={event} members={leadOptions} />
+        </section>
+
+        <section className="mt-6 rounded-3xl bg-white p-6 ring-1 ring-g-red/20 sm:p-8">
+          <h2 className="text-lg font-semibold">Delete event</h2>
+          <p className="mb-4 mt-1 text-sm text-ink/60">
+            Removes the event and every task on its board. To keep the history, set it to Cancelled instead.
+          </p>
+          <DeleteEventForm id={event.id} title={event.title} />
+        </section>
+      </main>
+    </>
+  );
+}

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { unstable_rethrow } from "next/navigation";
 
 export type FormState = {
   ok?: string;
@@ -17,6 +18,7 @@ export function fromZod(err: z.ZodError): FormState {
 }
 
 export function dbErrorState(err: unknown): FormState {
+  unstable_rethrow(err); // let redirect() and notFound() through
   const e = err as { name?: string; code?: number; message?: string };
   if (e?.name === "DatabaseNotConfiguredError") return { error: "The database is not connected yet. Set MONGODB_URI." };
   if (e?.code === 11000) return { error: "A member with that email already exists.", fieldErrors: { email: "Already in use" } };

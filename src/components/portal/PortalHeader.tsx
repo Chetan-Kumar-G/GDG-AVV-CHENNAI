@@ -14,7 +14,10 @@ export default function PortalHeader({ user }: { user?: Member | null }) {
           <span className="hidden text-sm font-semibold sm:inline">{site.chapter}</span>
         </Link>
         <nav className="flex items-center gap-1 text-sm">
-          <Link href="/team" className="rounded-full px-3 py-1.5 hover:bg-ink/5">
+          <Link href="/events" className="rounded-full px-3 py-1.5 hover:bg-ink/5">
+            Events
+          </Link>
+          <Link href="/team" className="hidden rounded-full px-3 py-1.5 hover:bg-ink/5 sm:inline">
             Team
           </Link>
           {user && !user.mustChangePassword && (

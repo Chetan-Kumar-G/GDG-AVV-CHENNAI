@@ -50,7 +50,14 @@ Stored in **MongoDB** (Mongoose).
 - **Members** edit their own profile: name, photo URL, bio, branch, year, phone, skills, GitHub, LinkedIn, website.
 - **Admins** can add members, change designation, team, role (member/admin) and team-page order, hide someone from the team page, reset a password, remove a member from the website (blocks sign in, can be restored) and delete removed members permanently.
 - **`/team`** is the public team page: active members with "show on team page" on, sorted by order.
-- Safety: passwords hashed with bcrypt, signed httpOnly session cookie, 5 wrong passwords locks the account for 15 minutes, every page and action re-checks the account in the database (so removing someone or changing their role takes effect immediately), and the club can never be left without an admin.
+- Safety:
+  - Passwords hashed with bcrypt; signed, httpOnly, SameSite session cookie.
+  - 5 wrong passwords lock an account for 15 minutes, and one connection can try at most 20 logins per 15 minutes (counters stored in MongoDB).
+  - Every page and server action re-checks the account and its permissions in the database, so removing someone or changing their role takes effect immediately. The club can never be left without an admin.
+  - Injection: every input is validated with zod before it reaches MongoDB, IDs must be real 24-character ids, and search text is escaped before it is used in a regex.
+  - CSRF: server actions only accept requests from the site's own origin.
+  - Security headers on every page (Content Security Policy, no framing, no MIME sniffing, HSTS in production). Member-only pages send `noindex`, and `robots.txt` keeps crawlers out of them.
+- `/privacy` and `/terms` pages, linked from every footer and the login page. Set the club's contact email in `src/lib/site.ts`.
 
 ### Events and task boards (`/events`, `/admin/events`, `/events/[slug]/board`)
 - **Admins create events** (type, date and time in India time, venue, summary, description, poster, registration link) and pick an **event lead**.

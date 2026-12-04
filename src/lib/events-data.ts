@@ -1,5 +1,6 @@
 import "server-only";
-import { isValidObjectId, Types } from "mongoose";
+import { Types } from "mongoose";
+import { isObjectId } from "@/lib/db/ids";
 import { connectDB } from "@/lib/db/mongoose";
 import { Event } from "@/lib/db/event.model";
 import { Task } from "@/lib/db/task.model";
@@ -20,36 +21,65 @@ function toPerson(p: unknown): Person | null {
 
 const PERSON_FIELDS = "name avatarUrl status";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function toEvent(d: any): ClubEvent {
+// Lean documents as they come back from MongoDB. Refs are ids, or documents when populated.
+type EventLean = {
+  _id: Types.ObjectId;
+  title: string;
+  slug: string;
+  kind?: string | null;
+  status?: string | null;
+  summary?: string | null;
+  description?: string | null;
+  venue?: string | null;
+  startsAt: Date;
+  endsAt?: Date | null;
+  posterUrl?: string | null;
+  registrationUrl?: string | null;
+  lead?: unknown;
+};
+
+type TaskLean = {
+  _id: Types.ObjectId;
+  event: unknown;
+  title: string;
+  notes?: string | null;
+  status?: string | null;
+  dueAt?: Date | null;
+  assignee?: unknown;
+  completedAt?: Date | null;
+};
+
+const iso = (d?: Date | null) => (d ? new Date(d).toISOString() : null);
+
+function toEvent(d: EventLean): ClubEvent {
   return {
     id: String(d._id),
     title: d.title,
     slug: d.slug,
-    kind: d.kind as EventKind,
-    status: d.status as EventStatus,
+    kind: (d.kind ?? "Other") as EventKind,
+    status: (d.status ?? "draft") as EventStatus,
     summary: d.summary ?? "",
     description: d.description ?? "",
     venue: d.venue ?? "",
-    startsAt: new Date(d.startsAt).toISOString(),
-    endsAt: d.endsAt ? new Date(d.endsAt).toISOString() : null,
+    startsAt: iso(d.startsAt)!,
+    endsAt: iso(d.endsAt),
     posterUrl: d.posterUrl ?? "",
     registrationUrl: d.registrationUrl ?? "",
     lead: toPerson(d.lead),
   };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function toTask(d: any): TaskDTO {
+function toTask(d: TaskLean): TaskDTO {
+  const event = d.event as { _id?: Types.ObjectId } | Types.ObjectId;
   return {
     id: String(d._id),
-    eventId: String(d.event?._id ?? d.event),
+    eventId: String("_id" in event && event._id ? event._id : event),
     title: d.title,
     notes: d.notes ?? "",
-    status: d.status as TaskStatus,
-    dueAt: d.dueAt ? new Date(d.dueAt).toISOString() : null,
+    status: (d.status ?? "todo") as TaskStatus,
+    dueAt: iso(d.dueAt),
     assignee: toPerson(d.assignee),
-    completedAt: d.completedAt ? new Date(d.completedAt).toISOString() : null,
+    completedAt: iso(d.completedAt),
   };
 }
 
@@ -83,7 +113,7 @@ export async function listAllEvents() {
 }
 
 export async function getEventById(id: string) {
-  if (!isValidObjectId(id)) return null;
+  if (!isObjectId(id)) return null;
   await connectDB();
   const d = await Event.findById(id).populate("lead", PERSON_FIELDS).lean();
   return d ? toEvent(d) : null;
@@ -108,7 +138,7 @@ export async function getEventTasks(eventId: string) {
 export async function getTaskCounts(eventIds: string[]) {
   await connectDB();
   const rows = await Task.aggregate<{ _id: { event: Types.ObjectId; status: TaskStatus }; n: number }>([
-    { $match: { event: { $in: eventIds.filter(isValidObjectId).map((id) => new Types.ObjectId(id)) } } },
+    { $match: { event: { $in: eventIds.filter(isObjectId).map((id) => new Types.ObjectId(id)) } } },
     { $group: { _id: { event: "$event", status: "$status" }, n: { $sum: 1 } } },
   ]);
   const out: Record<string, { total: number; done: number }> = {};
@@ -127,14 +157,13 @@ export async function getMyOpenTasks(userId: string): Promise<TaskWithEvent[]> {
     .populate("event", "title slug")
     .populate("assignee", PERSON_FIELDS)
     .lean();
-  return (
-    docs
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      .filter((d: any) => d.event && typeof d.event === "object" && "slug" in d.event)
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      .map((d: any) => ({ ...toTask(d), event: { title: d.event.title, slug: d.event.slug } }))
-      .sort((a, b) => (a.dueAt ?? "9999").localeCompare(b.dueAt ?? "9999"))
-  );
+  const out: TaskWithEvent[] = [];
+  for (const d of docs) {
+    const event = d.event as unknown as { title?: string; slug?: string } | null;
+    if (!event?.slug) continue; // event was deleted
+    out.push({ ...toTask(d), event: { title: event.title ?? "", slug: event.slug } });
+  }
+  return out.sort((a, b) => (a.dueAt ?? "9999").localeCompare(b.dueAt ?? "9999"));
 }
 
 export async function listUpcomingForTeam(limit = 6) {

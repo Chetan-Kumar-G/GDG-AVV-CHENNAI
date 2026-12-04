@@ -7,6 +7,7 @@ import { getPublicEvent } from "@/lib/events-data";
 import { KIND_COLORS } from "@/lib/events";
 import { formatDateTime } from "@/lib/time";
 import PortalHeader from "@/components/portal/PortalHeader";
+import SiteFooter from "@/components/SiteFooter";
 import { site } from "@/lib/site";
 
 export const metadata = { title: `Event · ${site.chapter}` };
@@ -18,6 +19,7 @@ export default function EventPage(props: PageProps<"/events/[slug]">) {
       <Suspense fallback={<p className="p-10 text-center text-sm text-ink/50">Loading event…</p>}>
         <Content params={props.params} />
       </Suspense>
+      <SiteFooter />
     </>
   );
 }

@@ -1,7 +1,7 @@
 // The club runs in India, so every date typed into a form means India time,
 // whatever timezone the server happens to run in.
 
-export const TIME_ZONE = "Asia/Kolkata";
+const TIME_ZONE = "Asia/Kolkata";
 const OFFSET = "+05:30";
 const OFFSET_MS = 5.5 * 60 * 60 * 1000;
 

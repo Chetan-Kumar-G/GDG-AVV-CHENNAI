@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { isValidObjectId } from "mongoose";
+import { isObjectId } from "@/lib/db/ids";
 import { requireAdmin } from "@/lib/auth/dal";
 import { User } from "@/lib/db/user.model";
 import { toMember } from "@/lib/members";
@@ -26,7 +26,7 @@ const fmt = (iso: string | null) =>
 async function Content({ params }: { params: PageProps<"/admin/members/[id]">["params"] }) {
   const me = await requireAdmin();
   const { id } = await params;
-  if (!isValidObjectId(id)) notFound();
+  if (!isObjectId(id)) notFound();
   const doc = await User.findById(id).lean();
   if (!doc) notFound();
   const m = toMember(doc);

@@ -24,7 +24,7 @@ export default function ChangePasswordForm({ firstTime }: { firstTime: boolean }
         required
         minLength={8}
         error={state.fieldErrors?.next}
-        hint="At least 8 characters, with a letter and a number."
+        hint="8 to 72 characters, with a letter and a number."
       />
       <Field
         label="Confirm new password"

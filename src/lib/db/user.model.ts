@@ -2,8 +2,8 @@ import mongoose, { Schema, type InferSchemaType, type Model } from "mongoose";
 
 // Keep this file free of Next-only imports: scripts/create-admin.ts imports it with plain Node.
 
-export const ROLES = ["member", "admin"] as const;
-export const STATUSES = ["active", "removed"] as const;
+const ROLES = ["member", "admin"] as const;
+const STATUSES = ["active", "removed"] as const;
 
 const socialSchema = new Schema(
   {
@@ -52,7 +52,6 @@ const userSchema = new Schema(
 userSchema.index({ email: 1 }, { unique: true });
 userSchema.index({ status: 1, showOnTeamPage: 1, order: 1, name: 1 });
 
-export type UserDoc = InferSchemaType<typeof userSchema> & { _id: mongoose.Types.ObjectId };
 export type Role = (typeof ROLES)[number];
 
 export const User: Model<InferSchemaType<typeof userSchema>> =

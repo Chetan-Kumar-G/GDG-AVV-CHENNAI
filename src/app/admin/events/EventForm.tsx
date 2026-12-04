@@ -3,10 +3,8 @@
 import { useActionState } from "react";
 import { createEvent, deleteEvent, updateEvent } from "@/app/actions/events";
 import { Field, FormMessage, SubmitButton, TextArea } from "@/components/portal/ui";
-import type { ClubEvent, Person } from "@/lib/events";
+import { EVENT_KINDS, type ClubEvent, type Person } from "@/lib/events";
 import { toDateTimeInput } from "@/lib/time";
-
-const KINDS = ["Workshop", "Study Jam", "Hackathon", "Talk", "Meetup", "Other"];
 
 const selectClass = "w-full rounded-xl border border-ink/10 bg-white px-3.5 py-2.5 text-[15px]";
 
@@ -20,7 +18,7 @@ export default function EventForm({ event, members }: { event?: ClubEvent; membe
         <label className="block">
           <span className="mb-1.5 block text-sm font-medium text-ink/80">Type</span>
           <select name="kind" defaultValue={event?.kind ?? "Workshop"} className={selectClass}>
-            {KINDS.map((k) => (
+            {EVENT_KINDS.map((k) => (
               <option key={k}>{k}</option>
             ))}
           </select>

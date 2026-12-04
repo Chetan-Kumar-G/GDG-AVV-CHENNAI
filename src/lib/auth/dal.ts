@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
-import { isValidObjectId } from "mongoose";
+import { isObjectId } from "@/lib/db/ids";
 import { connectDB } from "@/lib/db/mongoose";
 import { User } from "@/lib/db/user.model";
 import { toMember, type Member } from "@/lib/members";
@@ -11,9 +11,9 @@ import { readSession } from "./session";
 // The cookie only says who you claim to be. The database decides if you are still allowed in,
 // so removing a member or changing their role takes effect on their very next request.
 
-export const getCurrentUser = cache(async (): Promise<Member | null> => {
+const getCurrentUser = cache(async (): Promise<Member | null> => {
   const session = await readSession();
-  if (!session || !isValidObjectId(session.uid)) return null;
+  if (!session || !isObjectId(session.uid)) return null;
 
   await connectDB();
   const doc = await User.findById(session.uid).lean();

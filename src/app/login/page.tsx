@@ -20,6 +20,16 @@ export default function LoginPage() {
         </div>
         <p className="mt-6 text-center text-xs text-ink/50">
           Forgot your password? Ask a club admin to reset it.
+          <br />
+          By signing in you agree to the{" "}
+          <Link href="/terms" className="underline hover:text-ink">
+            Terms
+          </Link>{" "}
+          and{" "}
+          <Link href="/privacy" className="underline hover:text-ink">
+            Privacy Policy
+          </Link>
+          .
         </p>
       </div>
     </main>

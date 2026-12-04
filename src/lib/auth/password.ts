@@ -24,7 +24,8 @@ export async function burnPasswordCheck(plain: string) {
   await bcrypt.compare(plain, await dummyHash);
 }
 
-export const PASSWORD_RULES = "At least 8 characters, with a letter and a number.";
+export const PASSWORD_RULES = "8 to 72 characters, with a letter and a number.";
+// bcrypt only reads the first 72 bytes, so longer passwords are refused rather than silently cut.
 export function isStrongPassword(p: string) {
-  return p.length >= 8 && p.length <= 128 && /[A-Za-z]/.test(p) && /\d/.test(p);
+  return p.length >= 8 && new TextEncoder().encode(p).length <= 72 && /[A-Za-z]/.test(p) && /\d/.test(p);
 }

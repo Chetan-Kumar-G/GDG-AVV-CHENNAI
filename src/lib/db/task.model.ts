@@ -1,6 +1,5 @@
 import mongoose, { Schema, type InferSchemaType, type Model } from "mongoose";
-
-export const TASK_STATUSES = ["todo", "doing", "done"] as const;
+import { TASK_STATUSES } from "@/lib/events";
 
 const taskSchema = new Schema(
   {

@@ -6,6 +6,7 @@ import { listPublicEvents } from "@/lib/events-data";
 import { KIND_COLORS, type ClubEvent } from "@/lib/events";
 import { formatDate, formatDateTime } from "@/lib/time";
 import PortalHeader from "@/components/portal/PortalHeader";
+import SiteFooter from "@/components/SiteFooter";
 import { site } from "@/lib/site";
 
 export const metadata = { title: `Events · ${site.chapter}`, description: `Workshops, hackathons and talks by ${site.chapter}.` };
@@ -22,6 +23,7 @@ export default function EventsPage() {
           <List />
         </Suspense>
       </main>
+      <SiteFooter />
     </>
   );
 }

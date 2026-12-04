@@ -2,29 +2,24 @@
 
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
-import { isValidObjectId } from "mongoose";
+import { isObjectId } from "@/lib/db/ids";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
-import { Event, EVENT_KINDS, EVENT_STATUSES } from "@/lib/db/event.model";
-import { Task, TASK_STATUSES } from "@/lib/db/task.model";
+import { Event } from "@/lib/db/event.model";
+import { Task } from "@/lib/db/task.model";
+import { EVENT_KINDS, EVENT_STATUSES, TASK_STATUSES } from "@/lib/events";
 import { User } from "@/lib/db/user.model";
 import { requireAdmin, requireUser } from "@/lib/auth/dal";
 import { canManageBoard, getEventById } from "@/lib/events-data";
-import { dbErrorState, formObject, fromZod, type FormState } from "@/lib/forms";
+import { dbErrorState, formObject, fromZod, optionalUrl, type FormState } from "@/lib/forms";
 import { parseDateInput, parseDateTimeInput } from "@/lib/time";
 
 /* ---------- validation ---------- */
 
-const optionalUrl = z
-  .string()
-  .trim()
-  .max(500)
-  .refine((v) => v === "" || /^https?:\/\/[^\s]+$/i.test(v), "Must start with http:// or https://");
-
 const optionalId = z
   .string()
   .trim()
-  .refine((v) => v === "" || isValidObjectId(v), "Unknown member")
+  .refine((v) => v === "" || isObjectId(v), "Unknown member")
   .transform((v) => v || null);
 
 const eventSchema = z
@@ -100,7 +95,7 @@ export async function createEvent(_prev: FormState, fd: FormData): Promise<FormS
 
 export async function updateEvent(id: string, _prev: FormState, fd: FormData): Promise<FormState> {
   await requireAdmin();
-  if (!isValidObjectId(id)) return { error: "Unknown event." };
+  if (!isObjectId(id)) return { error: "Unknown event." };
   const parsed = eventSchema.safeParse(formObject(fd));
   if (!parsed.success) return fromZod(parsed.error);
   try {
@@ -116,7 +111,7 @@ export async function updateEvent(id: string, _prev: FormState, fd: FormData): P
 
 export async function deleteEvent(id: string): Promise<FormState> {
   await requireAdmin();
-  if (!isValidObjectId(id)) return { error: "Unknown event." };
+  if (!isObjectId(id)) return { error: "Unknown event." };
   try {
     await Task.deleteMany({ event: id });
     await Event.deleteOne({ _id: id });
@@ -152,7 +147,7 @@ export async function createTask(eventId: string, _prev: FormState, fd: FormData
 }
 
 async function loadTaskForManager(taskId: string) {
-  if (!isValidObjectId(taskId)) return { error: "Unknown task." } as const;
+  if (!isObjectId(taskId)) return { error: "Unknown task." } as const;
   const me = await requireUser();
   const task = await Task.findById(taskId).lean();
   if (!task) return { error: "Task not found." } as const;

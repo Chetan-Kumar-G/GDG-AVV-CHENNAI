@@ -101,7 +101,17 @@ export function Footer() {
             <div className="text-sm">{site.college}</div>
           </div>
         </div>
-        <p className="text-sm">Made by students, for students. Not an official Google website.</p>
+        <div className="space-y-2 text-sm sm:text-right">
+          <p>Made by students, for students. Not an official Google website.</p>
+          <nav className="flex gap-4 sm:justify-end">
+            <Link href="/privacy" className="hover:text-white">
+              Privacy
+            </Link>
+            <Link href="/terms" className="hover:text-white">
+              Terms
+            </Link>
+          </nav>
+        </div>
       </div>
     </footer>
   );

@@ -21,12 +21,15 @@ export function dbErrorState(err: unknown): FormState {
   unstable_rethrow(err); // let redirect() and notFound() through
   const e = err as { name?: string; code?: number; message?: string };
   if (e?.name === "DatabaseNotConfiguredError") return { error: "The database is not connected yet. Set MONGODB_URI." };
-  if (e?.code === 11000) return { error: "A member with that email already exists.", fieldErrors: { email: "Already in use" } };
+  if (e?.code === 11000 && /email/.test(e.message ?? "")) {
+    return { error: "A member with that email already exists.", fieldErrors: { email: "Already in use" } };
+  }
+  if (e?.code === 11000) return { error: "That already exists. Please try again." };
   console.error("[action]", err);
   return { error: "Something went wrong talking to the database. Please try again." };
 }
 
-const optionalUrl = z
+export const optionalUrl = z
   .string()
   .trim()
   .max(500)

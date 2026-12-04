@@ -1,7 +1,5 @@
 import mongoose, { Schema, type InferSchemaType, type Model } from "mongoose";
-
-export const EVENT_KINDS = ["Workshop", "Study Jam", "Hackathon", "Talk", "Meetup", "Other"] as const;
-export const EVENT_STATUSES = ["draft", "published", "cancelled"] as const;
+import { EVENT_KINDS, EVENT_STATUSES } from "@/lib/events";
 
 const eventSchema = new Schema(
   {

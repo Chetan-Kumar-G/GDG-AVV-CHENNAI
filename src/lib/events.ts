@@ -2,9 +2,13 @@
 
 export type Person = { id: string; name: string; avatarUrl: string; removed: boolean };
 
-export type EventKind = "Workshop" | "Study Jam" | "Hackathon" | "Talk" | "Meetup" | "Other";
-export type EventStatus = "draft" | "published" | "cancelled";
-export type TaskStatus = "todo" | "doing" | "done";
+export const EVENT_KINDS = ["Workshop", "Study Jam", "Hackathon", "Talk", "Meetup", "Other"] as const;
+export const EVENT_STATUSES = ["draft", "published", "cancelled"] as const;
+export const TASK_STATUSES = ["todo", "doing", "done"] as const;
+
+export type EventKind = (typeof EVENT_KINDS)[number];
+export type EventStatus = (typeof EVENT_STATUSES)[number];
+export type TaskStatus = (typeof TASK_STATUSES)[number];
 
 export type ClubEvent = {
   id: string;

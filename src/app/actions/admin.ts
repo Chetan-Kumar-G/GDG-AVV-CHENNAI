@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
-import { isValidObjectId } from "mongoose";
+import { isObjectId } from "@/lib/db/ids";
 import { User } from "@/lib/db/user.model";
 import { requireAdmin } from "@/lib/auth/dal";
 import { hashPassword, initialPasswordFor } from "@/lib/auth/password";
@@ -38,7 +38,7 @@ export async function createMember(_prev: FormState, fd: FormData): Promise<Form
 
 export async function updateMember(id: string, _prev: FormState, fd: FormData): Promise<FormState> {
   const me = await requireAdmin();
-  if (!isValidObjectId(id)) return { error: "Unknown member." };
+  if (!isObjectId(id)) return { error: "Unknown member." };
   const parsed = memberAdminSchema.safeParse(formObject(fd));
   if (!parsed.success) return fromZod(parsed.error);
 
@@ -72,7 +72,7 @@ export async function updateMember(id: string, _prev: FormState, fd: FormData): 
 
 export async function resetMemberPassword(id: string): Promise<FormState> {
   await requireAdmin();
-  if (!isValidObjectId(id)) return { error: "Unknown member." };
+  if (!isObjectId(id)) return { error: "Unknown member." };
   try {
     const target = await User.findById(id).lean();
     if (!target) return { error: "Member not found." };
@@ -96,7 +96,7 @@ export async function resetMemberPassword(id: string): Promise<FormState> {
 
 export async function setMemberStatus(id: string, status: "active" | "removed"): Promise<FormState> {
   const me = await requireAdmin();
-  if (!isValidObjectId(id)) return { error: "Unknown member." };
+  if (!isObjectId(id)) return { error: "Unknown member." };
   try {
     if (status === "removed") {
       if (id === me.id) return { error: "You can't remove yourself." };
@@ -118,7 +118,7 @@ export async function setMemberStatus(id: string, status: "active" | "removed"):
 
 export async function deleteMember(id: string): Promise<FormState> {
   const me = await requireAdmin();
-  if (!isValidObjectId(id)) return { error: "Unknown member." };
+  if (!isObjectId(id)) return { error: "Unknown member." };
   if (id === me.id) return { error: "You can't delete yourself." };
   try {
     const target = await User.findById(id).lean();

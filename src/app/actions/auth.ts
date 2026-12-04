@@ -2,16 +2,17 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { connectDB } from "@/lib/db/mongoose";
 import { User } from "@/lib/db/user.model";
 import { requireUser } from "@/lib/auth/dal";
 import { createSession, deleteSession } from "@/lib/auth/session";
 import { burnPasswordCheck, hashPassword, isStrongPassword, PASSWORD_RULES, verifyPassword } from "@/lib/auth/password";
 import { dbErrorState, emailField, fromZod, type FormState } from "@/lib/forms";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 const MAX_ATTEMPTS = 5;
 const LOCK_MINUTES = 15;
 const BAD_LOGIN: FormState = { error: "Wrong email or password." };
+const SLOW_DOWN: FormState = { error: "Too many attempts. Please wait 15 minutes and try again." };
 
 const loginSchema = z.object({
   email: emailField,
@@ -25,7 +26,10 @@ export async function login(_prev: FormState, fd: FormData): Promise<FormState> 
 
   let destination: string;
   try {
-    await connectDB();
+    // Per-connection limit on top of the per-account lockout below: stops one person guessing
+    // passwords for many accounts (initial passwords follow a known pattern).
+    if (!(await rateLimit("login", await clientIp(), 20, 15 * 60))) return SLOW_DOWN;
+
     const user = await User.findOne({ email }).select("+passwordHash +failedLoginCount +lockUntil");
 
     if (!user) {
@@ -86,6 +90,7 @@ export async function changePassword(_prev: FormState, fd: FormData): Promise<Fo
   if (!parsed.success) return fromZod(parsed.error);
 
   try {
+    if (!(await rateLimit("change-password", me.id, 10, 15 * 60))) return SLOW_DOWN;
     const user = await User.findById(me.id).select("+passwordHash");
     if (!user) return { error: "Account not found. Please sign in again." };
     if (!(await verifyPassword(parsed.data.current, user.passwordHash))) {

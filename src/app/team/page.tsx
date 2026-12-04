@@ -4,6 +4,7 @@ import { connectDB, isDbConfigured } from "@/lib/db/mongoose";
 import { User } from "@/lib/db/user.model";
 import { toMember, type Member } from "@/lib/members";
 import PortalHeader from "@/components/portal/PortalHeader";
+import SiteFooter from "@/components/SiteFooter";
 import Avatar from "@/components/portal/Avatar";
 import { site } from "@/lib/site";
 
@@ -21,6 +22,7 @@ export default function TeamPage() {
           <Members />
         </Suspense>
       </main>
+      <SiteFooter />
     </>
   );
 }

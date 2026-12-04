@@ -4,6 +4,8 @@ export const site = {
   chapter: "GDG on Campus",
   college: "Your College Name",
   city: "Chennai",
+  // Shown on the Privacy Policy and Terms pages. Change to the club's real address.
+  contactEmail: "gdg@yourcollege.edu",
   tagline: "Build, learn and ship with the student developer community on campus.",
   nextEvent: {
     name: "DevFest on Campus 2027",

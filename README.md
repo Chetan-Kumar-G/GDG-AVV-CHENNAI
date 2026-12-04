@@ -45,7 +45,7 @@ An animated landing page for a GDG on Campus chapter, plus event ticket booking 
 ### Member portal (`/login`, `/dashboard`, `/admin`, `/team`)
 Stored in **MongoDB** (Mongoose).
 
-- **Accounts are created by admins.** Each member gets a login email and a temporary password (shown once to the admin to share).
+- **Accounts are created by admins.** Each member gets a login email; their first password is the part of the email before the @ (for example `ch.sc.u4cse24109`).
 - **First sign in forces a password change.** Until they set their own password, every member page redirects to `/change-password`.
 - **Members** edit their own profile: name, photo URL, bio, branch, year, phone, skills, GitHub, LinkedIn, website.
 - **Admins** can add members, change designation, team, role (member/admin) and team-page order, hide someone from the team page, reset a password, remove a member from the website (blocks sign in, can be restored) and delete removed members permanently.
@@ -65,7 +65,7 @@ Stored in **MongoDB** (Mongoose).
    ```bash
    npm run create-admin -- you@college.edu "Your Name"
    ```
-   It prints a temporary password. Sign in at `/login` and set your own.
+   Your first password is the part of your email before the @. Sign in at `/login` and set your own.
 3. Add everyone else from `/admin`.
 
 ---

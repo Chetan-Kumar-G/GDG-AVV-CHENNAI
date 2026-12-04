@@ -9,7 +9,7 @@ export default function ChangePasswordForm({ firstTime }: { firstTime: boolean }
   return (
     <form action={action} className="space-y-4">
       <Field
-        label={firstTime ? "Temporary password" : "Current password"}
+        label={firstTime ? "Initial password" : "Current password"}
         name="current"
         type="password"
         autoComplete="current-password"

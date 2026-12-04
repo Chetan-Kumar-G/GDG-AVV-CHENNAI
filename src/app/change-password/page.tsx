@@ -27,7 +27,7 @@ async function Content() {
           </h1>
           <p className="mb-6 mt-1 text-sm text-ink/60">
             {firstTime
-              ? "Before you continue, replace the temporary password you were given with your own."
+              ? "Before you continue, replace your initial password with one only you know."
               : "You'll be signed out on your other devices."}
           </p>
           <ChangePasswordForm firstTime={firstTime} />

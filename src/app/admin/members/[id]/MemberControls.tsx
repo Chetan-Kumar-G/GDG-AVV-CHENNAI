@@ -56,7 +56,7 @@ export function ResetPasswordForm({ id }: { id: string }) {
     <form
       action={action}
       onSubmit={(ev) => {
-        if (!confirm("Create a new temporary password? Their current password stops working.")) ev.preventDefault();
+        if (!confirm("Reset their password to the initial one (their email before the @)? Their current password stops working.")) ev.preventDefault();
       }}
       className="space-y-3"
     >

@@ -99,10 +99,10 @@ export function FormMessage({ state }: { state: FormState }) {
 // Shown once after creating a member or resetting a password. It is never stored in plain text.
 export function TempPassword({ value }: { value: { email: string; password: string } }) {
   const [copied, setCopied] = useState(false);
-  const text = `Email: ${value.email}\nTemporary password: ${value.password}\nSign in and set your own password.`;
+  const text = `Email: ${value.email}\nFirst password: ${value.password}\nSign in and set your own password.`;
   return (
     <div className="rounded-2xl border border-g-yellow/40 bg-g-yellow/10 p-4 text-sm">
-      <p className="font-medium">Share these login details with the member. They are shown only once.</p>
+      <p className="font-medium">Login details for the member. Ask them to sign in soon and set their own password.</p>
       <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 font-mono text-[13px]">
         <dt className="text-ink/60">Email</dt>
         <dd className="break-all">{value.email}</dd>

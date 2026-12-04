@@ -85,7 +85,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin">["se
         <section className="mt-8 rounded-3xl bg-white p-6 ring-1 ring-ink/5 sm:p-8">
           <h2 className="text-lg font-semibold">Add a member</h2>
           <p className="mb-5 mt-1 text-sm text-ink/60">
-            A temporary password is created for them. They must change it the first time they sign in.
+            Their first password is the part of their email before the @. They must change it the first time they sign in.
           </p>
           <AddMemberForm />
         </section>

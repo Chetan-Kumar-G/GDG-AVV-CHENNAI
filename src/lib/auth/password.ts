@@ -1,5 +1,4 @@
 import bcrypt from "bcryptjs";
-import { randomInt } from "node:crypto";
 
 const ROUNDS = 12;
 
@@ -11,20 +10,11 @@ export function verifyPassword(plain: string, hash: string) {
   return bcrypt.compare(plain, hash);
 }
 
-// Readable temporary password: no 0/O/1/l/I. Always has upper, lower and a digit.
-export function generateTempPassword(length = 12) {
-  const upper = "ABCDEFGHJKMNPQRSTUVWXYZ";
-  const lower = "abcdefghjkmnpqrstuvwxyz";
-  const digits = "23456789";
-  const all = upper + lower + digits;
-  const pick = (set: string) => set[randomInt(set.length)];
-  const chars = [pick(upper), pick(lower), pick(digits)];
-  while (chars.length < length) chars.push(pick(all));
-  for (let i = chars.length - 1; i > 0; i--) {
-    const j = randomInt(i + 1);
-    [chars[i], chars[j]] = [chars[j], chars[i]];
-  }
-  return chars.join("");
+// Club rule: a member's first password is the part of their email before the @
+// (ch.sc.u4cse24109@ch.students.amrita.edu -> ch.sc.u4cse24109).
+// It only works until they sign in once: they must set their own password straight away.
+export function initialPasswordFor(email: string) {
+  return email.trim().toLowerCase().split("@")[0];
 }
 
 // Compare against a dummy hash so a login for an unknown email takes as long as a real one.

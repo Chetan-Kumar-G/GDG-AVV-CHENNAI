@@ -1,13 +1,12 @@
-// Creates the first admin account (or resets an existing account to admin with a new temporary password).
+// Creates the first admin account (or makes an existing account an admin again, with the initial password).
 //
 //   npm run create-admin -- you@college.edu "Your Name"
 //
-// Reads MONGODB_URI (and optional MONGODB_DB) from .env.local. Prints a temporary password once;
-// you'll be asked to change it on first sign in.
+// Reads MONGODB_URI (and optional MONGODB_DB) from .env.local. The first password is the part of the
+// email before the @; you'll be asked to change it on first sign in.
 
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
-import { randomInt } from "node:crypto";
 import { User } from "../src/lib/db/user.model.ts";
 
 const [emailArg, ...nameParts] = process.argv.slice(2);
@@ -23,11 +22,8 @@ if (!process.env.MONGODB_URI) {
   process.exit(1);
 }
 
-const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
-let password = "";
-while (!(/[A-Z]/.test(password) && /[a-z]/.test(password) && /\d/.test(password))) {
-  password = Array.from({ length: 14 }, () => alphabet[randomInt(alphabet.length)]).join("");
-}
+// Same rule as members added from /admin: the part of the email before the @.
+const password = email.split("@")[0];
 
 await mongoose.connect(process.env.MONGODB_URI, {
   dbName: process.env.MONGODB_DB || undefined,
@@ -45,12 +41,12 @@ if (existing) {
       $inc: { sessionVersion: 1 },
     }
   );
-  console.log(`\nUpdated ${email}: now an active admin with a new temporary password.`);
+  console.log(`\nUpdated ${email}: now an active admin with the initial password again.`);
 } else {
   await User.create({ name, email, passwordHash, role: "admin", designation: "Organizer", order: 1, mustChangePassword: true });
   console.log(`\nCreated admin ${name} <${email}>.`);
 }
-console.log(`Temporary password: ${password}`);
+console.log(`First password: ${password}  (the part of the email before the @)`);
 console.log("Sign in at /login. You'll be asked to set your own password.\n");
 
 await mongoose.disconnect();

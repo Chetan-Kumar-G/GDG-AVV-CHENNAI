@@ -5,7 +5,7 @@ import { refresh } from "next/cache";
 import { isValidObjectId } from "mongoose";
 import { User } from "@/lib/db/user.model";
 import { requireAdmin } from "@/lib/auth/dal";
-import { generateTempPassword, hashPassword } from "@/lib/auth/password";
+import { hashPassword, initialPasswordFor } from "@/lib/auth/password";
 import { dbErrorState, formObject, fromZod, memberAdminSchema, type FormState } from "@/lib/forms";
 
 // Every action re-checks admin rights against the database. Never trust the page that called it.
@@ -19,7 +19,7 @@ export async function createMember(_prev: FormState, fd: FormData): Promise<Form
   const parsed = memberAdminSchema.safeParse(formObject(fd));
   if (!parsed.success) return fromZod(parsed.error);
 
-  const password = generateTempPassword();
+  const password = initialPasswordFor(parsed.data.email);
   try {
     await User.create({
       ...parsed.data,
@@ -51,10 +51,14 @@ export async function updateMember(id: string, _prev: FormState, fd: FormData): 
       if (id === me.id) return { error: "You can't remove your own admin role. Ask another admin." };
       if ((await otherActiveAdmins(id)) === 0) return { error: "The club needs at least one admin." };
     }
+    // Someone who hasn't signed in yet gets the initial password for their new email.
+    const emailChanged = target.email !== parsed.data.email;
+    const newInitial =
+      emailChanged && target.mustChangePassword ? { passwordHash: await hashPassword(initialPasswordFor(parsed.data.email)) } : {};
     await User.updateOne(
       { _id: id },
       {
-        $set: parsed.data,
+        $set: { ...parsed.data, ...newInitial },
         // A new role means their old session should not keep working.
         ...(roleChanged ? { $inc: { sessionVersion: 1 } } : {}),
       }
@@ -69,19 +73,22 @@ export async function updateMember(id: string, _prev: FormState, fd: FormData): 
 export async function resetMemberPassword(id: string): Promise<FormState> {
   await requireAdmin();
   if (!isValidObjectId(id)) return { error: "Unknown member." };
-  const password = generateTempPassword();
   try {
-    const user = await User.findByIdAndUpdate(
-      id,
+    const target = await User.findById(id).lean();
+    if (!target) return { error: "Member not found." };
+    const password = initialPasswordFor(target.email);
+    await User.updateOne(
+      { _id: id },
       {
         $set: { passwordHash: await hashPassword(password), mustChangePassword: true, failedLoginCount: 0, lockUntil: null },
         $inc: { sessionVersion: 1 },
-      },
-      { new: true }
-    ).lean();
-    if (!user) return { error: "Member not found." };
+      }
+    );
     refresh();
-    return { ok: "Password reset. They will be asked to change it after signing in.", tempPassword: { email: user.email, password } };
+    return {
+      ok: "Password reset to the initial password. They must set a new one after signing in.",
+      tempPassword: { email: target.email, password },
+    };
   } catch (err) {
     return dbErrorState(err);
   }

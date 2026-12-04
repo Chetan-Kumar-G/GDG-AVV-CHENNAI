@@ -61,7 +61,7 @@ async function Content({ params }: { params: PageProps<"/admin/members/[id]">["p
                 </>
               )}
               <dt>Password</dt>
-              <dd className="text-ink">{m.mustChangePassword ? "Still using temporary password" : "Set by member"}</dd>
+              <dd className="text-ink">{m.mustChangePassword ? "Still using the initial password" : "Set by member"}</dd>
               <dt>Last sign in</dt>
               <dd className="text-ink">{fmt(m.lastLoginAt)}</dd>
               <dt>Added</dt>
@@ -78,7 +78,7 @@ async function Content({ params }: { params: PageProps<"/admin/members/[id]">["p
         <section className="mt-6 rounded-3xl bg-white p-6 ring-1 ring-ink/5 sm:p-8">
           <h2 className="text-lg font-semibold">Password</h2>
           <p className="mb-4 mt-1 text-sm text-ink/60">
-            Creates a new temporary password and signs them out. They must change it on next sign in.
+            Sets their password back to the initial one (their email before the @) and signs them out. They must choose a new one on next sign in.
           </p>
           <ResetPasswordForm id={m.id} />
         </section>

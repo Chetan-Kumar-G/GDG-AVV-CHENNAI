@@ -1,0 +1,27 @@
+import Link from "next/link";
+import Logo from "@/components/Logo";
+import { site } from "@/lib/site";
+import LoginForm from "./LoginForm";
+
+export const metadata = { title: `Member login · ${site.chapter}` };
+
+export default function LoginPage() {
+  return (
+    <main className="flex min-h-dvh items-center justify-center px-4 py-12">
+      <div className="w-full max-w-sm">
+        <Link href="/" className="mb-8 flex flex-col items-center gap-3 text-center">
+          <Logo className="w-16" />
+          <span className="text-sm font-semibold">{site.chapter}</span>
+        </Link>
+        <div className="rounded-3xl bg-white p-6 shadow-[0_20px_60px_-30px_rgb(66_133_244/0.5)] ring-1 ring-ink/5 sm:p-8">
+          <h1 className="text-2xl font-semibold tracking-tight">Member login</h1>
+          <p className="mb-6 mt-1 text-sm text-ink/60">Use the email and password your club admin gave you.</p>
+          <LoginForm />
+        </div>
+        <p className="mt-6 text-center text-xs text-ink/50">
+          Forgot your password? Ask a club admin to reset it.
+        </p>
+      </div>
+    </main>
+  );
+}

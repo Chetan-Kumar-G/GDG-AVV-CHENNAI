@@ -42,6 +42,25 @@ An animated landing page for a GDG on Campus chapter, plus event ticket booking 
 - Price tiers: rows A–C ₹499, D–G ₹299, H–J ₹199. Up to 4 seats per booking.
 - Drag to orbit and scroll to zoom. The camera can't go under the floor.
 
+### Member portal (`/login`, `/dashboard`, `/admin`, `/team`)
+Stored in **MongoDB** (Mongoose).
+
+- **Accounts are created by admins.** Each member gets a login email and a temporary password (shown once to the admin to share).
+- **First sign in forces a password change.** Until they set their own password, every member page redirects to `/change-password`.
+- **Members** edit their own profile: name, photo URL, bio, branch, year, phone, skills, GitHub, LinkedIn, website.
+- **Admins** can add members, change designation, team, role (member/admin) and team-page order, hide someone from the team page, reset a password, remove a member from the website (blocks sign in, can be restored) and delete removed members permanently.
+- **`/team`** is the public team page: active members with "show on team page" on, sorted by order.
+- Safety: passwords hashed with bcrypt, signed httpOnly session cookie, 5 wrong passwords locks the account for 15 minutes, every page and action re-checks the account in the database (so removing someone or changing their role takes effect immediately), and the club can never be left without an admin.
+
+#### Setting it up
+1. Copy `.env.example` to `.env.local` and fill in `MONGODB_URI` and `SESSION_SECRET`.
+2. Create the first admin:
+   ```bash
+   npm run create-admin -- you@college.edu "Your Name"
+   ```
+   It prints a temporary password. Sign in at `/login` and set your own.
+3. Add everyone else from `/admin`.
+
 ---
 
 ## Tech stack

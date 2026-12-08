@@ -20,7 +20,7 @@ export default function Logo({
   pillClass?: string;
 }) {
   return (
-    <svg viewBox="0 0 200 120" className={className} aria-hidden="true">
+    <svg viewBox="0 0 200 120" className={className} style={{ overflow: "visible" }} aria-hidden="true">
       {(["left", "right"] as const).map((side) => (
         <g key={side} className={`logo-${side}`}>
           {pills

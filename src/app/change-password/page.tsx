@@ -21,7 +21,7 @@ async function Content() {
     <>
       <PortalHeader user={user} />
       <main className="flex justify-center px-4 py-12">
-        <div className="w-full max-w-sm rounded-3xl bg-white p-6 ring-1 ring-ink/5 sm:p-8">
+        <div className="w-full max-w-sm rounded-3xl bg-surface p-6 ring-1 ring-ink/5 sm:p-8">
           <h1 className="text-2xl font-semibold tracking-tight">
             {firstTime ? `Welcome, ${user.name.split(" ")[0]}` : "Change password"}
           </h1>

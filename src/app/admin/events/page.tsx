@@ -33,15 +33,15 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/event
       <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <AdminTabs active="events" />
         {sp.deleted === "1" && (
-          <p className="mb-6 rounded-xl bg-g-green/10 px-4 py-3 text-sm text-[#1e7e34]">Event deleted.</p>
+          <p className="mb-6 rounded-xl bg-g-green/10 px-4 py-3 text-sm text-success">Event deleted.</p>
         )}
         <h1 className="text-3xl font-semibold tracking-tight">Events</h1>
         <p className="mt-1 text-sm text-ink/60">Create events, choose who leads them, and plan the work on each event&apos;s task board.</p>
 
-        <details className="group mt-6 rounded-3xl bg-white p-6 ring-1 ring-ink/5 sm:p-8" open={events.length === 0}>
+        <details className="group mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5 sm:p-8" open={events.length === 0}>
           <summary className="flex cursor-pointer list-none items-center justify-between text-lg font-semibold">
             New event
-            <span className="rounded-full bg-ink px-4 py-1.5 text-sm font-medium text-white group-open:hidden">+ Create</span>
+            <span className="rounded-full bg-ink px-4 py-1.5 text-sm font-medium text-surface group-open:hidden">+ Create</span>
           </summary>
           <div className="mt-5">
             <EventForm members={members} />
@@ -70,14 +70,14 @@ function EventList({
     <section className="mt-8">
       <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-ink/50">{title}</h2>
       {events.length === 0 ? (
-        <p className="rounded-2xl bg-white px-5 py-8 text-center text-sm text-ink/50 ring-1 ring-ink/5">{empty}</p>
+        <p className="rounded-2xl bg-surface px-5 py-8 text-center text-sm text-ink/50 ring-1 ring-ink/5">{empty}</p>
       ) : (
         <ul className="grid gap-3 md:grid-cols-2">
           {events.map((e) => {
             const c = counts[e.id] ?? { total: 0, done: 0 };
             const pct = c.total ? Math.round((c.done / c.total) * 100) : 0;
             return (
-              <li key={e.id} className="flex flex-col rounded-2xl bg-white p-5 ring-1 ring-ink/5">
+              <li key={e.id} className="flex flex-col rounded-2xl bg-surface p-5 ring-1 ring-ink/5">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="rounded-full px-2 py-0.5 font-medium" style={{ background: `${KIND_COLORS[e.kind]}1a`, color: KIND_COLORS[e.kind] }}>
                     {e.kind}
@@ -101,7 +101,7 @@ function EventList({
                   </span>
                 </div>
                 <div className="mt-4 flex gap-2 text-sm">
-                  <Link href={`/events/${e.slug}/board`} className="rounded-full bg-ink px-4 py-1.5 font-medium text-white">
+                  <Link href={`/events/${e.slug}/board`} className="rounded-full bg-ink px-4 py-1.5 font-medium text-surface">
                     Task board
                   </Link>
                   <Link href={`/admin/events/${e.id}`} className="rounded-full px-4 py-1.5 ring-1 ring-ink/10 hover:bg-ink/5">

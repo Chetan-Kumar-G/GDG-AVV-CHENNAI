@@ -4,7 +4,7 @@ export default function AdminTabs({ active }: { active: "members" | "events" }) 
   const tab = (key: typeof active, href: string, label: string) => (
     <Link
       href={href}
-      className={`rounded-full px-4 py-2 text-sm font-medium ${active === key ? "bg-ink text-white" : "text-ink/70 hover:bg-ink/5"}`}
+      className={`rounded-full px-4 py-2 text-sm font-medium ${active === key ? "bg-ink text-surface" : "text-ink/70 hover:bg-ink/5"}`}
     >
       {label}
     </Link>

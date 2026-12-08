@@ -8,7 +8,7 @@ import type { Member } from "@/lib/members";
 export default function PortalHeader({ user }: { user?: Member | null }) {
   return (
     <header className="border-b border-ink/5 bg-paper/80 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div className="pr-lamp-lane mx-auto flex max-w-6xl items-center justify-between gap-3 py-3 pl-4 sm:pl-6">
         <Link href="/" className="flex items-center gap-2.5">
           <Logo className="w-9" />
           <span className="hidden text-sm font-semibold sm:inline">{site.chapter}</span>
@@ -38,7 +38,7 @@ export default function PortalHeader({ user }: { user?: Member | null }) {
               <button className="rounded-full px-3 py-1.5 text-ink/70 hover:bg-ink/5">Sign out</button>
             </form>
           ) : (
-            <Link href="/login" className="ml-1 rounded-full bg-ink px-4 py-1.5 font-medium text-white">
+            <Link href="/login" className="ml-1 rounded-full bg-ink px-4 py-1.5 font-medium text-surface">
               Member login
             </Link>
           )}

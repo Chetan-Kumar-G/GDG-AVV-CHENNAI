@@ -29,10 +29,10 @@ async function Content({ searchParams }: { searchParams: PageProps<"/dashboard">
       <PortalHeader user={user} />
       <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
         {pw === "changed" && (
-          <p className="mb-6 rounded-xl bg-g-green/10 px-4 py-3 text-sm text-[#1e7e34]">Your password has been updated.</p>
+          <p className="mb-6 rounded-xl bg-g-green/10 px-4 py-3 text-sm text-success">Your password has been updated.</p>
         )}
 
-        <section className="flex flex-col gap-5 rounded-3xl bg-white p-6 ring-1 ring-ink/5 sm:flex-row sm:items-center sm:p-8">
+        <section className="flex flex-col gap-5 rounded-3xl bg-surface p-6 ring-1 ring-ink/5 sm:flex-row sm:items-center sm:p-8">
           <Avatar name={user.name} url={user.avatarUrl} size={88} />
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-semibold tracking-tight">{user.name}</h1>
@@ -52,14 +52,14 @@ async function Content({ searchParams }: { searchParams: PageProps<"/dashboard">
         </section>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[3fr_2fr]">
-          <section className="rounded-3xl bg-white p-6 ring-1 ring-ink/5 sm:p-8">
+          <section className="rounded-3xl bg-surface p-6 ring-1 ring-ink/5 sm:p-8">
             <h2 className="text-lg font-semibold">
               My tasks <span className="font-normal text-ink/50">{tasks.length}</span>
             </h2>
             <p className="mb-2 mt-1 text-sm text-ink/60">Work assigned to you across all events.</p>
             <MyTasks tasks={tasks} />
           </section>
-          <section className="rounded-3xl bg-white p-6 ring-1 ring-ink/5 sm:p-8">
+          <section className="rounded-3xl bg-surface p-6 ring-1 ring-ink/5 sm:p-8">
             <h2 className="text-lg font-semibold">Upcoming events</h2>
             <p className="mb-3 mt-1 text-sm text-ink/60">Open a board to see who&apos;s doing what.</p>
             {events.length === 0 ? (
@@ -82,7 +82,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/dashboard">
           </section>
         </div>
 
-        <section className="mt-6 rounded-3xl bg-white p-6 ring-1 ring-ink/5 sm:p-8">
+        <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5 sm:p-8">
           <h2 className="text-lg font-semibold">Edit profile</h2>
           <p className="mb-6 mt-1 text-sm text-ink/60">
             This shows on the public team page. Your designation, team and email are set by a club admin.

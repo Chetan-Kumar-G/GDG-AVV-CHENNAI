@@ -13,7 +13,7 @@ export default function LoginPage() {
           <Logo className="w-16" />
           <span className="text-sm font-semibold">{site.chapter}</span>
         </Link>
-        <div className="rounded-3xl bg-white p-6 shadow-[0_20px_60px_-30px_rgb(66_133_244/0.5)] ring-1 ring-ink/5 sm:p-8">
+        <div className="rounded-3xl bg-surface p-6 shadow-[0_20px_60px_-30px_rgb(66_133_244/0.5)] ring-1 ring-ink/5 sm:p-8">
           <h1 className="text-2xl font-semibold tracking-tight">Member login</h1>
           <p className="mb-6 mt-1 text-sm text-ink/60">Use the email and password your club admin gave you.</p>
           <LoginForm />

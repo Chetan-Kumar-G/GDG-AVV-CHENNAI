@@ -45,7 +45,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin">["se
   const tab = (value: string, label: string, n?: number) => (
     <Link
       href={{ pathname: "/admin", query: { ...(q ? { q } : {}), status: value } }}
-      className={`rounded-full px-3 py-1.5 text-sm ${status === value ? "bg-ink text-white" : "hover:bg-ink/5"}`}
+      className={`rounded-full px-3 py-1.5 text-sm ${status === value ? "bg-ink text-surface" : "hover:bg-ink/5"}`}
     >
       {label}
       {n !== undefined && <span className="ml-1 opacity-60">{n}</span>}
@@ -58,10 +58,10 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin">["se
       <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <AdminTabs active="members" />
         {sp.deleted === "1" && (
-          <p className="mb-6 rounded-xl bg-g-green/10 px-4 py-3 text-sm text-[#1e7e34]">Member deleted permanently.</p>
+          <p className="mb-6 rounded-xl bg-g-green/10 px-4 py-3 text-sm text-success">Member deleted permanently.</p>
         )}
         {sp.pw === "changed" && (
-          <p className="mb-6 rounded-xl bg-g-green/10 px-4 py-3 text-sm text-[#1e7e34]">Your password has been updated.</p>
+          <p className="mb-6 rounded-xl bg-g-green/10 px-4 py-3 text-sm text-success">Your password has been updated.</p>
         )}
         <h1 className="text-3xl font-semibold tracking-tight">Club admin</h1>
         <p className="mt-1 text-sm text-ink/60">Add members, set designations and teams, reset passwords and remove people from the website.</p>
@@ -73,7 +73,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin">["se
             { label: "Haven't set password", value: pending, color: "#F9AB00" },
             { label: "Admins", value: admins, color: "#34A853" },
           ].map((s) => (
-            <div key={s.label} className="rounded-2xl bg-white p-4 ring-1 ring-ink/5">
+            <div key={s.label} className="rounded-2xl bg-surface p-4 ring-1 ring-ink/5">
               <div className="text-2xl font-semibold" style={{ color: s.color }}>
                 {s.value}
               </div>
@@ -82,7 +82,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin">["se
           ))}
         </div>
 
-        <section className="mt-8 rounded-3xl bg-white p-6 ring-1 ring-ink/5 sm:p-8">
+        <section className="mt-8 rounded-3xl bg-surface p-6 ring-1 ring-ink/5 sm:p-8">
           <h2 className="text-lg font-semibold">Add a member</h2>
           <p className="mb-5 mt-1 text-sm text-ink/60">
             Their first password is the part of their email before the @. They must change it the first time they sign in.
@@ -90,7 +90,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin">["se
           <AddMemberForm />
         </section>
 
-        <section className="mt-8 rounded-3xl bg-white p-4 ring-1 ring-ink/5 sm:p-6">
+        <section className="mt-8 rounded-3xl bg-surface p-4 ring-1 ring-ink/5 sm:p-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap gap-1">
               {tab("active", "Active", count("active"))}
@@ -105,7 +105,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin">["se
                 placeholder="Search name, email, team…"
                 className="w-full rounded-full border border-ink/10 px-4 py-2 text-sm outline-none focus:border-g-blue sm:w-64"
               />
-              <button className="rounded-full bg-ink px-4 py-2 text-sm text-white">Search</button>
+              <button className="rounded-full bg-ink px-4 py-2 text-sm text-surface">Search</button>
             </form>
           </div>
 

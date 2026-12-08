@@ -28,7 +28,7 @@ export default function AddMemberForm() {
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
           <label className="flex items-center gap-2">
             <span className="text-ink/80">Role</span>
-            <select name="role" defaultValue="member" className="rounded-lg border border-ink/10 bg-white px-2 py-1.5">
+            <select name="role" defaultValue="member" className="rounded-lg border border-ink/10 bg-surface px-2 py-1.5">
               <option value="member">Member</option>
               <option value="admin">Admin</option>
             </select>

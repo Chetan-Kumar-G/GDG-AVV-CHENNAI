@@ -51,14 +51,14 @@ async function Content({ params }: { params: PageProps<"/events/[slug]">["params
       </div>
       <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">{e.title}</h1>
       <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
-        <div className="rounded-2xl bg-white p-4 ring-1 ring-ink/5">
+        <div className="rounded-2xl bg-surface p-4 ring-1 ring-ink/5">
           <dt className="text-ink/50">When</dt>
           <dd className="mt-1 font-medium">
             {formatDateTime(e.startsAt)}
             {e.endsAt && <span className="block font-normal text-ink/60">until {formatDateTime(e.endsAt)}</span>}
           </dd>
         </div>
-        <div className="rounded-2xl bg-white p-4 ring-1 ring-ink/5">
+        <div className="rounded-2xl bg-surface p-4 ring-1 ring-ink/5">
           <dt className="text-ink/50">Where</dt>
           <dd className="mt-1 font-medium">{e.venue || "To be announced"}</dd>
         </div>
@@ -68,7 +68,7 @@ async function Content({ params }: { params: PageProps<"/events/[slug]">["params
           href={e.registrationUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-6 inline-flex rounded-full bg-ink px-6 py-3 text-sm font-medium text-white hover:bg-black"
+          className="mt-6 inline-flex rounded-full bg-ink px-6 py-3 text-sm font-medium text-surface hover:bg-ink/90"
         >
           Register →
         </a>

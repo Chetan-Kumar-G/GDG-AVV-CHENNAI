@@ -43,7 +43,7 @@ export function Nav({ visible }: { visible: boolean }) {
 
   return (
     <header ref={root} className="fixed inset-x-0 top-0 z-50 invisible opacity-0">
-      <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6">
+      <nav className="pr-lamp-lane mx-auto flex max-w-7xl items-center justify-between py-4 pl-4 sm:pl-6">
         <a href="#top" onClick={(e) => go(e, "#top")} className="flex items-center gap-2.5">
           <Logo className="w-10" />
           <span className="text-sm font-semibold tracking-tight">{site.chapter}</span>
@@ -92,7 +92,7 @@ export function ProgressBar() {
 
 export function Footer() {
   return (
-    <footer className="bg-ink px-5 py-14 text-white/70">
+    <footer className="bg-night px-5 py-14 text-white/70 dark:border-t dark:border-white/10">
       <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-8 sm:flex-row sm:items-center">
         <div className="flex items-center gap-3">
           <Logo className="w-12" stroke="#000" />

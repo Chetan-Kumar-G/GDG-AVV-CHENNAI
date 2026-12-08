@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import SmoothScroll, { getLenis } from "./SmoothScroll";
+import SmoothScroll from "./SmoothScroll";
 import Preloader from "./Preloader";
 import Hero from "./Hero";
 import Statement from "./Statement";
@@ -14,20 +14,17 @@ import { scrollState } from "@/lib/gsap";
 
 export default function Landing() {
   const [entered, setEntered] = useState(false);
+  const [calm, setCalm] = useState(false);
 
-  const onEnter = (calm: boolean) => {
-    const lenis = getLenis();
-    if (calm) {
-      // "I don't like animations": native-feeling scroll and no intro fly-in.
-      if (lenis) lenis.options.lerp = 1;
-      scrollState.intro = 1;
-    }
-    lenis?.start();
+  const onEnter = (noAnimations: boolean) => {
+    // "I don't like animations": native-feeling scroll and no intro fly-in.
+    if (noAnimations) scrollState.intro = 1;
+    setCalm(noAnimations);
     setEntered(true);
   };
 
   return (
-    <SmoothScroll>
+    <SmoothScroll locked={!entered} calm={calm}>
       <Preloader onEnter={onEnter} />
       <Nav visible={entered} />
       <main>

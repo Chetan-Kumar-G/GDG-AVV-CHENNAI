@@ -51,7 +51,7 @@ function Row({ task }: { task: TaskWithEvent }) {
             setError(r.error ?? "");
           })
         }
-        className="self-start rounded-full bg-ink px-4 py-1.5 text-xs font-medium text-white sm:self-center"
+        className="self-start rounded-full bg-ink px-4 py-1.5 text-xs font-medium text-surface sm:self-center"
       >
         {next.label}
       </button>

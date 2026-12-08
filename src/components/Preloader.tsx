@@ -71,7 +71,7 @@ export default function Preloader({ onEnter }: { onEnter: (calm: boolean) => voi
       style={{ clipPath: "inset(0% 0% 0% 0%)" }}
     >
       <div className="pl-logo" style={{ visibility: "hidden" }}>
-        <Logo className="w-40 sm:w-52" pillClass="pl-pill" />
+        <Logo className="w-[min(72vw,30rem)]" pillClass="pl-pill" />
       </div>
 
       <div className="pl-count mt-10 font-mono text-sm tracking-widest text-ink/50">

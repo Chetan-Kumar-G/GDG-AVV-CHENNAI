@@ -32,7 +32,7 @@ function Row({ reverse }: { reverse?: boolean }) {
       <div ref={track} className="inline-flex will-change-transform">
         {items.map((t, i) => (
           <span key={i} className="flex items-center text-[clamp(2.5rem,7vw,6rem)] font-bold tracking-tight">
-            <span className={reverse ? "text-transparent [-webkit-text-stroke:1.5px_#111]" : ""}>{t}</span>
+            <span className={reverse ? "text-transparent [-webkit-text-stroke:1.5px_var(--ink)]" : ""}>{t}</span>
             <span className="mx-6 inline-block size-4 rounded-full sm:mx-10 sm:size-6" style={{ background: dots[i % 4] }} />
           </span>
         ))}

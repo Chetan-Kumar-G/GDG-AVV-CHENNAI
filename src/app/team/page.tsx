@@ -51,7 +51,7 @@ async function Members() {
   return (
     <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {members.map((m) => (
-        <li key={m.id} className="flex flex-col rounded-3xl bg-white p-6 ring-1 ring-ink/5">
+        <li key={m.id} className="flex flex-col rounded-3xl bg-surface p-6 ring-1 ring-ink/5">
           <div className="flex items-center gap-4">
             <Avatar name={m.name} url={m.avatarUrl} size={60} />
             <div className="min-w-0">

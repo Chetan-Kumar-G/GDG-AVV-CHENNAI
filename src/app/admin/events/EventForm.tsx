@@ -6,7 +6,7 @@ import { Field, FormMessage, SubmitButton, TextArea } from "@/components/portal/
 import { EVENT_KINDS, type ClubEvent, type Person } from "@/lib/events";
 import { toDateTimeInput } from "@/lib/time";
 
-const selectClass = "w-full rounded-xl border border-ink/10 bg-white px-3.5 py-2.5 text-[15px]";
+const selectClass = "w-full rounded-xl border border-ink/10 bg-surface px-3.5 py-2.5 text-[15px]";
 
 export default function EventForm({ event, members }: { event?: ClubEvent; members: Person[] }) {
   const [state, action] = useActionState(event ? updateEvent.bind(null, event.id) : createEvent, {});

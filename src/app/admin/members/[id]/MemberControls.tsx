@@ -30,7 +30,7 @@ export function EditMemberForm({ member, isSelf }: { member: Member; isSelf: boo
           <select
             name="role"
             defaultValue={member.role}
-            className="w-full rounded-xl border border-ink/10 bg-white px-3.5 py-2.5 text-[15px]"
+            className="w-full rounded-xl border border-ink/10 bg-surface px-3.5 py-2.5 text-[15px]"
           >
             <option value="member">Member</option>
             <option value="admin">Admin (full access)</option>

@@ -13,8 +13,8 @@ export function SubmitButton({
 }: ComponentProps<"button"> & { pending?: ReactNode; variant?: "dark" | "light" | "danger" }) {
   const { pending: busy } = useFormStatus();
   const styles = {
-    dark: "bg-ink text-white hover:bg-black",
-    light: "bg-white text-ink ring-1 ring-ink/10 hover:bg-ink/5",
+    dark: "bg-ink text-surface hover:bg-ink/90",
+    light: "bg-surface text-ink ring-1 ring-ink/10 hover:bg-ink/5",
     danger: "bg-g-red text-white hover:brightness-95",
   }[variant];
   return (
@@ -43,7 +43,7 @@ export function Field({
       <input
         name={name}
         aria-invalid={Boolean(error)}
-        className="w-full rounded-xl border border-ink/10 bg-white px-3.5 py-2.5 text-[15px] outline-none transition focus:border-g-blue focus:ring-4 focus:ring-g-blue/15 aria-[invalid=true]:border-g-red"
+        className="w-full rounded-xl border border-ink/10 bg-surface px-3.5 py-2.5 text-[15px] outline-none transition focus:border-g-blue focus:ring-4 focus:ring-g-blue/15 aria-[invalid=true]:border-g-red"
         {...input}
       />
       {error ? (
@@ -68,7 +68,7 @@ export function TextArea({
       <textarea
         name={name}
         aria-invalid={Boolean(error)}
-        className="w-full rounded-xl border border-ink/10 bg-white px-3.5 py-2.5 text-[15px] outline-none transition focus:border-g-blue focus:ring-4 focus:ring-g-blue/15 aria-[invalid=true]:border-g-red"
+        className="w-full rounded-xl border border-ink/10 bg-surface px-3.5 py-2.5 text-[15px] outline-none transition focus:border-g-blue focus:ring-4 focus:ring-g-blue/15 aria-[invalid=true]:border-g-red"
         {...rest}
       />
       {error ? (
@@ -89,7 +89,7 @@ export function FormMessage({ state }: { state: FormState }) {
     );
   if (state.ok)
     return (
-      <p role="status" className="rounded-xl bg-g-green/10 px-4 py-3 text-sm text-[#1e7e34]">
+      <p role="status" className="rounded-xl bg-g-green/10 px-4 py-3 text-sm text-success">
         {state.ok}
       </p>
     );
@@ -116,7 +116,7 @@ export function TempPassword({ value }: { value: { email: string; password: stri
           setCopied(true);
           setTimeout(() => setCopied(false), 2000);
         }}
-        className="mt-3 rounded-full bg-ink px-4 py-1.5 text-xs font-medium text-white"
+        className="mt-3 rounded-full bg-ink px-4 py-1.5 text-xs font-medium text-surface"
       >
         {copied ? "Copied" : "Copy login details"}
       </button>

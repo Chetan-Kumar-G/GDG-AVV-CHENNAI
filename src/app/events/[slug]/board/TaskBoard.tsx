@@ -57,7 +57,7 @@ function AssigneeSelect({ members, defaultValue, error }: { members: Person[]; d
         name="assignee"
         defaultValue={defaultValue ?? ""}
         aria-invalid={Boolean(error)}
-        className="w-full rounded-xl border border-ink/10 bg-white px-3.5 py-2.5 text-[15px]"
+        className="w-full rounded-xl border border-ink/10 bg-surface px-3.5 py-2.5 text-[15px]"
       >
         <option value="">Unassigned</option>
         {members.map((m) => (
@@ -75,7 +75,7 @@ function AddTask({ eventId, members }: { eventId: string; members: Person[] }) {
   const [state, action] = useActionState(createTask.bind(null, eventId), {});
   const e = state.fieldErrors ?? {};
   return (
-    <details className="group rounded-3xl bg-white p-5 ring-1 ring-ink/5" open>
+    <details className="group rounded-3xl bg-surface p-5 ring-1 ring-ink/5" open>
       <summary className="cursor-pointer list-none text-sm font-semibold">+ Add a task</summary>
       <form action={action} className="mt-4 space-y-3">
         <div className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr]">
@@ -116,7 +116,7 @@ function TaskCard({ task, members, canManage, canMove }: { task: Task; members: 
   if (editing) return <EditTask task={task} members={members} onClose={() => setEditing(false)} />;
 
   return (
-    <li className={`rounded-2xl bg-white p-4 ring-1 ring-ink/5 transition ${pending ? "opacity-50" : ""}`}>
+    <li className={`rounded-2xl bg-surface p-4 ring-1 ring-ink/5 transition ${pending ? "opacity-50" : ""}`}>
       <p className={`font-medium ${task.status === "done" ? "text-ink/50 line-through" : ""}`}>{task.title}</p>
       {task.notes && <p className="mt-1 whitespace-pre-line text-sm text-ink/60">{task.notes}</p>}
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink/60">
@@ -182,7 +182,7 @@ function EditTask({ task, members, onClose }: { task: Task; members: Person[]; o
   // A removed member stays selectable so saving doesn't silently unassign them.
   const options = task.assignee && !members.some((m) => m.id === task.assignee!.id) ? [task.assignee, ...members] : members;
   return (
-    <li className="rounded-2xl bg-white p-4 ring-2 ring-g-blue/40">
+    <li className="rounded-2xl bg-surface p-4 ring-2 ring-g-blue/40">
       <form action={action} className="space-y-3">
         <Field label="Task" name="title" defaultValue={task.title} required error={e.title} />
         <AssigneeSelect members={options} defaultValue={task.assignee?.id} error={e.assignee} />

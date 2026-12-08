@@ -40,7 +40,7 @@ async function Content({ params }: { params: PageProps<"/admin/members/[id]">["p
           ← All members
         </Link>
 
-        <section className="mt-4 flex flex-col gap-5 rounded-3xl bg-white p-6 ring-1 ring-ink/5 sm:flex-row sm:items-center sm:p-8">
+        <section className="mt-4 flex flex-col gap-5 rounded-3xl bg-surface p-6 ring-1 ring-ink/5 sm:flex-row sm:items-center sm:p-8">
           <Avatar name={m.name} url={m.avatarUrl} size={80} />
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-semibold tracking-tight">
@@ -70,12 +70,12 @@ async function Content({ params }: { params: PageProps<"/admin/members/[id]">["p
           </div>
         </section>
 
-        <section className="mt-6 rounded-3xl bg-white p-6 ring-1 ring-ink/5 sm:p-8">
+        <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5 sm:p-8">
           <h2 className="mb-5 text-lg font-semibold">Designation, team and role</h2>
           <EditMemberForm member={m} isSelf={isSelf} />
         </section>
 
-        <section className="mt-6 rounded-3xl bg-white p-6 ring-1 ring-ink/5 sm:p-8">
+        <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5 sm:p-8">
           <h2 className="text-lg font-semibold">Password</h2>
           <p className="mb-4 mt-1 text-sm text-ink/60">
             Sets their password back to the initial one (their email before the @) and signs them out. They must choose a new one on next sign in.
@@ -83,7 +83,7 @@ async function Content({ params }: { params: PageProps<"/admin/members/[id]">["p
           <ResetPasswordForm id={m.id} />
         </section>
 
-        <section className="mt-6 rounded-3xl bg-white p-6 ring-1 ring-g-red/20 sm:p-8">
+        <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-g-red/20 sm:p-8">
           <h2 className="text-lg font-semibold">Remove from website</h2>
           <p className="mb-4 mt-1 text-sm text-ink/60">
             {isSelf

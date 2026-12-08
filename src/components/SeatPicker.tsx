@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { GOOGLE } from "@/lib/site";
+import { useTheme, type Theme } from "@/lib/theme";
 
 // ---- Layout -------------------------------------------------------------
 const ROWS = 10;
@@ -67,6 +68,15 @@ const COLORS = {
   selected: new THREE.Color(GOOGLE.blue),
   hover: new THREE.Color(GOOGLE.yellow),
 };
+
+// Hall colours per theme. The background and fog use the page colour (--paper) instead.
+const HALL = {
+  light: { floor: "#e7e5df", stage: "#1d1d1f", ambient: 0.7 },
+  dark: { floor: "#1f1f23", stage: "#2b2b30", ambient: 0.5 },
+} satisfies Record<Theme, { floor: string; stage: string; ambient: number }>;
+
+// Read from CSS so the 3D background always matches the page around it.
+const pageColour = () => getComputedStyle(document.documentElement).getPropertyValue("--paper").trim();
 
 // ---- 3D ---------------------------------------------------------------
 function Seats({
@@ -136,18 +146,19 @@ function Seats({
   );
 }
 
-function Hall() {
+function Hall({ theme }: { theme: Theme }) {
+  const c = HALL[theme];
   return (
     <group>
       {/* floor */}
       <mesh rotation-x={-Math.PI / 2} position={[0, -0.3, 2]}>
         <planeGeometry args={[40, 40]} />
-        <meshStandardMaterial color="#e7e5df" />
+        <meshStandardMaterial color={c.floor} />
       </mesh>
       {/* stage */}
       <mesh position={[0, 0.2, -1]}>
         <boxGeometry args={[12, 1, 4]} />
-        <meshStandardMaterial color="#1d1d1f" />
+        <meshStandardMaterial color={c.stage} />
       </mesh>
       {/* screen with Google colour strips */}
       <mesh position={[0, 3.6, -3]}>
@@ -178,6 +189,9 @@ function Scene({
   onPick: (s: Seat) => void;
 }) {
   const controls = useRef<CameraControls>(null);
+  const theme = useTheme();
+  const hall = HALL[theme];
+  const bg = pageColour(); // re-read on each render; useTheme() re-renders on theme change
 
   // Fly to the "view from your seat" or back to the overview.
   useEffect(() => {
@@ -193,11 +207,11 @@ function Scene({
 
   return (
     <>
-      <color attach="background" args={["#f3f2ee"]} />
-      <fog attach="fog" args={["#f3f2ee", 30, 60]} />
-      <ambientLight intensity={0.7} />
+      <color attach="background" args={[bg]} />
+      <fog attach="fog" args={[bg, 30, 60]} />
+      <ambientLight intensity={hall.ambient} />
       <directionalLight position={[6, 12, 8]} intensity={1.4} />
-      <Hall />
+      <Hall theme={theme} />
       <Seats seats={seats} selected={selected} onPick={onPick} />
       <CameraControls
         ref={controls}
@@ -249,7 +263,7 @@ export default function SeatPicker() {
           ["Booked", "#4a4d55"],
           ["Your seat", GOOGLE.blue],
         ].map(([l, c]) => (
-          <span key={l} className="flex items-center gap-1.5 rounded-full bg-white/70 px-3 py-1 backdrop-blur">
+          <span key={l} className="flex items-center gap-1.5 rounded-full bg-surface/70 px-3 py-1 backdrop-blur">
             <i className="size-2.5 rounded-sm" style={{ background: c }} /> {l}
           </span>
         ))}
@@ -262,7 +276,7 @@ export default function SeatPicker() {
       )}
 
       {/* Summary panel */}
-      <aside className="absolute inset-x-3 bottom-3 rounded-3xl bg-white/80 p-5 shadow-2xl backdrop-blur-xl sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-80">
+      <aside className="absolute inset-x-3 bottom-3 rounded-3xl bg-surface/80 p-5 shadow-2xl backdrop-blur-xl sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-80">
         <h2 className="text-lg font-semibold">Your seats</h2>
         {chosen.length === 0 ? (
           <p className="mt-1 text-sm text-ink/60">Tap a grey seat. Front rows (A–C) ₹499, middle ₹299, back ₹199.</p>
@@ -287,7 +301,7 @@ export default function SeatPicker() {
           <button
             disabled={!chosen.length}
             onClick={() => setMsg("Payment and seat holding come next (Firebase + Razorpay).")}
-            className="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-30"
+            className="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-surface disabled:opacity-30"
           >
             Continue →
           </button>

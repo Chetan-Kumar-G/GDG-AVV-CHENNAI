@@ -75,7 +75,7 @@ export default function CTA() {
           <Link
             ref={btn}
             href="/book"
-            className="inline-flex items-center gap-3 rounded-full bg-white px-9 py-5 text-lg font-semibold text-ink shadow-xl transition-colors hover:bg-g-yellow"
+            className="inline-flex items-center gap-3 rounded-full bg-white px-9 py-5 text-lg font-semibold text-night shadow-xl transition-colors hover:bg-g-yellow"
           >
             Book your ticket <span aria-hidden>→</span>
           </Link>

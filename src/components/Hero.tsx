@@ -56,7 +56,7 @@ export default function Hero({ entered }: { entered: boolean }) {
       </div>
 
       <div className="hero-content pointer-events-none relative z-10 flex h-full flex-col items-center justify-center px-4 text-center">
-        <p className="hero-fade mb-5 rounded-full border border-ink/10 bg-white/50 px-4 py-1.5 text-xs font-medium uppercase tracking-[0.2em] text-ink/70 backdrop-blur">
+        <p className="hero-fade mb-5 rounded-full border border-ink/10 bg-surface/50 px-4 py-1.5 text-xs font-medium uppercase tracking-[0.2em] text-ink/70 backdrop-blur">
           {site.college} · {site.city}
         </p>
 

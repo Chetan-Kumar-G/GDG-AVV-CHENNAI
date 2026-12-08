@@ -44,7 +44,7 @@ async function Content({
           ← All events
         </Link>
         {sp.created === "1" && (
-          <p className="mt-4 rounded-xl bg-g-green/10 px-4 py-3 text-sm text-[#1e7e34]">
+          <p className="mt-4 rounded-xl bg-g-green/10 px-4 py-3 text-sm text-success">
             Event created. Next, open the task board and add the jobs that need doing.
           </p>
         )}
@@ -57,7 +57,7 @@ async function Content({
             <h1 className="mt-2 text-3xl font-semibold tracking-tight">{event.title}</h1>
           </div>
           <div className="flex gap-2 text-sm">
-            <Link href={`/events/${event.slug}/board`} className="rounded-full bg-ink px-5 py-2.5 font-medium text-white">
+            <Link href={`/events/${event.slug}/board`} className="rounded-full bg-ink px-5 py-2.5 font-medium text-surface">
               Open task board
             </Link>
             {event.status !== "draft" && (
@@ -68,12 +68,12 @@ async function Content({
           </div>
         </div>
 
-        <section className="mt-6 rounded-3xl bg-white p-6 ring-1 ring-ink/5 sm:p-8">
+        <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5 sm:p-8">
           <h2 className="mb-5 text-lg font-semibold">Event details</h2>
           <EventForm event={event} members={leadOptions} />
         </section>
 
-        <section className="mt-6 rounded-3xl bg-white p-6 ring-1 ring-g-red/20 sm:p-8">
+        <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-g-red/20 sm:p-8">
           <h2 className="text-lg font-semibold">Delete event</h2>
           <p className="mb-4 mt-1 text-sm text-ink/60">
             Removes the event and every task on its board. To keep the history, set it to Cancelled instead.

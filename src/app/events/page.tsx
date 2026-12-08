@@ -70,7 +70,7 @@ function EventCard({ e, big }: { e: ClubEvent; big?: boolean }) {
   const color = KIND_COLORS[e.kind];
   return (
     <li>
-      <Link href={`/events/${e.slug}`} className="group flex h-full gap-4 rounded-3xl bg-white p-5 ring-1 ring-ink/5 transition hover:-translate-y-0.5 hover:shadow-lg">
+      <Link href={`/events/${e.slug}`} className="group flex h-full gap-4 rounded-3xl bg-surface p-5 ring-1 ring-ink/5 transition hover:-translate-y-0.5 hover:shadow-lg">
         <div className="flex w-14 shrink-0 flex-col items-center justify-center rounded-2xl text-white" style={{ background: color }}>
           <span className="text-xl font-semibold leading-none">{formatDate(e.startsAt, { day: "numeric" })}</span>
           <span className="mt-1 text-[11px] uppercase">{formatDate(e.startsAt, { month: "short" })}</span>

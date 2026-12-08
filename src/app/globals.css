@@ -1,8 +1,30 @@
 @import "tailwindcss";
 
+/* `dark:` utilities follow the .dark class on <html> (see lib/theme.ts), not the OS setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Theme colours. Components use paper / ink / surface, so switching these flips the whole site. */
+:root {
+  --paper: #f3f2ee; /* page background */
+  --ink: #111111; /* text and dark buttons */
+  --surface: #ffffff; /* cards, inputs, light buttons */
+  --success: #1e7e34;
+  color-scheme: light;
+}
+.dark {
+  --paper: #111113;
+  --ink: #ecebe6;
+  --surface: #1c1c1f;
+  --success: #81c995;
+  color-scheme: dark;
+}
+
 @theme inline {
-  --color-paper: #f3f2ee;
-  --color-ink: #111111;
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-surface: var(--surface);
+  --color-success: var(--success);
+  --color-night: #111111; /* stays dark in both themes: footer, text on the white CTA button */
   --color-g-blue: #4285f4;
   --color-g-red: #ea4335;
   --color-g-yellow: #f9ab00;
@@ -17,6 +39,15 @@ body {
   font-family: var(--font-sans);
 }
 
+/* Right padding for top bars, leaving a lane for the lamp pull-string (LampToggle) so it
+   never hangs over the nav buttons. Use on every header that has right-aligned content. */
+@utility pr-lamp-lane {
+  padding-right: 2.5rem;
+  @media (width >= 40rem) {
+    padding-right: 3.5rem;
+  }
+}
+
 /* Frosted pill buttons */
 @utility btn-glass {
   display: inline-flex;
@@ -27,22 +58,69 @@ body {
   font-size: 0.9rem;
   font-weight: 500;
   color: var(--color-ink);
-  background: rgb(255 255 255 / 0.55);
-  border: 1px solid rgb(17 17 17 / 0.08);
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
   backdrop-filter: blur(12px);
   box-shadow: 0 6px 24px -8px rgb(66 133 244 / 0.35);
   transition: transform 0.3s, background 0.3s, box-shadow 0.3s;
   &:hover {
     transform: translateY(-2px);
-    background: rgb(255 255 255 / 0.85);
+    background: color-mix(in srgb, var(--surface) 85%, transparent);
     box-shadow: 0 10px 30px -8px rgb(234 67 53 / 0.35);
   }
 }
 
 @utility btn-glass--dark {
-  color: #fff;
-  background: rgb(17 17 17 / 0.88);
+  color: var(--surface);
+  background: color-mix(in srgb, var(--ink) 88%, transparent);
   &:hover {
-    background: #111;
+    background: var(--ink);
   }
+}
+
+/* ---------- Page transitions (React <ViewTransition>, see components/PageTransition.tsx) ---------- */
+/* Old page leaves fast, new page rises in a little later so the two never compete. */
+::view-transition-old(.page-exit) {
+  animation: 180ms cubic-bezier(0.4, 0, 1, 1) both page-out;
+}
+::view-transition-new(.page-enter) {
+  animation: 420ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both page-in;
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+    transform: translateY(-12px);
+    filter: blur(4px);
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+    filter: blur(4px);
+  }
+}
+/* Clicks during the animation go to the live page instead of the snapshot overlay. */
+::view-transition {
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+
+/* ---------- Theme switch (components/LampToggle.tsx) ---------- */
+/* The lamp reveals the new theme with a growing circle animated from JS, so drop the default
+   crossfade while it runs. Only applies to theme switches, not page transitions. */
+html[data-theme-switch]::view-transition-old(root),
+html[data-theme-switch]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-theme-switch]::view-transition-new(root) {
+  z-index: 1;
 }

@@ -13,6 +13,7 @@ export async function proxy(req: NextRequest) {
   if (!session) return to("/login");
   if (session.mcp && pathname !== "/change-password") return to("/change-password");
   if (pathname.startsWith("/admin") && session.role !== "admin") return to("/dashboard");
+  if (pathname.startsWith("/events") && session.role === "guest") return to("/dashboard");
   return NextResponse.next();
 }
 

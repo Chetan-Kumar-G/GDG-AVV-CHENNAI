@@ -10,6 +10,9 @@ export default function SiteFooter() {
           {site.chapter} · {site.college}. Not an official Google website.
         </p>
         <nav className="flex gap-4">
+          <Link href="/calendar" className="hover:text-ink">
+            Calendar
+          </Link>
           <Link href="/privacy" className="hover:text-ink">
             Privacy
           </Link>

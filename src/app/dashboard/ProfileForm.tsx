@@ -26,9 +26,10 @@ export default function ProfileForm({ user }: { user: Member }) {
         error={e.skills}
       />
       <Field
-        label="Photo URL"
+        key={user.avatarUrl} // show the new link after an upload
+        label="Photo link (or upload above)"
         name="avatarUrl"
-        type="url"
+        type="text"
         defaultValue={user.avatarUrl}
         placeholder="https://…"
         hint="Link to a square photo (for example your GitHub avatar)"

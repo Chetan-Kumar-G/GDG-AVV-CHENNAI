@@ -19,12 +19,15 @@ export function fromZod(err: z.ZodError): FormState {
 
 export function dbErrorState(err: unknown): FormState {
   unstable_rethrow(err); // let redirect() and notFound() through
-  const e = err as { name?: string; code?: number; message?: string };
-  if (e?.name === "DatabaseNotConfiguredError") return { error: "The database is not connected yet. Set MONGODB_URI." };
-  if (e?.code === 11000 && /email/.test(e.message ?? "")) {
-    return { error: "A member with that email already exists.", fieldErrors: { email: "Already in use" } };
+  const name = (err as { name?: string })?.name;
+  if (name === "DatabaseNotConfiguredError") return { error: "The database is not connected yet. See .env.example." };
+  if (name === "EmailTakenError") {
+    return {
+      error: "An account with that email already exists. If they signed up with Google, find them under Sign-ups.",
+      fieldErrors: { email: "Already in use" },
+    };
   }
-  if (e?.code === 11000) return { error: "That already exists. Please try again." };
+  if (name === "LastAdminError") return { error: "The club needs at least one admin." };
   console.error("[action]", err);
   return { error: "Something went wrong talking to the database. Please try again." };
 }
@@ -34,6 +37,9 @@ export const optionalUrl = z
   .trim()
   .max(500)
   .refine((v) => v === "" || /^https?:\/\/[^\s]+$/i.test(v), "Must start with http:// or https://");
+
+// Either a link, or a photo uploaded here.
+const photoUrl = z.union([z.string().regex(/^\/api\/avatar\/[A-Za-z0-9]{20}\?v=\d+$/), optionalUrl], "Must start with http:// or https://");
 
 export const emailField = z.string().trim().toLowerCase().pipe(z.email("Enter a valid email")).pipe(z.string().max(254));
 
@@ -54,7 +60,7 @@ export const profileSchema = z.object({
     .transform((v) =>
       Array.from(new Set(v.split(",").map((s) => s.trim()).filter(Boolean))).slice(0, 15).map((s) => s.slice(0, 30))
     ),
-  avatarUrl: optionalUrl,
+  avatarUrl: photoUrl,
   github: optionalUrl,
   linkedin: optionalUrl,
   website: optionalUrl,

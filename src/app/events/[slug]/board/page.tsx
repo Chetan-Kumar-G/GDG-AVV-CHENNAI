@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { requireUser } from "@/lib/auth/dal";
+import { requireMember } from "@/lib/auth/dal";
 import { canManageBoard, getEventBySlug, getEventTasks, listActiveMembers } from "@/lib/events-data";
 import PortalHeader from "@/components/portal/PortalHeader";
 import StatusBadge from "@/components/portal/StatusBadge";
@@ -20,7 +20,7 @@ export default function BoardPage(props: PageProps<"/events/[slug]/board">) {
 }
 
 async function Content({ params }: { params: PageProps<"/events/[slug]/board">["params"] }) {
-  const me = await requireUser(); // any active member can see the board
+  const me = await requireMember(); // any active member can see the board
   const { slug } = await params;
   const event = await getEventBySlug(slug);
   if (!event) notFound();

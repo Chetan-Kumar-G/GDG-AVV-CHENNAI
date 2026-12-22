@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { isObjectId } from "@/lib/db/ids";
+import { isId } from "@/lib/db/ids";
 import { requireAdmin } from "@/lib/auth/dal";
-import { User } from "@/lib/db/user.model";
+import { getUser } from "@/lib/db/users";
 import { toMember } from "@/lib/members";
 import PortalHeader from "@/components/portal/PortalHeader";
 import Avatar from "@/components/portal/Avatar";
 import { site } from "@/lib/site";
-import { DeleteForm, EditMemberForm, ResetPasswordForm, StatusForm } from "./MemberControls";
+import { DeleteForm, EditMemberForm, PromoteForm, ResetPasswordForm, StatusForm } from "./MemberControls";
 
 export const metadata = { title: `Edit member · ${site.chapter}` };
 
@@ -26,18 +26,19 @@ const fmt = (iso: string | null) =>
 async function Content({ params }: { params: PageProps<"/admin/members/[id]">["params"] }) {
   const me = await requireAdmin();
   const { id } = await params;
-  if (!isObjectId(id)) notFound();
-  const doc = await User.findById(id).lean();
+  if (!isId(id)) notFound();
+  const doc = await getUser(id);
   if (!doc) notFound();
   const m = toMember(doc);
   const isSelf = m.id === me.id;
+  const guest = m.role === "guest";
 
   return (
     <>
       <PortalHeader user={me} />
       <main className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
-        <Link href="/admin" className="text-sm text-ink/60 hover:text-ink">
-          ← All members
+        <Link href={guest ? "/admin/accounts" : "/admin"} className="text-sm text-ink/60 hover:text-ink">
+          ← {guest ? "All sign-ups" : "All members"}
         </Link>
 
         <section className="mt-4 flex flex-col gap-5 rounded-3xl bg-surface p-6 ring-1 ring-ink/5 sm:flex-row sm:items-center sm:p-8">
@@ -48,7 +49,7 @@ async function Content({ params }: { params: PageProps<"/admin/members/[id]">["p
             </h1>
             <p className="mt-1 text-sm text-ink/60">
               {m.designation}
-              {m.team ? ` · ${m.team}` : ""} · {m.role === "admin" ? "Admin" : "Member"} ·{" "}
+              {m.team ? ` · ${m.team}` : ""} · {guest ? "Not a member" : m.role === "admin" ? "Admin" : "Member"} ·{" "}
               <span className={m.status === "active" ? "text-g-green" : "text-g-red"}>{m.status === "active" ? "Active" : "Removed"}</span>
             </p>
             <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs text-ink/60">
@@ -61,7 +62,16 @@ async function Content({ params }: { params: PageProps<"/admin/members/[id]">["p
                 </>
               )}
               <dt>Password</dt>
-              <dd className="text-ink">{m.mustChangePassword ? "Still using the initial password" : "Set by member"}</dd>
+              <dd className="text-ink">{!m.hasPassword ? "None (Google sign-in)" : m.mustChangePassword ? "Still using the first password" : "Set by them"}</dd>
+              {([["Branch", m.branch], ["Year", m.year], ["Skills", m.skills.join(", ")], ["Bio", m.bio], ["GitHub", m.social.github], ["LinkedIn", m.social.linkedin], ["Website", m.social.website]] as const).map(
+                ([label, value]) =>
+                  value && (
+                    <div key={label} className="contents">
+                      <dt>{label}</dt>
+                      <dd className="break-all text-ink">{value}</dd>
+                    </div>
+                  )
+              )}
               <dt>Last sign in</dt>
               <dd className="text-ink">{fmt(m.lastLoginAt)}</dd>
               <dt>Added</dt>
@@ -70,6 +80,16 @@ async function Content({ params }: { params: PageProps<"/admin/members/[id]">["p
           </div>
         </section>
 
+        {guest ? (
+          <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5 sm:p-8">
+            <h2 className="text-lg font-semibold">Club membership</h2>
+            <p className="mb-4 mt-1 text-sm text-ink/60">
+              Members can see task boards and be assigned work. You can set their designation and team afterwards.
+            </p>
+            {m.status === "active" ? <PromoteForm id={m.id} /> : <p className="text-sm">Restore the account first.</p>}
+          </section>
+        ) : (
+          <>
         <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5 sm:p-8">
           <h2 className="mb-5 text-lg font-semibold">Designation, team and role</h2>
           <EditMemberForm member={m} isSelf={isSelf} />
@@ -78,10 +98,12 @@ async function Content({ params }: { params: PageProps<"/admin/members/[id]">["p
         <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5 sm:p-8">
           <h2 className="text-lg font-semibold">Password</h2>
           <p className="mb-4 mt-1 text-sm text-ink/60">
-            Sets their password back to the initial one (their email before the @) and signs them out. They must choose a new one on next sign in.
+            Gives them a new random password and signs them out. They must choose their own on next sign in.
           </p>
           <ResetPasswordForm id={m.id} />
         </section>
+          </>
+        )}
 
         <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-g-red/20 sm:p-8">
           <h2 className="text-lg font-semibold">Remove from website</h2>

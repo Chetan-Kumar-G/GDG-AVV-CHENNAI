@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth/dal";
 import PortalHeader from "@/components/portal/PortalHeader";
@@ -16,6 +17,7 @@ export default function ChangePasswordPage() {
 
 async function Content() {
   const user = await requireUser({ allowPendingPasswordChange: true });
+  if (!user.hasPassword) redirect("/dashboard"); // Google-only account
   const firstTime = user.mustChangePassword;
   return (
     <>

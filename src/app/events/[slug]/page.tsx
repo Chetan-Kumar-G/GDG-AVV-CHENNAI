@@ -2,9 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { isDbConfigured } from "@/lib/db/mongoose";
+import { isDbConfigured } from "@/lib/db/firestore";
 import { getPublicEvent } from "@/lib/events-data";
-import { KIND_COLORS } from "@/lib/events";
+import { eventEnd, KIND_COLORS } from "@/lib/events";
+import AddToCalendar from "@/components/portal/AddToCalendar";
 import { formatDateTime } from "@/lib/time";
 import PortalHeader from "@/components/portal/PortalHeader";
 import SiteFooter from "@/components/SiteFooter";
@@ -31,7 +32,7 @@ async function Content({ params }: { params: PageProps<"/events/[slug]">["params
   const e = await getPublicEvent(slug);
   if (!e) notFound(); // drafts are not public
   const color = KIND_COLORS[e.kind];
-  const past = new Date(e.endsAt ?? e.startsAt) < new Date();
+  const past = eventEnd(e) < new Date();
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
@@ -72,6 +73,11 @@ async function Content({ params }: { params: PageProps<"/events/[slug]">["params
         >
           Register →
         </a>
+      )}
+      {!past && e.status !== "cancelled" && (
+        <div className="mt-6">
+          <AddToCalendar event={e} />
+        </div>
       )}
       {e.summary && <p className="mt-8 text-lg text-ink/80">{e.summary}</p>}
       {e.description && <div className="mt-4 whitespace-pre-line leading-relaxed text-ink/75">{e.description}</div>}

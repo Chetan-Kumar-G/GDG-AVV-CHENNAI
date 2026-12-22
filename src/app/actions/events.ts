@@ -2,24 +2,26 @@
 
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
-import { isObjectId } from "@/lib/db/ids";
-import { randomBytes } from "node:crypto";
+import { isId } from "@/lib/db/ids";
 import { z } from "zod";
-import { Event } from "@/lib/db/event.model";
-import { Task } from "@/lib/db/task.model";
+import * as eventsDb from "@/lib/db/events";
+import * as tasksDb from "@/lib/db/tasks";
 import { EVENT_KINDS, EVENT_STATUSES, TASK_STATUSES } from "@/lib/events";
-import { User } from "@/lib/db/user.model";
-import { requireAdmin, requireUser } from "@/lib/auth/dal";
+import { getUser } from "@/lib/db/users";
+import { requireAdmin, requireMember } from "@/lib/auth/dal";
 import { canManageBoard, getEventById } from "@/lib/events-data";
+import { indexEvent, rebuildIndex } from "@/lib/ai/event-index";
+import { isAiConfigured } from "@/lib/ai/gemini";
 import { dbErrorState, formObject, fromZod, optionalUrl, type FormState } from "@/lib/forms";
 import { parseDateInput, parseDateTimeInput } from "@/lib/time";
+import { isCalendarSyncConfigured, removeFromCalendar, syncAllEvents, syncEvent } from "@/lib/google-calendar";
 
 /* ---------- validation ---------- */
 
 const optionalId = z
   .string()
   .trim()
-  .refine((v) => v === "" || isObjectId(v), "Unknown member")
+  .refine((v) => v === "" || isId(v), "Unknown member")
   .transform((v) => v || null);
 
 const eventSchema = z
@@ -61,7 +63,8 @@ const taskSchema = z.object({
 
 async function assertActiveMember(id: string | null) {
   if (!id) return true;
-  return (await User.countDocuments({ _id: id, status: "active" })) > 0;
+  const user = await getUser(id);
+  return user?.status === "active" && user.role !== "guest";
 }
 
 function slugify(title: string) {
@@ -74,6 +77,24 @@ function slugify(title: string) {
   return base || "event";
 }
 
+// The search index and Google Calendar are extras: saving an event must work even if they're down.
+const logAs = (label: string) => (err: unknown) => console.error(label, err);
+const publish = (id: string) => Promise.all([indexEvent(id).catch(logAs("[search]")), syncEvent(id).catch(logAs("[calendar]"))]);
+
+// Run once after setup, or to repair a search index or calendar that has fallen behind.
+export async function rebuildSearchIndex(): Promise<FormState> {
+  await requireAdmin();
+  if (!isAiConfigured() && !isCalendarSyncConfigured()) return { error: "Set up Gemini or Google Calendar first (see the README)." };
+  const done: string[] = [];
+  try {
+    if (isAiConfigured()) done.push(`indexed ${(await rebuildIndex()).count} event(s) for search`);
+    if (isCalendarSyncConfigured()) done.push(`copied ${await syncAllEvents()} event(s) to Google Calendar`);
+  } catch (err) {
+    return dbErrorState(err);
+  }
+  return { ok: `Done: ${done.join(", ")}.` };
+}
+
 /* ---------- events (admins) ---------- */
 
 export async function createEvent(_prev: FormState, fd: FormData): Promise<FormState> {
@@ -83,10 +104,8 @@ export async function createEvent(_prev: FormState, fd: FormData): Promise<FormS
   let id: string;
   try {
     if (!(await assertActiveMember(parsed.data.lead))) return { error: "Pick an active member as lead.", fieldErrors: { lead: "Not an active member" } };
-    let slug = slugify(parsed.data.title);
-    if (await Event.exists({ slug })) slug = `${slug}-${randomBytes(2).toString("hex")}`;
-    const doc = await Event.create({ ...parsed.data, slug, createdBy: me.id });
-    id = String(doc._id);
+    id = await eventsDb.createEvent({ ...parsed.data, createdBy: me.id }, slugify(parsed.data.title));
+    await publish(id);
   } catch (err) {
     return dbErrorState(err);
   }
@@ -95,13 +114,13 @@ export async function createEvent(_prev: FormState, fd: FormData): Promise<FormS
 
 export async function updateEvent(id: string, _prev: FormState, fd: FormData): Promise<FormState> {
   await requireAdmin();
-  if (!isObjectId(id)) return { error: "Unknown event." };
+  if (!isId(id)) return { error: "Unknown event." };
   const parsed = eventSchema.safeParse(formObject(fd));
   if (!parsed.success) return fromZod(parsed.error);
   try {
     if (!(await assertActiveMember(parsed.data.lead))) return { error: "Pick an active member as lead.", fieldErrors: { lead: "Not an active member" } };
-    const res = await Event.updateOne({ _id: id }, { $set: parsed.data }); // slug stays the same so links keep working
-    if (res.matchedCount === 0) return { error: "Event not found." };
+    if (!(await eventsDb.updateEvent(id, parsed.data))) return { error: "Event not found." };
+    await publish(id);
   } catch (err) {
     return dbErrorState(err);
   }
@@ -111,10 +130,10 @@ export async function updateEvent(id: string, _prev: FormState, fd: FormData): P
 
 export async function deleteEvent(id: string): Promise<FormState> {
   await requireAdmin();
-  if (!isObjectId(id)) return { error: "Unknown event." };
+  if (!isId(id)) return { error: "Unknown event." };
   try {
-    await Task.deleteMany({ event: id });
-    await Event.deleteOne({ _id: id });
+    await eventsDb.deleteEvent(id);
+    await removeFromCalendar(id).catch(logAs("[calendar]"));
   } catch (err) {
     return dbErrorState(err);
   }
@@ -124,7 +143,7 @@ export async function deleteEvent(id: string): Promise<FormState> {
 /* ---------- tasks (admins and the event lead) ---------- */
 
 async function requireBoardManager(eventId: string) {
-  const me = await requireUser();
+  const me = await requireMember();
   const event = await getEventById(eventId);
   if (!event) return { me, event: null, allowed: false };
   return { me, event, allowed: canManageBoard(me, event) };
@@ -138,7 +157,7 @@ export async function createTask(eventId: string, _prev: FormState, fd: FormData
   if (!parsed.success) return fromZod(parsed.error);
   try {
     if (!(await assertActiveMember(parsed.data.assignee))) return { error: "Pick an active member.", fieldErrors: { assignee: "Not an active member" } };
-    await Task.create({ ...parsed.data, event: eventId, createdBy: me.id });
+    await tasksDb.createTask({ ...parsed.data, eventId, createdBy: me.id });
   } catch (err) {
     return dbErrorState(err);
   }
@@ -147,11 +166,11 @@ export async function createTask(eventId: string, _prev: FormState, fd: FormData
 }
 
 async function loadTaskForManager(taskId: string) {
-  if (!isObjectId(taskId)) return { error: "Unknown task." } as const;
-  const me = await requireUser();
-  const task = await Task.findById(taskId).lean();
+  if (!isId(taskId)) return { error: "Unknown task." } as const;
+  const me = await requireMember();
+  const task = await tasksDb.getTask(taskId);
   if (!task) return { error: "Task not found." } as const;
-  const event = await getEventById(String(task.event));
+  const event = await getEventById(task.eventId);
   if (!event) return { error: "Event not found." } as const;
   return { me, task, event, manager: canManageBoard(me, event) } as const;
 }
@@ -164,7 +183,7 @@ export async function updateTask(taskId: string, _prev: FormState, fd: FormData)
     const parsed = taskSchema.safeParse(formObject(fd));
     if (!parsed.success) return fromZod(parsed.error);
     if (!(await assertActiveMember(parsed.data.assignee))) return { error: "Pick an active member.", fieldErrors: { assignee: "Not an active member" } };
-    await Task.updateOne({ _id: taskId }, { $set: parsed.data });
+    await tasksDb.updateTask(taskId, parsed.data);
   } catch (err) {
     return dbErrorState(err);
   }
@@ -179,9 +198,9 @@ export async function setTaskStatus(taskId: string, status: string): Promise<For
   try {
     const r = await loadTaskForManager(taskId);
     if ("error" in r) return { error: r.error };
-    const isAssignee = r.task.assignee && String(r.task.assignee) === r.me.id;
+    const isAssignee = r.task.assignee === r.me.id;
     if (!r.manager && !isAssignee) return { error: "Only the assignee, the event lead or an admin can move this task." };
-    await Task.updateOne({ _id: taskId }, { $set: { status: next, completedAt: next === "done" ? new Date() : null } });
+    await tasksDb.updateTask(taskId, { status: next, completedAt: next === "done" ? new Date() : null });
   } catch (err) {
     return dbErrorState(err);
   }
@@ -194,7 +213,7 @@ export async function deleteTask(taskId: string): Promise<FormState> {
     const r = await loadTaskForManager(taskId);
     if ("error" in r) return { error: r.error };
     if (!r.manager) return { error: "Only admins and the event lead can delete tasks." };
-    await Task.deleteOne({ _id: taskId });
+    await tasksDb.deleteTask(taskId);
   } catch (err) {
     return dbErrorState(err);
   }

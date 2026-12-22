@@ -6,6 +6,9 @@ export const site = {
   city: "Chennai",
   // Shown on the Privacy Policy and Terms pages. Change to the club's real address.
   contactEmail: "gdg@yourcollege.edu",
+  // Community links. Leave empty to hide them.
+  discordUrl: "https://discord.gg/Hsq2AXx8yp", // an invite link like https://discord.gg/abc123
+  telegramBot: "gdg_avv_chennai_bot", // the bot's username from @BotFather, without the @
   tagline: "Build, learn and ship with the student developer community on campus.",
   nextEvent: {
     name: "DevFest on Campus 2027",

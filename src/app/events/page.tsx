@@ -1,13 +1,16 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { isDbConfigured } from "@/lib/db/mongoose";
+import { isDbConfigured } from "@/lib/db/firestore";
 import { listPublicEvents } from "@/lib/events-data";
 import { KIND_COLORS, type ClubEvent } from "@/lib/events";
 import { formatDate, formatDateTime } from "@/lib/time";
 import PortalHeader from "@/components/portal/PortalHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { site } from "@/lib/site";
+import AddToCalendar from "@/components/portal/AddToCalendar";
+import HappeningNow from "@/components/portal/HappeningNow";
+import Community from "@/components/Community";
 
 export const metadata = { title: `Events · ${site.chapter}`, description: `Workshops, hackathons and talks by ${site.chapter}.` };
 
@@ -19,9 +22,16 @@ export default function EventsPage() {
         <p className="font-mono text-sm text-g-red">{"<events />"}</p>
         <h1 className="mt-2 text-4xl font-semibold tracking-tight sm:text-5xl">Events</h1>
         <p className="mt-3 max-w-xl text-ink/60">Workshops, study jams, hackathons and talks. Open to everyone on campus.</p>
+        <Link href="/calendar" className="mt-3 inline-block text-sm text-g-blue hover:underline">
+          Subscribe to the event calendar →
+        </Link>
+        <Suspense fallback={null}>
+          <HappeningNow />
+        </Suspense>
         <Suspense fallback={<p className="mt-12 text-sm text-ink/50">Loading events…</p>}>
           <List />
         </Suspense>
+        <Community />
       </main>
       <SiteFooter />
     </>
@@ -69,8 +79,8 @@ async function List() {
 function EventCard({ e, big }: { e: ClubEvent; big?: boolean }) {
   const color = KIND_COLORS[e.kind];
   return (
-    <li>
-      <Link href={`/events/${e.slug}`} className="group flex h-full gap-4 rounded-3xl bg-surface p-5 ring-1 ring-ink/5 transition hover:-translate-y-0.5 hover:shadow-lg">
+    <li className="flex flex-col gap-2">
+      <Link href={`/events/${e.slug}`} className="group flex flex-1 gap-4 rounded-3xl bg-surface p-5 ring-1 ring-ink/5 transition hover:-translate-y-0.5 hover:shadow-lg">
         <div className="flex w-14 shrink-0 flex-col items-center justify-center rounded-2xl text-white" style={{ background: color }}>
           <span className="text-xl font-semibold leading-none">{formatDate(e.startsAt, { day: "numeric" })}</span>
           <span className="mt-1 text-[11px] uppercase">{formatDate(e.startsAt, { month: "short" })}</span>
@@ -90,6 +100,7 @@ function EventCard({ e, big }: { e: ClubEvent; big?: boolean }) {
           {big && e.summary && <p className="mt-2 text-sm text-ink/75">{e.summary}</p>}
         </div>
       </Link>
+      {big && e.status !== "cancelled" && <AddToCalendar event={e} />}
     </li>
   );
 }

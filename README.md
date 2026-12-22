@@ -43,18 +43,20 @@ An animated landing page for a GDG on Campus chapter, plus event ticket booking 
 - Drag to orbit and scroll to zoom. The camera can't go under the floor.
 
 ### Member portal (`/login`, `/dashboard`, `/admin`, `/team`)
-Stored in **MongoDB** (Mongoose).
+Stored in **Cloud Firestore**, reached only by the server through the Firebase Admin SDK.
 
-- **Accounts are created by admins.** Each member gets a login email; their first password is the part of the email before the @ (for example `ch.sc.u4cse24109`).
+- **Anyone can sign up with Google.** They get a profile but are **not** club members: no task boards, not on the team page. Admins see them under **Sign-ups** (search, CSV download, "Make member").
+- **Member accounts are created by admins**, with a random first password shown once. A member can also just use Google sign-in with the same email.
+- **Profile pictures** can be uploaded (shrunk in the browser, stored in Firestore).
 - **First sign in forces a password change.** Until they set their own password, every member page redirects to `/change-password`.
 - **Members** edit their own profile: name, photo URL, bio, branch, year, phone, skills, GitHub, LinkedIn, website.
 - **Admins** can add members, change designation, team, role (member/admin) and team-page order, hide someone from the team page, reset a password, remove a member from the website (blocks sign in, can be restored) and delete removed members permanently.
 - **`/team`** is the public team page: active members with "show on team page" on, sorted by order.
 - Safety:
   - Passwords hashed with bcrypt; signed, httpOnly, SameSite session cookie.
-  - 5 wrong passwords lock an account for 15 minutes, and one connection can try at most 20 logins per 15 minutes (counters stored in MongoDB).
+  - One connection gets 5 tries per email and 20 logins in total per 15 minutes (counters stored in Firestore). Signing out ends the account's sessions on every device.
   - Every page and server action re-checks the account and its permissions in the database, so removing someone or changing their role takes effect immediately. The club can never be left without an admin.
-  - Injection: every input is validated with zod before it reaches MongoDB, IDs must be real 24-character ids, and search text is escaped before it is used in a regex.
+  - Injection: every input is validated with zod before it reaches the database, and IDs must look like real Firestore ids.
   - CSRF: server actions only accept requests from the site's own origin.
   - Security headers on every page (Content Security Policy, no framing, no MIME sniffing, HSTS in production). Member-only pages send `noindex`, and `robots.txt` keeps crawlers out of them.
 - `/privacy` and `/terms` pages, linked from every footer and the login page. Set the club's contact email in `src/lib/site.ts`.
@@ -67,12 +69,12 @@ Stored in **MongoDB** (Mongoose).
 - Members see **My tasks** and **Upcoming events** on their profile page.
 
 #### Setting it up
-1. Copy `.env.example` to `.env.local` and fill in `MONGODB_URI` and `SESSION_SECRET`.
+1. Copy `.env.example` to `.env.local` and fill in `SESSION_SECRET` and the Firestore settings (see below).
 2. Create the first admin:
    ```bash
    npm run create-admin -- you@college.edu "Your Name"
    ```
-   Your first password is the part of your email before the @. Sign in at `/login` and set your own.
+    It prints a random first password once. Sign in at `/login` and set your own.
 3. Add everyone else from `/admin`.
 
 ---
@@ -86,17 +88,39 @@ Stored in **MongoDB** (Mongoose).
 | Animation | GSAP 3 (ScrollTrigger, SplitText), `@gsap/react` | Industry standard for scroll animation. All plugins are free |
 | Smooth scroll | Lenis | Smooth scrolling that stays in sync with ScrollTrigger |
 | 3D | three.js, React Three Fiber, Drei | 3D written as React components |
-| Backend *(planned)* | Firebase Auth, Firestore, Cloud Functions | Live seat updates, transactions, generous free tier, GDG-friendly |
+| Data | Cloud Firestore (with vector search) | Accounts, events, tasks and AI search in one place |
+| Sign-in | Firebase Authentication (Google) | One-tap Google accounts; the app keeps its own session |
+| AI | Gemini API | The events assistant and embeddings |
+| Booking backend *(planned)* | See System design | Not built yet |
 | Payments *(planned)* | Razorpay | UPI and cards in India, simple webhooks |
 | Email *(planned)* | Resend | Ticket emails with a QR code |
 | Hosting | Vercel (frontend), Firebase (backend) | Free tiers cover a college event |
 
 ---
 
+## Calendar
+
+Every event has **Add to Google Calendar** and **.ics** buttons. `/calendar.ics` is a feed of all public events that calendar apps can subscribe to, and `/calendar` offers it to visitors. Set `NEXT_PUBLIC_SITE_URL` once the site is live so the subscribe buttons appear.
+
+**Optional shared Google Calendar** that updates as soon as an event is saved:
+1. In Google Calendar, create a calendar for the club. In its settings, turn on **Make available to public**.
+2. Under **Share with specific people**, add the service account's email (the `client_email` in your key file) with **Make changes to events**.
+3. Enable the **Google Calendar API** for your Firebase project at <https://console.cloud.google.com/apis/library/calendar-json.googleapis.com>.
+4. Copy the **Calendar ID** (under *Integrate calendar*) into `GOOGLE_CALENDAR_ID`, restart, and press **Rebuild search and calendar** under Admin > Events.
+
+## Community and Telegram bot
+
+Put your Discord invite and bot username in `src/lib/site.ts`. Empty links stay hidden.
+
+The bot answers `/events` and `/now` from the database, and other questions with the same AI assistant as `/ask`.
+1. In Telegram, message **@BotFather**, send `/newbot`, and put the token in `TELEGRAM_BOT_TOKEN`.
+2. Set `TELEGRAM_WEBHOOK_SECRET` to a long random string of letters and digits.
+3. Try it on your computer with `npm run dev`, then `npm run telegram -- local` in a second terminal.
+4. When the site is live with the same two settings: `npm run telegram -- connect https://your-site`.
+
 ## Getting started
 
 ```bash
-cd web
 npm install
 npm run dev          # http://localhost:3000
 ```
@@ -104,7 +128,16 @@ npm run dev          # http://localhost:3000
 ```bash
 npm run build && npm start   # production build
 npm run lint
+npm test
 ```
+
+The database tests are skipped unless a local Firestore emulator is available (needs Java and `firebase-tools`):
+
+```bash
+firebase emulators:exec --only firestore --project demo-local "npm test"
+```
+
+On Windows, if the emulator exits with "Unable to establish loopback connection", set `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=C:/Users/Public` first.
 
 Node 20 or newer is required.
 
@@ -113,10 +146,19 @@ All the text (college name, stats, events, the about statement, the next event) 
 
 ---
 
+## Deploying to Vercel
+
+`vercel.json` runs the server in Mumbai (`bom1`), next to the database.
+
+1. In Vercel, add the settings from `.env.local` under **Project > Settings > Environment Variables**, with two differences: leave out `GOOGLE_APPLICATION_CREDENTIALS`, and set `FIREBASE_SERVICE_ACCOUNT` to the whole contents of the key file. Use a new `SESSION_SECRET` for the live site.
+2. Deploy, then set `NEXT_PUBLIC_SITE_URL` to the site's address and deploy again. `NEXT_PUBLIC_` values only take effect on a new deployment.
+3. In Firebase, add the site's domain under **Authentication > Settings > Authorized domains**, or Google sign-in will fail there.
+4. If you use the Telegram bot: `npm run telegram -- connect https://your-site`.
+
 ## Project structure
 
 ```
-web/src
+src
 ├── app
 │   ├── layout.tsx            # fonts, metadata
 │   ├── globals.css           # theme colours, glass buttons
@@ -139,7 +181,32 @@ web/src
 
 ---
 
-## System design
+## Google sign-in and the AI assistant
+
+**Firestore (the database)**
+1. In the Firebase console: **Firestore Database > Create database**, standard edition, **production mode** (this blocks all direct browser access, which is what we want), in a region near you such as `asia-south1` (Mumbai).
+2. **Project settings > Service accounts > Generate new private key**. This file is a **secret** with full access to your data: keep it outside this folder.
+3. In `.env.local` set `GOOGLE_APPLICATION_CREDENTIALS` to the file's full path. On Vercel, set `FIREBASE_SERVICE_ACCOUNT` to the file's whole contents instead.
+
+**Firebase (Google sign-in)**
+1. Create a project at <https://console.firebase.google.com> and add a **Web app**.
+2. **Authentication > Sign-in method**: enable **Google**.
+3. **Authentication > Settings > Authorized domains**: add your site's domain (`localhost` for development).
+4. Copy the web app's `apiKey`, `authDomain` and `projectId` into `.env.local`. Sign-in itself needs no secret.
+
+**Assistant (`/ask`)**
+1. Get a key at <https://aistudio.google.com/apikey> and set `GEMINI_API_KEY`.
+2. As an admin, open **Admin > Events** and press **Rebuild search index**.
+3. Optional, for larger numbers of events: create the vector index (needs the Google Cloud CLI). Without it, search compares events in memory.
+   ```bash
+   gcloud firestore indexes composite create --project=YOUR_PROJECT_ID --collection-group=eventVectors --query-scope=COLLECTION --field-config=field-path=embedding,vector-config='{"dimension":"768","flat":"{}"}'
+   ```
+
+A coordinator agent delegates to an events agent and a club agent (in parallel when useful). Their tools are read-only and see only public data. Each question has a budget of 8 model calls; limits are 10 questions per connection per 10 minutes and 500 per day for the whole site.
+
+---
+
+## Booking system design (planned)
 
 ### Architecture
 
@@ -287,7 +354,8 @@ To cut reads by about 99%, add a **summary document**: a single `events/{id}/sea
 
 - [x] Animated landing page
 - [x] 3D auditorium with instanced chairs, hover, select and view-from-seat
-- [ ] Firebase Auth (Google sign-in)
+- [x] Firebase Auth (Google sign-in)
+- [x] AI events assistant with vector search
 - [ ] Firestore seat data and the live seat map
 - [ ] `holdSeats` function with transactions and hold expiry
 - [ ] Razorpay order and webhook → `confirmBooking`

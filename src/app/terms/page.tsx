@@ -7,7 +7,7 @@ export const metadata = { title: `Terms of Use · ${site.chapter}` };
 export default function TermsPage() {
   const mail = <a href={`mailto:${site.contactEmail}`} className="text-g-blue hover:underline">{site.contactEmail}</a>;
   return (
-    <LegalPage title="Terms of Use" updated="4 December 2026">
+    <LegalPage title="Terms of Use" updated="22 December 2026">
       <p>
         These terms apply to everyone who uses the {site.chapter} website at {site.college}. By using the site, or signing in
         as a member, you agree to them.
@@ -22,9 +22,10 @@ export default function TermsPage() {
       </section>
 
       <section>
-        <h2>Member accounts</h2>
+        <h2>Accounts</h2>
         <ul>
-          <li>Accounts are created by club admins for club members only. You can&apos;t sign up yourself.</li>
+          <li>Anyone can create an account with Google. That alone does not make you a club member.</li>
+          <li>Club admins create member accounts, or turn a sign-up into one.</li>
           <li>Change your initial password when you first sign in, and don&apos;t share your password with anyone.</li>
           <li>You are responsible for what is done with your account. Tell an admin straight away if you think someone else has used it.</li>
           <li>Admins can change your role, remove you from the website, or delete your account, for example when you leave the club.</li>

@@ -2,26 +2,22 @@
 
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
-import { isObjectId } from "@/lib/db/ids";
-import { User } from "@/lib/db/user.model";
+import { isId } from "@/lib/db/ids";
+import { createUser, deleteUser, getUser, updateUser } from "@/lib/db/users";
 import { requireAdmin } from "@/lib/auth/dal";
-import { hashPassword, initialPasswordFor } from "@/lib/auth/password";
+import { generateTempPassword, hashPassword } from "@/lib/auth/password";
 import { dbErrorState, formObject, fromZod, memberAdminSchema, type FormState } from "@/lib/forms";
 
 // Every action re-checks admin rights against the database. Never trust the page that called it.
-
-async function otherActiveAdmins(excludeId: string) {
-  return User.countDocuments({ _id: { $ne: excludeId }, role: "admin", status: "active" });
-}
 
 export async function createMember(_prev: FormState, fd: FormData): Promise<FormState> {
   await requireAdmin();
   const parsed = memberAdminSchema.safeParse(formObject(fd));
   if (!parsed.success) return fromZod(parsed.error);
 
-  const password = initialPasswordFor(parsed.data.email);
+  const password = generateTempPassword();
   try {
-    await User.create({
+    await createUser({
       ...parsed.data,
       passwordHash: await hashPassword(password),
       mustChangePassword: true,
@@ -38,30 +34,26 @@ export async function createMember(_prev: FormState, fd: FormData): Promise<Form
 
 export async function updateMember(id: string, _prev: FormState, fd: FormData): Promise<FormState> {
   const me = await requireAdmin();
-  if (!isObjectId(id)) return { error: "Unknown member." };
+  if (!isId(id)) return { error: "Unknown member." };
   const parsed = memberAdminSchema.safeParse(formObject(fd));
   if (!parsed.success) return fromZod(parsed.error);
 
   try {
-    const target = await User.findById(id);
+    const target = await getUser(id);
     if (!target) return { error: "Member not found." };
+    if (target.role === "guest") return { error: "Make them a member first." };
 
     const roleChanged = target.role !== parsed.data.role;
-    if (roleChanged && parsed.data.role !== "admin") {
-      if (id === me.id) return { error: "You can't remove your own admin role. Ask another admin." };
-      if ((await otherActiveAdmins(id)) === 0) return { error: "The club needs at least one admin." };
+    if (roleChanged && parsed.data.role !== "admin" && id === me.id) {
+      return { error: "You can't remove your own admin role. Ask another admin." };
     }
-    // Someone who hasn't signed in yet gets the initial password for their new email.
+    // A new email means the old Google account must no longer open this one.
     const emailChanged = target.email !== parsed.data.email;
-    const newInitial =
-      emailChanged && target.mustChangePassword ? { passwordHash: await hashPassword(initialPasswordFor(parsed.data.email)) } : {};
-    await User.updateOne(
-      { _id: id },
-      {
-        $set: { ...parsed.data, ...newInitial },
-        // A new role means their old session should not keep working.
-        ...(roleChanged ? { $inc: { sessionVersion: 1 } } : {}),
-      }
+    await updateUser(
+      id,
+      { ...parsed.data, ...(emailChanged ? { firebaseUid: null } : {}) },
+      // A new role or email means their old session should not keep working.
+      { bumpSession: roleChanged || emailChanged, keepAdmin: true }
     );
   } catch (err) {
     return dbErrorState(err);
@@ -70,23 +62,39 @@ export async function updateMember(id: string, _prev: FormState, fd: FormData): 
   return { ok: "Changes saved." };
 }
 
+/** Turns a Google sign-up into a club member. */
+export async function promoteToMember(id: string): Promise<FormState> {
+  await requireAdmin();
+  if (!isId(id)) return { error: "Unknown account." };
+  try {
+    const done = await updateUser(
+      id,
+      { role: "member", designation: "Member" },
+      { bumpSession: true, when: (u) => u.role === "guest" && u.status === "active" }
+    );
+    if (!done) return { error: "Only an active sign-up can be made a member." };
+  } catch (err) {
+    return dbErrorState(err);
+  }
+  refresh();
+  return { ok: "They are now a member. They need to sign in again." };
+}
+
 export async function resetMemberPassword(id: string): Promise<FormState> {
   await requireAdmin();
-  if (!isObjectId(id)) return { error: "Unknown member." };
+  if (!isId(id)) return { error: "Unknown member." };
   try {
-    const target = await User.findById(id).lean();
+    const target = await getUser(id);
     if (!target) return { error: "Member not found." };
-    const password = initialPasswordFor(target.email);
-    await User.updateOne(
-      { _id: id },
-      {
-        $set: { passwordHash: await hashPassword(password), mustChangePassword: true, failedLoginCount: 0, lockUntil: null },
-        $inc: { sessionVersion: 1 },
-      }
+    const password = generateTempPassword();
+    await updateUser(
+      id,
+      { passwordHash: await hashPassword(password), mustChangePassword: true, hasPassword: true },
+      { bumpSession: true }
     );
     refresh();
     return {
-      ok: "Password reset to the initial password. They must set a new one after signing in.",
+      ok: "Password reset. They must set a new one after signing in.",
       tempPassword: { email: target.email, password },
     };
   } catch (err) {
@@ -96,18 +104,15 @@ export async function resetMemberPassword(id: string): Promise<FormState> {
 
 export async function setMemberStatus(id: string, status: "active" | "removed"): Promise<FormState> {
   const me = await requireAdmin();
-  if (!isObjectId(id)) return { error: "Unknown member." };
+  if (!isId(id)) return { error: "Unknown member." };
   try {
     if (status === "removed") {
       if (id === me.id) return { error: "You can't remove yourself." };
-      const target = await User.findById(id).lean();
-      if (!target) return { error: "Member not found." };
-      if (target.role === "admin" && (await otherActiveAdmins(id)) === 0) {
-        return { error: "The club needs at least one admin." };
+      if (!(await updateUser(id, { status: "removed" }, { bumpSession: true, keepAdmin: true }))) {
+        return { error: "Member not found." };
       }
-      await User.updateOne({ _id: id }, { $set: { status: "removed" }, $inc: { sessionVersion: 1 } });
     } else {
-      await User.updateOne({ _id: id }, { $set: { status: "active" } });
+      await updateUser(id, { status: "active" });
     }
   } catch (err) {
     return dbErrorState(err);
@@ -118,13 +123,13 @@ export async function setMemberStatus(id: string, status: "active" | "removed"):
 
 export async function deleteMember(id: string): Promise<FormState> {
   const me = await requireAdmin();
-  if (!isObjectId(id)) return { error: "Unknown member." };
+  if (!isId(id)) return { error: "Unknown member." };
   if (id === me.id) return { error: "You can't delete yourself." };
   try {
-    const target = await User.findById(id).lean();
+    const target = await getUser(id);
     if (!target) return { error: "Member not found." };
     if (target.status !== "removed") return { error: "Remove the member first, then delete." };
-    await User.deleteOne({ _id: id });
+    await deleteUser(id);
   } catch (err) {
     return dbErrorState(err);
   }

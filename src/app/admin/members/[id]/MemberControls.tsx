@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { deleteMember, resetMemberPassword, setMemberStatus, updateMember } from "@/app/actions/admin";
+import { deleteMember, promoteToMember, resetMemberPassword, setMemberStatus, updateMember } from "@/app/actions/admin";
 import { Field, FormMessage, SubmitButton, TempPassword } from "@/components/portal/ui";
 import { DESIGNATIONS, TEAMS, type Member } from "@/lib/members";
 
@@ -56,7 +56,7 @@ export function ResetPasswordForm({ id }: { id: string }) {
     <form
       action={action}
       onSubmit={(ev) => {
-        if (!confirm("Reset their password to the initial one (their email before the @)? Their current password stops working.")) ev.preventDefault();
+        if (!confirm("Give them a new random password? Their current password stops working.")) ev.preventDefault();
       }}
       className="space-y-3"
     >
@@ -102,6 +102,16 @@ export function DeleteForm({ member }: { member: Member }) {
       <SubmitButton variant="danger" pending="Deleting…">
         Delete permanently
       </SubmitButton>
+      <FormMessage state={state} />
+    </form>
+  );
+}
+
+export function PromoteForm({ id }: { id: string }) {
+  const [state, action] = useActionState(promoteToMember.bind(null, id), {});
+  return (
+    <form action={action} className="space-y-3">
+      <SubmitButton pending="Saving…">Make member</SubmitButton>
       <FormMessage state={state} />
     </form>
   );

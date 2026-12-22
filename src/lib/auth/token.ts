@@ -7,7 +7,7 @@ export const SESSION_MAX_AGE = 60 * 60 * 24 * 7; // 7 days
 
 export type SessionPayload = {
   uid: string;
-  role: "member" | "admin";
+  role: "member" | "admin" | "guest";
   mcp: boolean; // must change password
   sv: number; // session version
 };

@@ -6,7 +6,7 @@ export const metadata = { title: `Privacy Policy · ${site.chapter}` };
 export default function PrivacyPage() {
   const mail = <a href={`mailto:${site.contactEmail}`} className="text-g-blue hover:underline">{site.contactEmail}</a>;
   return (
-    <LegalPage title="Privacy Policy" updated="4 December 2026">
+    <LegalPage title="Privacy Policy" updated="22 December 2026">
       <p>
         This policy explains what information the {site.chapter} website at {site.college} keeps about you, why, and what you
         can ask us to do with it. We are a student club, not a company, and we keep as little as we can.
@@ -21,11 +21,12 @@ export default function PrivacyPage() {
       </section>
 
       <section>
-        <h2>Members</h2>
-        <p>When a club admin creates your account, and when you edit your profile, we store:</p>
+        <h2>Accounts</h2>
+        <p>When you sign up with Google, when a club admin creates your account, and when you edit your profile, we store:</p>
         <ul>
-          <li>Your name, college email address, designation, team and role in the club.</li>
-          <li>Profile details you choose to add: photo link, bio, branch, year, phone number, skills and social links.</li>
+          <li>Your name, email address, designation, team and role in the club.</li>
+          <li>If you use Google sign-in: your Google account ID and profile photo link. We never see your Google password.</li>
+          <li>Profile details you choose to add: photo, bio, branch, year, phone number, skills and social links.</li>
           <li>Your password, stored only as a one-way hash. Nobody, including admins, can read it.</li>
           <li>When you last signed in, and tasks you are assigned on event boards.</li>
         </ul>
@@ -42,9 +43,20 @@ export default function PrivacyPage() {
             <strong>Club members:</strong> event task boards, including who is assigned to each task.
           </li>
           <li>
-            <strong>Club admins only:</strong> your email address, phone number and sign-in history.
+            <strong>Club admins only:</strong> your email address, phone number and sign-in history, and everything in the
+            profile of someone who signed up but is not a member.
           </li>
         </ul>
+      </section>
+
+      <section>
+        <h2>Google services</h2>
+        <p>
+          Google sign-in uses Firebase Authentication, which keeps its own record of your Google account and loads scripts from
+          Google. The &quot;Ask AI&quot; page sends your question, together with public event and team information, to Google&apos;s
+          Gemini API. Google handles that data under its own terms, so don&apos;t type personal details there. Our Telegram bot works the same way: your
+          messages pass through Telegram, and questions are sent to Gemini. We don&apos;t keep them.
+        </p>
       </section>
 
       <section>
@@ -58,7 +70,7 @@ export default function PrivacyPage() {
       <section>
         <h2>Where it is stored</h2>
         <p>
-          Data is stored in a MongoDB database run by the club, and the site is hosted by a cloud provider. Connections are
+          Data is stored in a Google Cloud Firestore database run by the club, and the site is hosted by a cloud provider. Connections are
           encrypted. We limit sign-in attempts to protect accounts from password guessing.
         </p>
       </section>

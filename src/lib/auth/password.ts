@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import { randomInt } from "node:crypto";
 
 const ROUNDS = 12;
 
@@ -10,11 +11,17 @@ export function verifyPassword(plain: string, hash: string) {
   return bcrypt.compare(plain, hash);
 }
 
-// Club rule: a member's first password is the part of their email before the @
-// (ch.sc.u4cse24109@ch.students.amrita.edu -> ch.sc.u4cse24109).
-// It only works until they sign in once: they must set their own password straight away.
-export function initialPasswordFor(email: string) {
-  return email.trim().toLowerCase().split("@")[0];
+// First and reset passwords are random, so knowing someone's email gives nothing away.
+// No look-alike characters (0/O, 1/l/I), since admins read these out or retype them.
+const LETTERS = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ";
+const DIGITS = "23456789";
+
+export function generateTempPassword(length = 14) {
+  const all = LETTERS + DIGITS;
+  for (;;) {
+    const p = Array.from({ length }, () => all[randomInt(all.length)]).join("");
+    if (isStrongPassword(p)) return p;
+  }
 }
 
 // Compare against a dummy hash so a login for an unknown email takes as long as a real one.

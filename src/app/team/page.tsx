@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { connectDB, isDbConfigured } from "@/lib/db/mongoose";
-import { User } from "@/lib/db/user.model";
+import { isDbConfigured } from "@/lib/db/firestore";
+import { listTeam } from "@/lib/db/users";
 import { toMember, type Member } from "@/lib/members";
 import PortalHeader from "@/components/portal/PortalHeader";
 import SiteFooter from "@/components/SiteFooter";
@@ -35,12 +35,7 @@ async function Members() {
 
   let members: Member[];
   try {
-    await connectDB();
-    const docs = await User.find({ status: "active", showOnTeamPage: true })
-      .select("name designation team order bio skills avatarUrl social role status")
-      .sort({ order: 1, name: 1 })
-      .lean();
-    members = docs.map((d) => toMember({ ...d, email: "" }));
+    members = (await listTeam()).map((u) => toMember({ ...u, email: "" }));
   } catch (err) {
     console.error("[team]", err);
     return <p className="mt-12 text-sm text-ink/50">Couldn&apos;t load the team right now. Please try again shortly.</p>;

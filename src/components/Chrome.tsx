@@ -55,11 +55,14 @@ export function Nav({ visible }: { visible: boolean }) {
           <a href="#events" onClick={(e) => go(e, "#events")} className="btn-glass hidden sm:inline-flex">
             Events
           </a>
+          <Link href="/ask" className="btn-glass hidden sm:inline-flex">
+            Ask AI
+          </Link>
           <Link href="/team" className="btn-glass hidden sm:inline-flex">
             Team
           </Link>
           <Link href="/login" className="btn-glass hidden md:inline-flex">
-            Member login
+            Sign in
           </Link>
           <Link href="/book" className="btn-glass btn-glass--dark">
             Book ticket

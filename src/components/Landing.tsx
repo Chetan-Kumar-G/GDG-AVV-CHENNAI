@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import SmoothScroll from "./SmoothScroll";
 import Preloader from "./Preloader";
 import Hero from "./Hero";
@@ -12,7 +12,8 @@ import CTA from "./CTA";
 import { Nav, ProgressBar, Footer } from "./Chrome";
 import { scrollState } from "@/lib/gsap";
 
-export default function Landing() {
+// `live` and `community` are rendered on the server (they need settings and the database).
+export default function Landing({ live, community }: { live?: ReactNode; community?: ReactNode }) {
   const [entered, setEntered] = useState(false);
   const [calm, setCalm] = useState(false);
 
@@ -29,10 +30,12 @@ export default function Landing() {
       <Nav visible={entered} />
       <main>
         <Hero entered={entered} />
+        {live}
         <Statement />
         <Stats />
         <Marquee />
         <Events />
+        {community}
         <CTA />
       </main>
       <Footer />

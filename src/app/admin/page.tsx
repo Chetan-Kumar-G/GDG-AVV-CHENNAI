@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth/dal";
-import { User } from "@/lib/db/user.model";
+import { listByRole } from "@/lib/db/users";
 import { toMember } from "@/lib/members";
 import PortalHeader from "@/components/portal/PortalHeader";
 import Avatar from "@/components/portal/Avatar";
@@ -19,28 +19,24 @@ export default function AdminPage(props: PageProps<"/admin">) {
   );
 }
 
-const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
 async function Content({ searchParams }: { searchParams: PageProps<"/admin">["searchParams"] }) {
   const me = await requireAdmin();
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 80) : "";
   const status = sp.status === "removed" || sp.status === "all" ? sp.status : "active";
 
-  const filter: Record<string, unknown> = status === "all" ? {} : { status };
-  if (q) {
-    const rx = new RegExp(escapeRegex(q), "i");
-    filter.$or = [{ name: rx }, { email: rx }, { team: rx }, { designation: rx }];
-  }
-
-  const [docs, counts, pending, admins] = await Promise.all([
-    User.find(filter).sort({ order: 1, name: 1 }).limit(500).lean(),
-    User.aggregate<{ _id: string; n: number }>([{ $group: { _id: "$status", n: { $sum: 1 } } }]),
-    User.countDocuments({ status: "active", mustChangePassword: true }),
-    User.countDocuments({ status: "active", role: "admin" }),
-  ]);
-  const members = docs.map(toMember);
-  const count = (s: string) => counts.find((c) => c._id === s)?.n ?? 0;
+  // Sign-ups have their own tab. A club's member list is small, so filter it here.
+  const everyone = (await listByRole("member", "admin")).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
+  const needle = q.toLowerCase();
+  const members = everyone
+    .filter((u) => status === "all" || u.status === status)
+    .filter((u) => !needle || [u.name, u.email, u.team, u.designation].some((v) => v.toLowerCase().includes(needle)))
+    .slice(0, 500)
+    .map(toMember);
+  const active = everyone.filter((u) => u.status === "active");
+  const pending = active.filter((u) => u.mustChangePassword).length;
+  const admins = active.filter((u) => u.role === "admin").length;
+  const count = (s: string) => everyone.filter((u) => u.status === s).length;
 
   const tab = (value: string, label: string, n?: number) => (
     <Link
@@ -85,7 +81,8 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin">["se
         <section className="mt-8 rounded-3xl bg-surface p-6 ring-1 ring-ink/5 sm:p-8">
           <h2 className="text-lg font-semibold">Add a member</h2>
           <p className="mb-5 mt-1 text-sm text-ink/60">
-            Their first password is the part of their email before the @. They must change it the first time they sign in.
+            You get a random first password to pass on. They must change it the first time they sign in, or they can use
+            Google sign-in with the same email.
           </p>
           <AddMemberForm />
         </section>

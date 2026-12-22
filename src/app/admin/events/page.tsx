@@ -10,6 +10,8 @@ import { site } from "@/lib/site";
 import EventForm from "./EventForm";
 import StatusBadge from "@/components/portal/StatusBadge";
 
+import RebuildIndex from "./RebuildIndex";
+
 export const metadata = { title: `Events · Admin · ${site.chapter}` };
 
 export default function AdminEventsPage(props: PageProps<"/admin/events">) {
@@ -50,6 +52,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/event
 
         <EventList title="Upcoming" events={upcoming} counts={counts} empty="No upcoming events. Create one above." />
         <EventList title="Past" events={past} counts={counts} empty="No past events yet." />
+        <RebuildIndex />
       </main>
     </>
   );

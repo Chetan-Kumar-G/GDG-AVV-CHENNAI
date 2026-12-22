@@ -1,0 +1,75 @@
+import { randomBytes } from "node:crypto";
+import type { EventKind, EventStatus } from "../events.ts";
+import { db, fromDoc, fromDocs } from "./firestore.ts";
+
+export type EventRecord = {
+  id: string;
+  title: string;
+  slug: string;
+  kind: EventKind;
+  status: EventStatus; // draft = only the team sees it
+  summary: string;
+  description: string;
+  venue: string;
+  startsAt: Date;
+  endsAt: Date | null;
+  posterUrl: string;
+  registrationUrl: string;
+  lead: string | null; // user id; can run the task board
+  createdBy: string | null;
+};
+
+const events = () => db().collection("events");
+const slugLock = (slug: string) => db().collection("eventSlugs").doc(slug);
+export const eventVector = (id: string) => db().collection("eventVectors").doc(id);
+
+export async function getEvent(id: string) {
+  return fromDoc<EventRecord>(await events().doc(id).get());
+}
+
+export async function findEventBySlug(slug: string) {
+  return fromDocs<EventRecord>((await events().where("slug", "==", slug).limit(1).get()).docs)[0] ?? null;
+}
+
+/** All events, or only those with one of the given statuses. Unsorted. */
+export async function listEvents(statuses?: EventStatus[]) {
+  const query = statuses ? events().where("status", "in", statuses) : events();
+  return fromDocs<EventRecord>((await query.get()).docs);
+}
+
+export async function createEvent(data: Omit<EventRecord, "id" | "slug">, baseSlug: string) {
+  const ref = events().doc();
+  await db().runTransaction(async (tx) => {
+    const taken = (await tx.get(slugLock(baseSlug))).exists;
+    const slug = taken ? `${baseSlug}-${randomBytes(3).toString("hex")}` : baseSlug;
+    tx.create(slugLock(slug), { eventId: ref.id });
+    tx.create(ref, { ...data, slug, createdAt: new Date() });
+  });
+  return ref.id;
+}
+
+/** Returns false if the event doesn't exist. The slug never changes, so links keep working. */
+export async function updateEvent(id: string, data: Partial<Omit<EventRecord, "id" | "slug">>) {
+  const ref = events().doc(id);
+  if (!(await ref.get()).exists) return false;
+  await ref.update(data);
+  if (data.status === "draft") await eventVector(id).delete(); // drafts aren't searchable
+  return true;
+}
+
+export async function deleteEvent(id: string) {
+  const event = await getEvent(id);
+  if (!event) return;
+  const tasks = (await db().collection("tasks").where("eventId", "==", id).get()).docs;
+  // A batch holds at most 500 writes.
+  for (let i = 0; i < tasks.length; i += 450) {
+    const batch = db().batch();
+    tasks.slice(i, i + 450).forEach((t) => batch.delete(t.ref));
+    await batch.commit();
+  }
+  const batch = db().batch();
+  batch.delete(events().doc(id));
+  batch.delete(slugLock(event.slug));
+  batch.delete(eventVector(id));
+  await batch.commit();
+}

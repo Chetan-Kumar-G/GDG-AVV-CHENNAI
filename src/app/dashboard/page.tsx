@@ -6,7 +6,8 @@ import Avatar from "@/components/portal/Avatar";
 import { site } from "@/lib/site";
 import ProfileForm from "./ProfileForm";
 import MyTasks from "./MyTasks";
-import { getMyOpenTasks, listUpcomingForTeam } from "@/lib/events-data";
+import { getMyOpenTasks, listPublicEvents, listUpcomingForTeam } from "@/lib/events-data";
+import PhotoUpload from "./PhotoUpload";
 import { formatDateTime } from "@/lib/time";
 
 export const metadata = { title: `My profile · ${site.chapter}` };
@@ -22,7 +23,12 @@ export default function DashboardPage(props: PageProps<"/dashboard">) {
 async function Content({ searchParams }: { searchParams: PageProps<"/dashboard">["searchParams"] }) {
   const user = await requireUser();
   const { pw } = await searchParams;
-  const [tasks, events] = await Promise.all([getMyOpenTasks(user.id), listUpcomingForTeam()]);
+  // Google sign-ups see public events only: no tasks, drafts or boards.
+  const guest = user.role === "guest";
+  const [tasks, events] = await Promise.all([
+    guest ? [] : getMyOpenTasks(user.id),
+    guest ? listPublicEvents().then((e) => e.upcoming.filter((x) => x.status === "published").slice(0, 6)) : listUpcomingForTeam(),
+  ]);
 
   return (
     <>
@@ -37,21 +43,24 @@ async function Content({ searchParams }: { searchParams: PageProps<"/dashboard">
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-semibold tracking-tight">{user.name}</h1>
             <p className="mt-1 text-sm text-ink/60">
-              {user.designation}
+              {guest ? "Not a club member yet" : user.designation}
               {user.team ? ` · ${user.team}` : ""}
               {user.role === "admin" ? " · Admin" : ""}
             </p>
             <p className="mt-1 break-all text-sm text-ink/50">{user.email}</p>
           </div>
-          <Link
-            href="/change-password"
-            className="self-start rounded-full px-4 py-2 text-sm ring-1 ring-ink/10 hover:bg-ink/5 sm:self-center"
-          >
-            Change password
-          </Link>
+          {user.hasPassword && (
+            <Link
+              href="/change-password"
+              className="self-start rounded-full px-4 py-2 text-sm ring-1 ring-ink/10 hover:bg-ink/5 sm:self-center"
+            >
+              Change password
+            </Link>
+          )}
         </section>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-[3fr_2fr]">
+        <div className={`mt-6 grid gap-6 ${guest ? "" : "lg:grid-cols-[3fr_2fr]"}`}>
+          {!guest && (
           <section className="rounded-3xl bg-surface p-6 ring-1 ring-ink/5 sm:p-8">
             <h2 className="text-lg font-semibold">
               My tasks <span className="font-normal text-ink/50">{tasks.length}</span>
@@ -59,16 +68,17 @@ async function Content({ searchParams }: { searchParams: PageProps<"/dashboard">
             <p className="mb-2 mt-1 text-sm text-ink/60">Work assigned to you across all events.</p>
             <MyTasks tasks={tasks} />
           </section>
+          )}
           <section className="rounded-3xl bg-surface p-6 ring-1 ring-ink/5 sm:p-8">
             <h2 className="text-lg font-semibold">Upcoming events</h2>
-            <p className="mb-3 mt-1 text-sm text-ink/60">Open a board to see who&apos;s doing what.</p>
+            <p className="mb-3 mt-1 text-sm text-ink/60">{guest ? "Open an event for details and registration." : "Open a board to see who's doing what."}</p>
             {events.length === 0 ? (
               <p className="py-6 text-center text-sm text-ink/50">No upcoming events.</p>
             ) : (
               <ul className="space-y-2">
                 {events.map((e) => (
                   <li key={e.id}>
-                    <Link href={`/events/${e.slug}/board`} className="block rounded-2xl px-3 py-2.5 ring-1 ring-ink/5 hover:bg-ink/[0.03]">
+                    <Link href={guest ? `/events/${e.slug}` : `/events/${e.slug}/board`} className="block rounded-2xl px-3 py-2.5 ring-1 ring-ink/5 hover:bg-ink/[0.03]">
                       <span className="font-medium">{e.title}</span>
                       {e.lead?.id === user.id && (
                         <span className="ml-2 rounded-full bg-g-blue/10 px-2 py-0.5 text-[11px] font-medium text-g-blue">You lead</span>
@@ -85,8 +95,11 @@ async function Content({ searchParams }: { searchParams: PageProps<"/dashboard">
         <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5 sm:p-8">
           <h2 className="text-lg font-semibold">Edit profile</h2>
           <p className="mb-6 mt-1 text-sm text-ink/60">
-            This shows on the public team page. Your designation, team and email are set by a club admin.
+            {guest
+              ? "Club admins can see these details."
+              : "This shows on the public team page. Your designation, team and email are set by a club admin."}
           </p>
+          <PhotoUpload />
           <ProfileForm user={user} />
         </section>
       </main>

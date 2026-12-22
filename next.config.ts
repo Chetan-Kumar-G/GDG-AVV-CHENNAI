@@ -4,13 +4,17 @@ const isDev = process.env.NODE_ENV === "development";
 
 // Content Security Policy: only our own scripts, styles and fonts load. Images may come from any
 // https host because members and admins paste photo and poster links.
+// Google sign-in (Firebase Auth) needs these, only when it is set up.
+const authDomain = process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN;
+
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${authDomain ? " https://apis.google.com" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self'",
-  "connect-src 'self'",
+  `connect-src 'self'${authDomain ? " https://identitytoolkit.googleapis.com https://securetoken.googleapis.com" : ""}`,
+  `frame-src https://calendar.google.com${authDomain ? ` https://${authDomain}` : ""}`,
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

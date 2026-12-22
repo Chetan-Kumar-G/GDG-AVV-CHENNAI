@@ -58,10 +58,20 @@ export function isOverdue(t: Pick<Task, "dueAt" | "status">) {
   return t.status !== "done" && !!t.dueAt && new Date(t.dueAt).getTime() < Date.now();
 }
 
+const DEFAULT_HOURS = 3; // for events saved without an end time
+
+export function eventEnd(e: Pick<ClubEvent, "startsAt" | "endsAt">) {
+  return e.endsAt ? new Date(e.endsAt) : new Date(Date.parse(e.startsAt) + DEFAULT_HOURS * 3600_000);
+}
+
+export function happeningNow<T extends Pick<ClubEvent, "startsAt" | "endsAt" | "status">>(events: T[], now = Date.now()) {
+  return events.filter((e) => e.status === "published" && Date.parse(e.startsAt) <= now && now < eventEnd(e).getTime());
+}
+
 /** Upcoming (soonest first) and past (latest first). An event is past once it has ended. */
 export function splitByTime(events: ClubEvent[]) {
   const now = Date.now();
-  const end = (e: ClubEvent) => new Date(e.endsAt ?? e.startsAt).getTime();
+  const end = (e: ClubEvent) => eventEnd(e).getTime();
   return {
     upcoming: events.filter((e) => end(e) >= now).sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
     past: events.filter((e) => end(e) < now).sort((a, b) => b.startsAt.localeCompare(a.startsAt)),

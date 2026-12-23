@@ -1,4 +1,5 @@
 # GDG on Campus: Website and 3D Ticket Booking
+---
 
 An animated landing page for a GDG on Campus chapter, plus event ticket booking where students pick their exact seat in a 3D model of the auditorium.
 

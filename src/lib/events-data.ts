@@ -30,6 +30,13 @@ function toEvent(d: EventRecord, people?: Map<string, UserRecord>): ClubEvent {
     posterUrl: d.posterUrl,
     registrationUrl: d.registrationUrl,
     lead: d.lead ? toPerson(people?.get(d.lead)) : null,
+    capacity: d.capacity ?? null,
+    price: d.price ?? 0,
+    going: d.goingCount ?? 0,
+    recap: d.recap ?? "",
+    slidesUrl: d.slidesUrl ?? "",
+    recordingUrl: d.recordingUrl ?? "",
+    photoUrls: d.photoUrls ?? [],
   };
 }
 

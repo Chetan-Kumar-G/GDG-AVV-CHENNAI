@@ -369,3 +369,39 @@ To cut reads by about 99%, add a **summary document**: a single `events/{id}/sea
 ---
 
 *Built by the GDG on Campus team. This is a community project, not an official Google product.*
+
+## RSVP, check-in and certificates
+
+- People sign in and press **I'm going** on an event page. Set **Seats** on the event to cap it; extra people join a waitlist and move up when someone cancels. An event with an outside **Registration link** uses that link instead.
+- Each place has a QR code. The event lead or an admin scans it with any phone camera (signed in to the site) and presses **Check in**. They can also check people in from **Task board > Attendees and feedback**. Check-in opens a day before the event.
+- After the event, people who checked in get a certificate page (Print > Save as PDF) and can leave a rating and comment.
+
+## Announcements and reminders
+
+Both channels are optional.
+
+- **Telegram:** people send the bot `/subscribe`. Run `npm run telegram -- connect <site>` again after updating, so the new commands appear in the menu.
+- **Discord:** create a webhook for a channel and set `DISCORD_WEBHOOK_URL`.
+
+A new event is announced the first time it is published. Day-before reminders are sent by a daily Vercel cron job (`vercel.json`, 18:00 India time), which needs `CRON_SECRET`.
+
+## After the event, projects and points
+
+- Add a recap, slides, recording and photo links under **After the event** on the edit page. The AI assistant can answer from the recap.
+- **Projects** (`/projects`): members' posts appear at once; other sign-ups wait for an admin's approval.
+- **Leaderboard** (`/leaderboard`): points come from check-ins and projects. People only appear if they turn it on.
+
+## Paid events (Razorpay)
+
+Set a **Price** on an event and people pay before they get a ticket. A seat is held for 15 minutes while they pay.
+
+1. Create a Razorpay account and switch to **Test Mode**.
+2. Generate API keys and set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`.
+3. Add a webhook to `<site>/api/razorpay` with a secret of your choosing (`RAZORPAY_WEBHOOK_SECRET`) and the events `payment.captured`, `order.paid` and `refund.processed`.
+4. Keep **Payments Capture** on Automatic (the default).
+5. Redeploy, then pay with Razorpay's test cards or UPI ids. No real money moves.
+
+Refunds are made in the Razorpay dashboard. A full refund removes the person's ticket automatically. Events with payments can't be deleted, only cancelled.
+
+Going live needs Razorpay's KYC and live keys. Vercel's free Hobby plan is for non-commercial use, so check it before taking real money.
+

@@ -24,6 +24,13 @@ export type ClubEvent = {
   posterUrl: string;
   registrationUrl: string;
   lead: Person | null;
+  capacity: number | null;
+  price: number; // rupees, 0 = free
+  going: number;
+  recap: string;
+  slidesUrl: string;
+  recordingUrl: string;
+  photoUrls: string[];
 };
 
 export type Task = {

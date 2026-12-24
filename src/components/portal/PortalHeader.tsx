@@ -13,9 +13,12 @@ export default function PortalHeader({ user }: { user?: Member | null }) {
           <Logo className="w-9" />
           <span className="hidden text-sm font-semibold sm:inline">{site.chapter}</span>
         </Link>
-        <nav className="flex items-center gap-1 text-sm">
+        <nav className="flex flex-wrap items-center justify-end gap-1 text-sm">
           <Link href="/events" className="rounded-full px-3 py-1.5 hover:bg-ink/5">
             Events
+          </Link>
+          <Link href="/projects" className="rounded-full px-3 py-1.5 hover:bg-ink/5">
+            Projects
           </Link>
           <Link href="/ask" className="rounded-full px-3 py-1.5 hover:bg-ink/5">
             Ask AI

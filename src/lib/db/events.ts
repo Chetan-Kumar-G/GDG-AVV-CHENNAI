@@ -17,6 +17,16 @@ export type EventRecord = {
   registrationUrl: string;
   lead: string | null; // user id; can run the task board
   createdBy: string | null;
+  // Added later, so older events may not have them.
+  capacity?: number | null; // seats; empty = no limit
+  price?: number; // rupees; 0 or missing = free
+  goingCount?: number;
+  recap?: string;
+  slidesUrl?: string;
+  recordingUrl?: string;
+  photoUrls?: string[];
+  announcedAt?: Date | null;
+  remindedAt?: Date | null;
 };
 
 const events = () => db().collection("events");
@@ -48,6 +58,17 @@ export async function createEvent(data: Omit<EventRecord, "id" | "slug">, baseSl
   return ref.id;
 }
 
+/** Marks a notice as sent. Returns false if it already was, so it only goes out once. */
+export async function claimNotice(id: string, field: "announcedAt" | "remindedAt") {
+  const ref = events().doc(id);
+  return db().runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists || snap.data()![field]) return false;
+    tx.update(ref, { [field]: new Date() });
+    return true;
+  });
+}
+
 /** Returns false if the event doesn't exist. The slug never changes, so links keep working. */
 export async function updateEvent(id: string, data: Partial<Omit<EventRecord, "id" | "slug">>) {
   const ref = events().doc(id);
@@ -60,7 +81,10 @@ export async function updateEvent(id: string, data: Partial<Omit<EventRecord, "i
 export async function deleteEvent(id: string) {
   const event = await getEvent(id);
   if (!event) return;
-  const tasks = (await db().collection("tasks").where("eventId", "==", id).get()).docs;
+  const tasks = [
+    ...(await db().collection("tasks").where("eventId", "==", id).get()).docs,
+    ...(await db().collection("rsvps").where("eventId", "==", id).get()).docs,
+  ];
   // A batch holds at most 500 writes.
   for (let i = 0; i < tasks.length; i += 450) {
     const batch = db().batch();

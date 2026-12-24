@@ -24,6 +24,8 @@ const commands = [
   { command: "events", description: "What's coming up" },
   { command: "now", description: "What's happening right now" },
   { command: "ask", description: "Ask about the club" },
+  { command: "subscribe", description: "Get event announcements" },
+  { command: "unsubscribe", description: "Stop announcements" },
 ];
 
 if (mode === "local" || mode === "connect") await api("setMyCommands", { commands }); // the menu in Telegram

@@ -56,7 +56,8 @@ export default function TermsPage() {
         <h2>Events</h2>
         <p>
           Event details can change or events can be cancelled. Registration for an event may happen on another website,
-          whose own terms apply. Attendees must follow the college&apos;s rules at every event.
+          whose own terms apply. Some events are paid: payments go through Razorpay, and our{" "}
+          <Link href="/refunds" className="text-g-blue hover:underline">refund policy</Link> applies. Attendees must follow the college&apos;s rules at every event.
         </p>
       </section>
 

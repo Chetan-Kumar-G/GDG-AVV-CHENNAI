@@ -6,7 +6,7 @@ export const metadata = { title: `Privacy Policy · ${site.chapter}` };
 export default function PrivacyPage() {
   const mail = <a href={`mailto:${site.contactEmail}`} className="text-g-blue hover:underline">{site.contactEmail}</a>;
   return (
-    <LegalPage title="Privacy Policy" updated="22 December 2026">
+    <LegalPage title="Privacy Policy" updated="24 December 2026">
       <p>
         This policy explains what information the {site.chapter} website at {site.college} keeps about you, why, and what you
         can ask us to do with it. We are a student club, not a company, and we keep as little as we can.
@@ -29,6 +29,12 @@ export default function PrivacyPage() {
           <li>Profile details you choose to add: photo, bio, branch, year, phone number, skills and social links.</li>
           <li>Your password, stored only as a one-way hash. Nobody, including admins, can read it.</li>
           <li>When you last signed in, and tasks you are assigned on event boards.</li>
+          <li>Events you sign up for, whether you checked in, and any rating or comment you leave.</li>
+          <li>Projects you share.</li>
+          <li>
+            For paid events: the amount, date and Razorpay reference numbers. Razorpay takes your card, UPI or bank details
+            directly; we never see them. Payment records are kept even if you delete your account.
+          </li>
         </ul>
       </section>
 
@@ -43,6 +49,19 @@ export default function PrivacyPage() {
             <strong>Club members:</strong> event task boards, including who is assigned to each task.
           </li>
           <li>
+            <strong>Admins and the event lead:</strong> who signed up for and attended that event, and feedback comments
+            (shown without names).
+          </li>
+          <li>
+            <strong>Anyone with the link:</strong> your attendance certificate, showing your name and the event.
+          </li>
+          <li>
+            <strong>Signed-in people:</strong> your name, photo, points and badges on the leaderboard, only if you turn that on.
+          </li>
+          <li>
+            <strong>Everyone:</strong> projects you share, with your name.
+          </li>
+          <li>
             <strong>Club admins only:</strong> your email address, phone number and sign-in history, and everything in the
             profile of someone who signed up but is not a member.
           </li>
@@ -55,7 +74,8 @@ export default function PrivacyPage() {
           Google sign-in uses Firebase Authentication, which keeps its own record of your Google account and loads scripts from
           Google. The &quot;Ask AI&quot; page sends your question, together with public event and team information, to Google&apos;s
           Gemini API. Google handles that data under its own terms, so don&apos;t type personal details there. Our Telegram bot works the same way: your
-          messages pass through Telegram, and questions are sent to Gemini. We don&apos;t keep them.
+          messages pass through Telegram, and questions are sent to Gemini. We don&apos;t keep them. If you send /subscribe, we keep
+          your chat number so announcements can reach you, until you send /unsubscribe.
         </p>
       </section>
 

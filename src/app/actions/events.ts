@@ -14,6 +14,9 @@ import { indexEvent, rebuildIndex } from "@/lib/ai/event-index";
 import { isAiConfigured } from "@/lib/ai/gemini";
 import { dbErrorState, formObject, fromZod, optionalUrl, type FormState } from "@/lib/forms";
 import { parseDateInput, parseDateTimeInput } from "@/lib/time";
+import { announceEvent } from "@/lib/notify";
+import { hasPayments } from "@/lib/db/payments";
+import { fillFromWaitlist } from "@/lib/db/rsvps";
 import { isCalendarSyncConfigured, removeFromCalendar, syncAllEvents, syncEvent } from "@/lib/google-calendar";
 
 /* ---------- validation ---------- */
@@ -46,6 +49,24 @@ const eventSchema = z
     posterUrl: optionalUrl,
     registrationUrl: optionalUrl,
     lead: optionalId,
+    capacity: z
+      .string()
+      .trim()
+      .refine((v) => v === "" || (/^\d{1,5}$/.test(v) && Number(v) > 0), "Enter a number, or leave empty")
+      .transform((v) => (v ? Number(v) : null)),
+    price: z
+      .string()
+      .trim()
+      .refine((v) => v === "" || (/^\d{1,5}$/.test(v) && Number(v) <= 50000), "Whole rupees, up to 50000")
+      .transform((v) => Number(v || 0)),
+    recap: z.string().trim().max(3000),
+    slidesUrl: optionalUrl,
+    recordingUrl: optionalUrl,
+    photoUrls: z
+      .string()
+      .max(8000)
+      .transform((v) => v.split(/\s+/).filter(Boolean))
+      .refine((v) => v.length <= 12 && v.every((u) => /^https:\/\/\S+$/i.test(u)), "Up to 12 links starting with https://, one per line"),
   })
   .refine((v) => !v.endsAt || !v.startsAt || v.endsAt > v.startsAt, { path: ["endsAt"], message: "Must be after the start" });
 
@@ -79,7 +100,12 @@ function slugify(title: string) {
 
 // The search index and Google Calendar are extras: saving an event must work even if they're down.
 const logAs = (label: string) => (err: unknown) => console.error(label, err);
-const publish = (id: string) => Promise.all([indexEvent(id).catch(logAs("[search]")), syncEvent(id).catch(logAs("[calendar]"))]);
+const publish = (id: string) =>
+  Promise.all([
+    indexEvent(id).catch(logAs("[search]")),
+    syncEvent(id).catch(logAs("[calendar]")),
+    announceEvent(id).catch(logAs("[announce]")),
+  ]);
 
 // Run once after setup, or to repair a search index or calendar that has fallen behind.
 export async function rebuildSearchIndex(): Promise<FormState> {
@@ -120,6 +146,7 @@ export async function updateEvent(id: string, _prev: FormState, fd: FormData): P
   try {
     if (!(await assertActiveMember(parsed.data.lead))) return { error: "Pick an active member as lead.", fieldErrors: { lead: "Not an active member" } };
     if (!(await eventsDb.updateEvent(id, parsed.data))) return { error: "Event not found." };
+    await fillFromWaitlist(id);
     await publish(id);
   } catch (err) {
     return dbErrorState(err);
@@ -132,6 +159,7 @@ export async function deleteEvent(id: string): Promise<FormState> {
   await requireAdmin();
   if (!isId(id)) return { error: "Unknown event." };
   try {
+    if (await hasPayments(id)) return { error: "People have paid for this event. Set it to Cancelled and refund them instead." };
     await eventsDb.deleteEvent(id);
     await removeFromCalendar(id).catch(logAs("[calendar]"));
   } catch (err) {

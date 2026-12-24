@@ -1,0 +1,56 @@
+import { Suspense } from "react";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import PrintButton from "@/components/portal/PrintButton";
+import { isDbConfigured } from "@/lib/db/firestore";
+import { getEvent } from "@/lib/db/events";
+import { findByCertificate } from "@/lib/db/rsvps";
+import { getUser } from "@/lib/db/users";
+import { eventEnd } from "@/lib/events";
+import { site } from "@/lib/site";
+import { formatDate } from "@/lib/time";
+
+export const metadata = { title: `Certificate · ${site.chapter}`, robots: { index: false, follow: false } };
+
+// Anyone with the link can check it is genuine: it is read from the live database every time.
+export default function CertificatePage(props: PageProps<"/certificate/[id]">) {
+  return (
+    <Suspense fallback={<p className="p-10 text-center text-sm text-ink/50">Checking certificate…</p>}>
+      <Content params={props.params} />
+    </Suspense>
+  );
+}
+
+async function Content({ params }: { params: PageProps<"/certificate/[id]">["params"] }) {
+  await connection();
+  const { id } = await params;
+  if (!isDbConfigured() || !/^[\w-]{22}$/.test(id)) notFound();
+  const r = await findByCertificate(id);
+  if (!r?.checkedInAt) notFound();
+  const [event, person] = await Promise.all([getEvent(r.eventId), getUser(r.userId)]);
+  if (!event || !person || event.status !== "published") notFound();
+  if (eventEnd({ startsAt: event.startsAt.toISOString(), endsAt: event.endsAt?.toISOString() ?? null }) > new Date()) notFound();
+
+  return (
+    <main className="mx-auto max-w-3xl px-4 py-10 print:max-w-none print:p-0">
+      <article className="rounded-3xl border-8 border-double border-ink/20 bg-white px-8 py-16 text-center text-neutral-900 print:rounded-none">
+        <p className="text-sm uppercase tracking-[0.3em] text-neutral-500">Certificate of attendance</p>
+        <p className="mt-10 text-neutral-600">This is to certify that</p>
+        <h1 className="mt-3 text-4xl font-semibold">{person.name}</h1>
+        <p className="mt-6 text-neutral-600">attended</p>
+        <h2 className="mt-3 text-2xl font-semibold">{event.title}</h2>
+        <p className="mt-3 text-neutral-600">
+          on {formatDate(event.startsAt.toISOString(), { dateStyle: "long" })}
+          {event.venue ? `, ${event.venue}` : ""}
+        </p>
+        <p className="mt-12 font-medium">{site.chapter}</p>
+        <p className="text-sm text-neutral-500">{site.college}</p>
+        <p className="mt-8 break-all font-mono text-[11px] text-neutral-400">Certificate ID {id}</p>
+      </article>
+      <div className="mt-6 text-center print:hidden">
+        <PrintButton />
+        <p className="mt-2 text-sm text-ink/60">Choose “Save as PDF” to download it. This page is the proof that it is genuine.</p>
+      </div>
+    </main>
+  );
+}

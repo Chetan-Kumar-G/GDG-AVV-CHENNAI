@@ -1,0 +1,112 @@
+import Link from "next/link";
+import { headers } from "next/headers";
+import QRCode from "qrcode";
+import { cancelRsvp, joinEvent } from "@/app/actions/rsvp";
+import { optionalUser } from "@/lib/auth/dal";
+import { getRsvp } from "@/lib/db/rsvps";
+import { eventEnd, type ClubEvent } from "@/lib/events";
+import { razorpayKeys } from "@/lib/razorpay";
+import PayButton from "./PayButton";
+import { siteUrl } from "@/lib/links";
+import ActionButton from "./ActionButton";
+import FeedbackForm from "./FeedbackForm";
+
+async function origin() {
+  if (siteUrl) return siteUrl;
+  const h = await headers();
+  return `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
+}
+
+/** Sign-up, ticket, certificate and feedback for one event, depending on who is looking. */
+export default async function RsvpPanel({ event }: { event: ClubEvent }) {
+  if (event.status !== "published") return null;
+  const past = eventEnd(event) < new Date();
+  // An outside registration link replaces sign-up on this site.
+  if (event.registrationUrl && !past) return null;
+
+  const user = await optionalUser();
+  const mine = user ? await getRsvp(event.id, user.id) : null;
+  const left = event.capacity ? Math.max(0, event.capacity - event.going) : null;
+  if (past && !mine?.checkedInAt) return null;
+
+  return (
+    <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5">
+      {past && mine ? (
+        <div className="space-y-5">
+          <p className="font-medium">You were there.</p>
+          <Link href={`/certificate/${mine.certificateId}`} className="inline-flex rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-surface">
+            Get your certificate
+          </Link>
+          <FeedbackForm eventId={event.id} rating={mine.rating} comment={mine.comment} />
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {event.price > 0 && <p className="text-2xl font-semibold">₹{event.price}</p>}
+          <p className="text-sm text-ink/60">
+            {event.going} going
+            {left === null ? "" : left > 0 ? ` · ${left} seat${left === 1 ? "" : "s"} left` : " · full"}
+          </p>
+          {!user ? (
+            <Link href="/login" className="inline-flex rounded-full bg-ink px-6 py-3 text-sm font-medium text-surface">
+              Sign in to RSVP
+            </Link>
+          ) : event.price > 0 && (!mine || mine.status === "held") ? (
+            !razorpayKeys() ? (
+              <p className="text-sm text-ink/60">Online payment isn&apos;t open yet. Please check back soon.</p>
+            ) : !mine && left === 0 ? (
+              <p className="font-medium">Sold out.</p>
+            ) : (
+              <>
+                <PayButton eventId={event.id} label={`Pay ₹${event.price} and register`} />
+                <p className="text-xs text-ink/50">
+                  Payments are handled by Razorpay. See the{" "}
+                  <Link href="/refunds" className="underline">
+                    refund policy
+                  </Link>
+                  .
+                </p>
+              </>
+            )
+          ) : !mine ? (
+            <ActionButton action={joinEvent.bind(null, event.id)}>{left === 0 ? "Join the waitlist" : "I'm going"}</ActionButton>
+          ) : (
+            <>
+              {mine.checkedInAt ? (
+                <p className="font-medium text-success">You&apos;re checked in. Enjoy the event.</p>
+              ) : mine.status === "waitlist" ? (
+                <p className="font-medium">You&apos;re on the waitlist. If someone drops out, your ticket appears here.</p>
+              ) : (
+                <Ticket code={mine.code} />
+              )}
+              {mine.paid && !mine.checkedInAt && (
+                <p className="text-xs text-ink/50">
+                  Can&apos;t make it? See the{" "}
+                  <Link href="/refunds" className="underline">
+                    refund policy
+                  </Link>
+                  .
+                </p>
+              )}
+              {!mine.checkedInAt && !mine.paid && (
+                <ActionButton action={cancelRsvp.bind(null, event.id)} variant="light" confirmText="Give up your place?">
+                  Cancel my place
+                </ActionButton>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+async function Ticket({ code }: { code: string }) {
+  const src = await QRCode.toDataURL(`${await origin()}/checkin/${code}`, { width: 440, margin: 2 });
+  return (
+    <div>
+      <p className="font-medium">You&apos;re going. Show this at the door:</p>
+      {/* eslint-disable-next-line @next/next/no-img-element -- generated on the server */}
+      <img src={src} alt="Your entry QR code" width={220} height={220} className="mt-3 rounded-2xl bg-white" />
+    </div>
+  );
+}

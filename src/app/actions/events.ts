@@ -23,6 +23,7 @@ import { MAX_QUESTIONS } from "@/lib/registration";
 import { after } from "next/server";
 import { mailPromoted } from "@/lib/ticket-mail";
 import { sendSignupAlerts } from "@/lib/signup-alerts";
+import { youtubeEmbed } from "@/lib/embeds";
 import { hasPayments } from "@/lib/db/payments";
 import { fillFromWaitlist } from "@/lib/db/rsvps";
 import { isSeat, MAX_PER_ROW, MAX_ROWS, parseSeatList, seatPlan, VENUES } from "@/lib/venues";
@@ -100,6 +101,12 @@ const eventSchema = z
       .transform((v) => v.split("\n").map((q) => q.trim()).filter(Boolean))
       .refine((v) => v.length <= MAX_QUESTIONS && v.every((q) => q.length <= 120), `Up to ${MAX_QUESTIONS} questions, one per line, each under 120 characters`),
     rules: z.string().trim().max(2000, "Keep the rules under 2000 characters").default(""),
+    videoUrls: z
+      .string()
+      .max(2000)
+      .default("")
+      .transform((v) => v.split(/\s+/).filter(Boolean))
+      .refine((v) => v.length <= 4 && v.every((u) => youtubeEmbed(u)), "Up to 4 YouTube video or playlist links, one a line"),
     recap: z.string().trim().max(3000),
     slidesUrl: optionalUrl,
     recordingUrl: optionalUrl,

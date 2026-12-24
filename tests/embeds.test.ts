@@ -19,3 +19,10 @@ test("anything else is refused", () => {
     assert.equal(jamLink(bad), null, bad);
   }
 });
+
+test("only YouTube links count as event videos", async () => {
+  const { youtubeEmbed } = await import("../src/lib/embeds.ts");
+  assert.equal(youtubeEmbed("https://www.youtube.com/shorts/dQw4w9WgXcQ"), "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ");
+  assert.equal(youtubeEmbed("https://open.spotify.com/track/abcdefg"), null);
+  assert.equal(youtubeEmbed("https://www.youtube.com/@channel"), null);
+});

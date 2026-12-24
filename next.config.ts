@@ -23,7 +23,7 @@ const csp = [
   "img-src 'self' data: blob: https:",
   "font-src 'self'",
   `connect-src 'self'${authDomain ? " https://identitytoolkit.googleapis.com https://securetoken.googleapis.com" : ""}${pay ? " https://api.razorpay.com https://lumberjack.razorpay.com" : ""}`,
-  `frame-src https://calendar.google.com${authDomain ? ` https://${authDomain}` : ""}${pay ? ` ${razorpay}` : ""}`,
+  `frame-src https://calendar.google.com https://www.youtube-nocookie.com${authDomain ? ` https://${authDomain}` : ""}${pay ? ` ${razorpay}` : ""}`,
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

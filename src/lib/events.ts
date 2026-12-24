@@ -30,6 +30,7 @@ export type ClubEvent = {
   teamSize: number; // 0 = sign up alone
   questions: string[];
   rules: string;
+  videoUrls: string[];
   going: number;
   venueType: string;
   signupOpensAt: string | null;

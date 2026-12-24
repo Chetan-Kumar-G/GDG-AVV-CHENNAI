@@ -169,6 +169,15 @@ export default function EventForm({ event, members }: { event?: ClubEvent; membe
         error={e.rules}
         hint="Shown with the standard rules that people agree to when they join, e.g. judging criteria or team rules."
       />
+      <TextArea
+        label="YouTube videos (optional, one link a line)"
+        name="videoUrls"
+        rows={3}
+        maxLength={2000}
+        defaultValue={event?.videoUrls.join("\n")}
+        error={e.videoUrls}
+        hint="Up to 4. They play on the event page, before or after the event."
+      />
       <fieldset className="space-y-4 rounded-2xl p-4 ring-1 ring-ink/10">
         <legend className="px-1 text-sm font-semibold">After the event</legend>
         <TextArea label="Recap" name="recap" rows={4} defaultValue={event?.recap} maxLength={3000} error={e.recap} />

@@ -28,7 +28,7 @@ export function musicEmbed(link: string): Embed | null {
   }
   if (["youtube.com", "music.youtube.com", "m.youtube.com", "youtu.be"].includes(host)) {
     const list = url.searchParams.get("list") ?? "";
-    const video = host === "youtu.be" ? (parts[0] ?? "") : (url.searchParams.get("v") ?? (parts[0] === "live" ? parts[1] : "") ?? "");
+    const video = host === "youtu.be" ? (parts[0] ?? "") : (url.searchParams.get("v") ?? (["live", "shorts", "embed"].includes(parts[0]) ? parts[1] : "") ?? "");
     const base = "https://www.youtube-nocookie.com/embed";
     if (ID.test(video)) return { service: "YouTube", src: `${base}/${video}${ID.test(list) ? `?list=${list}` : ""}`, height: 315 };
     if (ID.test(list)) return { service: "YouTube", src: `${base}/videoseries?list=${list}`, height: 315 };
@@ -44,6 +44,12 @@ export function musicEmbed(link: string): Embed | null {
     return { service: "SoundCloud", src: `https://w.soundcloud.com/player/?url=${encodeURIComponent(`https://soundcloud.com${url.pathname}`)}`, height: 320 };
   }
   return null;
+}
+
+/** The player for a YouTube video or playlist link, or null. */
+export function youtubeEmbed(link: string) {
+  const found = musicEmbed(link);
+  return found?.service === "YouTube" ? found.src : null;
 }
 
 /** A Spotify Jam invite, shown as a QR code so people can add songs from their own phones. */

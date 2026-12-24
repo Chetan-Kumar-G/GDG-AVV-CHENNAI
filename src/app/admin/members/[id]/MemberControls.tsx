@@ -3,13 +3,14 @@
 import { useActionState } from "react";
 import { deleteMember, promoteToMember, resetMemberPassword, setMemberStatus, updateMember } from "@/app/actions/admin";
 import { Field, FormMessage, SubmitButton, TempPassword } from "@/components/portal/ui";
+import { keepValues } from "@/lib/keep-values";
 import { DESIGNATIONS, TEAMS, type Member } from "@/lib/members";
 
 export function EditMemberForm({ member, isSelf }: { member: Member; isSelf: boolean }) {
   const [state, action] = useActionState(updateMember.bind(null, member.id), {});
   const e = state.fieldErrors ?? {};
   return (
-    <form action={action} className="space-y-4">
+    <form action={action} onReset={keepValues} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Full name" name="name" defaultValue={member.name} required error={e.name} />
         <Field label="Login email" name="email" type="email" defaultValue={member.email} required error={e.email} />

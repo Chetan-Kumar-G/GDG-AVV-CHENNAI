@@ -8,7 +8,7 @@ const event: ClubEvent = {
   id: "abc", title: "AI, Night; live", slug: "ai-night", kind: "Talk", status: "published",
   summary: "Line one\nEND:VEVENT", description: "é".repeat(200), venue: "Hall",
   startsAt: "2027-02-14T04:30:00.000Z", endsAt: null, posterUrl: "", registrationUrl: "", lead: null,
-  capacity: null, price: 0, memberPrice: 0, going: 0, recap: "", slidesUrl: "", recordingUrl: "", photoUrls: [], teamSize: 0, questions: [], rules: "", venueType: "", seatRows: 0, seatsPerRow: 0, takenSeats: [], signupOpensAt: null, reservedSeats: [], held: 0, premiumRows: 0, premiumExtra: 0,
+  capacity: null, price: 0, memberPrice: 0, going: 0, recap: "", slidesUrl: "", recordingUrl: "", photoUrls: [], teamSize: 0, questions: [], rules: "", videoUrls: [], venueType: "", seatRows: 0, seatsPerRow: 0, takenSeats: [], signupOpensAt: null, reservedSeats: [], held: 0, premiumRows: 0, premiumExtra: 0,
 };
 const at = (iso: string) => Date.parse(iso);
 

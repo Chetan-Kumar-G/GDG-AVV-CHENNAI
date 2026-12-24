@@ -97,6 +97,14 @@ export default function PrivacyPage() {
       </section>
 
       <section>
+        <h2>Videos</h2>
+        <p>
+          Some event pages show YouTube videos, using YouTube&apos;s privacy-enhanced player. YouTube then receives what it
+          normally would when a video is shown, such as your IP address.
+        </p>
+      </section>
+
+      <section>
         <h2>Email and camera</h2>
         <p>
           If the club has turned on email, we send confirmations and reminders for events you sign up for through Brevo, which

@@ -14,6 +14,7 @@ import { site } from "@/lib/site";
 import type { Metadata } from "next";
 import { siteUrl } from "@/lib/links";
 import ShareButton from "@/components/portal/ShareButton";
+import { youtubeEmbed } from "@/lib/embeds";
 
 // What WhatsApp, Discord and others show when someone shares the link.
 export async function generateMetadata({ params }: PageProps<"/events/[slug]">): Promise<Metadata> {
@@ -53,6 +54,7 @@ async function Content({ params }: { params: PageProps<"/events/[slug]">["params
   if (!e) notFound(); // drafts are not public
   const color = KIND_COLORS[e.kind];
   const past = eventEnd(e) < new Date();
+  const videos = [...new Set(e.videoUrls.map(youtubeEmbed).filter((v) => v !== null))];
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
@@ -119,6 +121,20 @@ async function Content({ params }: { params: PageProps<"/events/[slug]">["params
       )}
       {e.summary && <p className="mt-8 text-lg text-ink/80">{e.summary}</p>}
       {e.description && <div className="mt-4 whitespace-pre-line leading-relaxed text-ink/75">{e.description}</div>}
+      {videos.length > 0 && (
+        <section className="mt-10 grid gap-4" aria-label="Videos">
+          {videos.map((src, i) => (
+            <iframe
+              key={src}
+              src={src}
+              title={`${e.title}: video ${i + 1}`}
+              loading="lazy"
+              allow="encrypted-media; fullscreen; picture-in-picture"
+              className="aspect-video w-full rounded-3xl bg-black"
+            />
+          ))}
+        </section>
+      )}
       {past && (e.recap || e.slidesUrl || e.recordingUrl || e.photoUrls.length > 0) && (
         <section className="mt-12">
           <h2 className="text-2xl font-semibold">How it went</h2>

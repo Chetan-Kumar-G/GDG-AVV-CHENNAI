@@ -38,6 +38,7 @@ function toEvent(d: EventRecord, people?: Map<string, UserRecord>): ClubEvent {
     teamSize: d.teamSize ?? 0,
     questions: d.questions ?? [],
     rules: d.rules ?? "",
+    videoUrls: d.videoUrls ?? [],
     going: d.goingCount ?? 0,
     venueType: d.venueType ?? "",
     seatRows: d.seatRows ?? 0,

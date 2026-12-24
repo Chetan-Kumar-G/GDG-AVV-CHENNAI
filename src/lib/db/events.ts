@@ -25,6 +25,10 @@ export type EventRecord = {
   questions?: string[]; // asked at sign-up
   goingCount?: number;
   venueType?: string; // a key from lib/venues
+  reservedSeats?: string[]; // blocked by organisers
+  teamSeats?: Record<string, string>; // seat -> team id, kept for teammates
+  premiumRows?: number; // front rows that cost premiumExtra more
+  premiumExtra?: number;
   seatRows?: number; // set only when people choose their seat
   seatsPerRow?: number;
   seatMap?: Record<string, string>; // seat -> user id. Never send the ids to the browser.

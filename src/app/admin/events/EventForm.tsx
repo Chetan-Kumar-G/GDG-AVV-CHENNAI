@@ -80,6 +80,17 @@ export default function EventForm({ event, members }: { event?: ClubEvent; membe
           <input type="checkbox" name="seatChoice" defaultChecked={Boolean(event?.seatRows)} />
           Let people choose their seat (not for a sports ground, cafeteria or online)
         </label>
+        <Field
+          label="Reserved seats"
+          name="reservedSeats"
+          defaultValue={event?.reservedSeats.join(", ")}
+          hint="Nobody can book these. For guests, faculty or wheelchair access, like A1, A2 or C1-C6."
+          error={e.reservedSeats}
+        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Front rows that cost more" name="premiumRows" type="number" min={0} max={MAX_ROWS} defaultValue={event?.premiumRows || ""} hint="2 means rows A and B. Paid events only." />
+          <Field label="Extra for those rows (₹)" name="premiumExtra" type="number" min={0} defaultValue={event?.premiumExtra || ""} error={e.premiumExtra} />
+        </div>
       </fieldset>
       <Field
         label="Short summary"
@@ -117,7 +128,8 @@ export default function EventForm({ event, members }: { event?: ClubEvent; membe
         name="capacity"
         type="number"
         min={1}
-        defaultValue={event?.capacity ?? ""}
+        // A full room is left blank, so freeing reserved seats raises the limit again.
+        defaultValue={event && event.seatRows && event.capacity === event.seatRows * event.seatsPerRow - event.reservedSeats.length ? "" : (event?.capacity ?? "")}
         hint="Empty means no limit. People sign up on the event page, unless you add a registration link above."
         error={e.capacity}
       />

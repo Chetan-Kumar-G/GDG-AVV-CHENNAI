@@ -1,5 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { connection } from "next/server";
+import { reportError } from "@/lib/alerts";
+import { weeklyBackup } from "@/lib/backup-mail";
 import { isDbConfigured } from "@/lib/db/firestore";
 import { sendReminders } from "@/lib/notify";
 
@@ -13,5 +15,11 @@ export async function GET(req: Request) {
   if (!timingSafeEqual(digest(req.headers.get("authorization") ?? ""), digest(`Bearer ${secret}`))) {
     return new Response(null, { status: 401 });
   }
-  return Response.json({ reminded: await sendReminders() });
+  const reminded = await sendReminders();
+  // A failed backup must not hide whether the reminders went out.
+  const backup = await weeklyBackup().catch(async (err) => {
+    await reportError("weekly backup", err);
+    return "failed";
+  });
+  return Response.json({ reminded, backup });
 }

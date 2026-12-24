@@ -10,6 +10,7 @@ import { cancelRsvp, getRsvp, holdSeat } from "@/lib/db/rsvps";
 import { parseSignup } from "@/lib/registration";
 import { couponPercent } from "@/lib/db/content";
 import { cleanCode, priceFor } from "@/lib/pricing";
+import { isPremium } from "@/lib/venues";
 import { mailTicket } from "@/lib/ticket-mail";
 import { getEventById } from "@/lib/events-data";
 import { eventEnd } from "@/lib/events";
@@ -49,7 +50,10 @@ export async function startPayment(eventId: string, fields: Record<string, strin
     if (seat === "have") return { error: "You already have a place." };
     if (seat === "closed") return { error: "Sign-up isn't open for this event." };
 
-    const amount = priceFor(event, me.role, off) * 100;
+    // The price and the seat saved with the order come from the same read, so they always match.
+    const held = await getRsvp(eventId, me.id);
+    const front = isPremium(held?.seat ?? "", event.premiumRows);
+    const amount = (priceFor(event, me.role, off) + (front ? event.premiumExtra : 0)) * 100;
     let orderId: string;
     try {
       orderId = await createOrder(amount, `${Date.now().toString(36)}-${me.id}`, { eventId, userId: me.id });
@@ -59,8 +63,7 @@ export async function startPayment(eventId: string, fields: Record<string, strin
       await cancelRsvp(eventId, me.id); // give the held seat back
       return { error: "Couldn't reach the payment service. You haven't been charged. Please try again." };
     }
-    const held = await getRsvp(eventId, me.id);
-    const signup = { answers: held?.answers ?? [], ...(held?.seat ? { seat: held.seat } : {}), ...(held?.teamId ? { teamId: held.teamId, teamName: held.teamName } : {}) };
+    const signup = { answers: held?.answers ?? [], ...(held?.seat ? { seat: held.seat, premium: front } : {}), ...(held?.teamId ? { teamId: held.teamId, teamName: held.teamName } : {}) };
     await saveOrder(orderId, { eventId, userId: me.id, amount, signup });
     return {
       checkout: {

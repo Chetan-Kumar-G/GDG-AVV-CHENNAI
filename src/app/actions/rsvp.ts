@@ -25,6 +25,8 @@ const TEAM_PROBLEMS: Record<string, string> = {
   "team-full": "That team is already full.",
   "no-seat": "Pick a seat.",
   "seat-taken": "Someone just took that seat. Pick another.",
+  "seat-tier": "Paid places can only move within the same price rows.",
+  "no-block": "There aren't enough seats side by side there. Pick another spot, or untick keeping your team together.",
 };
 
 export async function joinEvent(eventId: string, _prev: FormState, fd: FormData): Promise<FormState> {
@@ -37,7 +39,7 @@ export async function joinEvent(eventId: string, _prev: FormState, fd: FormData)
     const fields = formObject(fd);
     const form = parseSignup(fields, event);
     if ("error" in form) return { error: form.error };
-    const result = await rsvps.joinEvent(eventId, me.id, form.signup, fields.seat);
+    const result = await rsvps.joinEvent(eventId, me.id, form.signup, fields.seat, fields.keepTogether === "on");
     if (!result) return { error: "Sign-up isn't open for this event." };
     if (TEAM_PROBLEMS[result]) return { error: TEAM_PROBLEMS[result] };
     after(() => mailTicket(eventId, me.id));

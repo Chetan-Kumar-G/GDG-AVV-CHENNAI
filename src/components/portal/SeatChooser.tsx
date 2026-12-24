@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useState } from "react";
-import { seatLabel, type SeatPlan } from "@/lib/venues";
+import { isPremium, seatLabel, type SeatPlan } from "@/lib/venues";
 import { SeatsLeft } from "./SeatCount";
 import { useLiveSeats, type LiveSeats } from "./useLiveSeats";
 
@@ -16,7 +16,7 @@ const SeatView = dynamic(() => import("@/components/SeatView3D"), {
  * Pick one seat: a flat map (works with a keyboard and on any phone) and the view from it.
  * Sits inside the sign-up form, which receives the choice as the "seat" field.
  */
-export default function SeatChooser({ eventId, plan, first, readOnly, noCount }: { eventId: string; plan: SeatPlan; first: LiveSeats; readOnly?: boolean; noCount?: boolean }) {
+export default function SeatChooser({ eventId, plan, first, readOnly, noCount, premiumRows = 0, premiumExtra = 0 }: { eventId: string; plan: SeatPlan; first: LiveSeats; readOnly?: boolean; noCount?: boolean; premiumRows?: number; premiumExtra?: number }) {
   const live = useLiveSeats(eventId, first);
   const [picked, setPicked] = useState(first.mine);
   const [show3d, setShow3d] = useState(true);
@@ -26,7 +26,7 @@ export default function SeatChooser({ eventId, plan, first, readOnly, noCount }:
 
   return (
     <div className="space-y-3">
-      {!noCount && <SeatsLeft going={live.going} capacity={live.capacity} />}
+      {!noCount && <SeatsLeft going={live.going} held={live.held} capacity={live.capacity} />}
       <input type="hidden" name="seat" value={seat} />
       <div className="overflow-x-auto rounded-2xl p-3 ring-1 ring-ink/10">
         <p className="mx-auto mb-3 w-2/3 rounded-b-2xl bg-ink/10 py-1 text-center text-xs font-medium uppercase tracking-widest">{plan.front}</p>
@@ -44,10 +44,10 @@ export default function SeatChooser({ eventId, plan, first, readOnly, noCount }:
                     disabled={gone}
                     aria-pressed={seat === label}
                     aria-label={`Seat ${label}${gone ? ", taken" : ""}`}
-                    title={gone ? `${label} is taken` : label}
+                    title={gone ? `${label} is taken` : isPremium(label, premiumRows) ? `${label}, ₹${premiumExtra} extra` : label}
                     onClick={() => setPicked(label)}
                     className={`h-6 w-6 rounded-md text-[9px] font-medium ${plan.layout === "rows" && col === Math.ceil(plan.perRow / 2) ? "ml-3" : ""} ${
-                      seat === label ? "bg-g-blue text-white" : gone ? "cursor-not-allowed bg-ink/40 text-transparent" : "bg-ink/10 hover:bg-g-yellow/60"
+                      seat === label ? "bg-g-blue text-white" : gone ? "cursor-not-allowed bg-ink/40 text-transparent" : isPremium(label, premiumRows) ? "bg-g-yellow/25 ring-1 ring-g-yellow hover:bg-g-yellow/60" : "bg-ink/10 hover:bg-g-yellow/60"
                     }`}
                   >
                     {col + 1}
@@ -59,8 +59,9 @@ export default function SeatChooser({ eventId, plan, first, readOnly, noCount }:
         </div>
       </div>
       <p className="text-sm" aria-live="polite">
-        {lost ? <span className="text-g-red">Seat {picked} was just taken. Pick another.</span> : seat ? <>Seat <strong>{seat}</strong>{readOnly ? "" : " selected"}.</> : "Pick a seat to see the view from it."}
+        {lost ? <span className="text-g-red">Seat {picked} was just taken. Pick another.</span> : seat ? <>Seat <strong>{seat}</strong>{readOnly ? "" : " selected"}.{isPremium(seat, premiumRows) && ` Front row: ₹${premiumExtra} extra.`}</> : "Pick a seat to see the view from it."}
       </p>
+      {premiumRows > 0 && <p className="text-xs text-ink/60">Yellow seats are front rows and cost ₹{premiumExtra} more.</p>}
       <button type="button" onClick={() => setShow3d(!show3d)} className="text-sm text-g-blue hover:underline">
         {show3d ? "Hide the 3D view" : "Show the 3D view"}
       </button>

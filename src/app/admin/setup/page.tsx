@@ -1,3 +1,4 @@
+import { isBackupMailSet } from "@/lib/backup-mail";
 import { Suspense } from "react";
 import { dismissErrors } from "@/app/actions/setup";
 import ActionButton from "@/components/portal/ActionButton";
@@ -35,6 +36,7 @@ async function Content() {
     upcoming: events.upcoming.length,
     lastBackup: backup,
     alerts: alertChannel() !== null,
+    autoBackup: isBackupMailSet() && Boolean(process.env.CRON_SECRET),
   });
   const todo = items.filter((i) => !i.done).length;
   return (

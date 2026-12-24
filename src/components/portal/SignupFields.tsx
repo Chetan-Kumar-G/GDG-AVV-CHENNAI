@@ -3,7 +3,7 @@ import type { Answer } from "@/lib/registration";
 const input = "mt-1 w-full rounded-xl border border-ink/10 bg-surface px-3.5 py-2.5 text-[15px]";
 
 /** The organisers' questions and the team choice, inside whichever sign-up form is used. */
-export default function SignupFields({ questions, teamSize, answers = [], team }: { questions: string[]; teamSize: number; answers?: Answer[]; team?: string }) {
+export default function SignupFields({ questions, teamSize, answers = [], team, together }: { questions: string[]; teamSize: number; answers?: Answer[]; team?: string; together?: boolean }) {
   return (
     <>
       {questions.map((q, i) => (
@@ -22,10 +22,16 @@ export default function SignupFields({ questions, teamSize, answers = [], team }
               <input type="radio" name="teamMode" value="create" defaultChecked /> Start a new team
             </label>
             <input name="teamName" placeholder="Team name" aria-label="Team name" maxLength={40} className={input} />
+            {together && (
+              <label className="flex items-center gap-2 pl-6 text-sm">
+                <input type="checkbox" name="keepTogether" /> Keep seats next to mine for my team
+              </label>
+            )}
             <label className="flex items-center gap-2 text-sm">
               <input type="radio" name="teamMode" value="join" /> Join a teammate&apos;s team
             </label>
             <input name="teamCode" placeholder="6-character code" aria-label="Team code" maxLength={6} autoCapitalize="characters" className={`${input} uppercase`} />
+            {together && <p className="text-xs text-ink/50">If your team kept seats together, leave the seat unpicked to get one of them.</p>}
           </fieldset>
         ))}
     </>

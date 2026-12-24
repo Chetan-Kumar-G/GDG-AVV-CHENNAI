@@ -7,7 +7,7 @@ import Avatar from "./Avatar";
 import MoreMenu from "./MoreMenu";
 import { disabledFeatures } from "@/lib/features-cache";
 import { visibleGroups } from "@/lib/features";
-import { logout } from "@/app/actions/auth";
+import SignOutForm from "./SignOutForm";
 import { site } from "@/lib/site";
 import type { Member } from "@/lib/members";
 
@@ -68,10 +68,10 @@ async function Header({ user }: { user: Member | null | undefined }) {
             </>
           )}
           {user ? (
-            <form action={logout} className="ml-1 flex items-center gap-2">
+            <SignOutForm>
               <Avatar name={user.name} url={user.avatarUrl} size={30} />
               <button className="rounded-full px-3 py-1.5 text-ink/70 hover:bg-ink/5">Sign out</button>
-            </form>
+            </SignOutForm>
           ) : user === null ? (
             <Link href="/login" className="ml-1 rounded-full bg-ink px-4 py-1.5 font-medium text-surface">
               Sign in

@@ -1,0 +1,8 @@
+body { margin: 0; font-family: system-ui, sans-serif; background: #131314; color: #e3e3e3; }
+main { max-width: 22rem; margin: 0 auto; padding: 1.5rem 1rem; text-align: center; }
+h1 { font-size: 1.5rem; }
+h2 { font-size: 1.1rem; margin: 0 0 0.25rem; }
+article { background: #1e1f20; border-radius: 1.5rem; padding: 1.25rem; margin: 1rem 0; }
+img { width: 100%; max-width: 16rem; border-radius: 1rem; background: #fff; }
+a { color: #8ab4f8; }
+.note { font-size: 0.85rem; opacity: 0.7; }

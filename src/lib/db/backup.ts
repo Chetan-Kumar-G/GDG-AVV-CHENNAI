@@ -30,9 +30,9 @@ export function decode(v: unknown): unknown {
 }
 
 /** One line of JSON per document. */
-export async function* backupLines() {
+export async function* backupLines(without: string[] = []) {
   for (const col of await db().listCollections()) {
-    if (SKIP.has(col.id)) continue;
+    if (SKIP.has(col.id) || without.includes(col.id)) continue;
     for await (const snap of col.stream() as AsyncIterable<FirebaseFirestore.QueryDocumentSnapshot>) {
       const data = snap.data();
       for (const f of SECRET_FIELDS) delete data[f];

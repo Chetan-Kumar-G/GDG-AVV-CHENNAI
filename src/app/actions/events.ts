@@ -24,7 +24,7 @@ import { after } from "next/server";
 import { mailPromoted } from "@/lib/ticket-mail";
 import { hasPayments } from "@/lib/db/payments";
 import { fillFromWaitlist } from "@/lib/db/rsvps";
-import { isSeat, MAX_PER_ROW, MAX_ROWS, seatPlan, VENUES } from "@/lib/venues";
+import { isSeat, MAX_PER_ROW, MAX_ROWS, parseSeatList, seatPlan, VENUES } from "@/lib/venues";
 import { isCalendarSyncConfigured, removeFromCalendar, syncAllEvents, syncEvent } from "@/lib/google-calendar";
 
 /* ---------- validation ---------- */
@@ -56,6 +56,9 @@ const eventSchema = z
     seatChoice: z.string().optional(),
     seatRows: z.coerce.number().int().min(0).max(MAX_ROWS, `Up to ${MAX_ROWS} rows`),
     seatsPerRow: z.coerce.number().int().min(0).max(MAX_PER_ROW, `Up to ${MAX_PER_ROW} in a row`),
+    reservedSeats: z.string().max(1000).default(""),
+    premiumRows: z.coerce.number().int().min(0).max(MAX_ROWS),
+    premiumExtra: z.coerce.number("Whole rupees").int("Whole rupees").min(0).max(50000, "Up to 50000"),
     summary: z.string().trim().max(200, "Keep it under 200 characters"),
     description: z.string().trim().max(5000),
     posterUrl: optionalUrl,
@@ -98,12 +101,23 @@ const eventSchema = z
   .refine((v) => !v.endsAt || !v.startsAt || v.endsAt > v.startsAt, { path: ["endsAt"], message: "Must be after the start" });
 
 /** Without seat choice the sizes are cleared; with it, there can't be more places than seats. */
-function withSeats({ seatChoice, ...data }: z.infer<typeof eventSchema>) {
+function withSeats({ seatChoice, reservedSeats, ...data }: z.infer<typeof eventSchema>) {
   const venue = VENUES.find((v) => v.key === data.venueType);
-  if (!seatChoice || !venue || venue.layout === "none") return { ...data, seatRows: 0, seatsPerRow: 0 };
+  const none = { ...data, seatRows: 0, seatsPerRow: 0, reservedSeats: [] as string[], premiumRows: 0, premiumExtra: 0 };
+  if (!seatChoice || !venue || venue.layout === "none") return { data: none };
   const seatRows = data.seatRows || venue.rows;
   const seatsPerRow = data.seatsPerRow || venue.perRow;
-  return { ...data, seatRows, seatsPerRow, capacity: Math.min(data.capacity ?? Infinity, seatRows * seatsPerRow) };
+  const reserved = parseSeatList(reservedSeats, seatPlan({ ...data, seatRows, seatsPerRow })!);
+  if (!reserved) return { error: "Reserved seats must be seats in this room, like A1, A2 or C1-C6." };
+  const places = seatRows * seatsPerRow - reserved.length;
+  if (places < 1) return { error: "Leave at least one seat free." };
+  const premium = data.price > 0 && data.premiumExtra > 0 ? Math.min(data.premiumRows, seatRows) : 0;
+  return {
+    data: {
+      ...data, seatRows, seatsPerRow, reservedSeats: reserved, premiumRows: premium, premiumExtra: premium ? data.premiumExtra : 0,
+      capacity: Math.min(data.capacity ?? Infinity, places),
+    },
+  };
 }
 
 const taskSchema = z.object({
@@ -166,7 +180,9 @@ export async function createEvent(_prev: FormState, fd: FormData): Promise<FormS
   let id: string;
   try {
     if (!(await assertActiveMember(parsed.data.lead))) return { error: "Pick an active member as lead.", fieldErrors: { lead: "Not an active member" } };
-    id = await eventsDb.createEvent({ ...withSeats(parsed.data), createdBy: me.id }, slugify(parsed.data.title));
+    const seats = withSeats(parsed.data);
+    if (!seats.data) return { error: seats.error, fieldErrors: { reservedSeats: seats.error } };
+    id = await eventsDb.createEvent({ ...seats.data, createdBy: me.id }, slugify(parsed.data.title));
     await publish(id);
     await logAction(me, `Created event ${parsed.data.title} (${parsed.data.status})`);
   } catch (err) {
@@ -182,8 +198,12 @@ export async function updateEvent(id: string, _prev: FormState, fd: FormData): P
   if (!parsed.success) return fromZod(parsed.error);
   try {
     if (!(await assertActiveMember(parsed.data.lead))) return { error: "Pick an active member as lead.", fieldErrors: { lead: "Not an active member" } };
-    const data = withSeats(parsed.data);
-    const taken = Object.keys((await eventsDb.getEvent(id))?.seatMap ?? {});
+    const { data, error } = withSeats(parsed.data);
+    if (!data) return { error, fieldErrors: { reservedSeats: error } };
+    const current = await eventsDb.getEvent(id);
+    const taken = [...Object.keys(current?.seatMap ?? {}), ...Object.keys(current?.teamSeats ?? {})];
+    const clash = data.reservedSeats.filter((s) => taken.includes(s));
+    if (clash.length) return { error: `People already have ${clash.join(", ")}. Reserve other seats.` };
     if (taken.some((s) => !isSeat(s, seatPlan(data)))) {
       return { error: "People have already chosen seats that this change would remove. Keep the seats at least as big." };
     }

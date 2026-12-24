@@ -49,3 +49,43 @@ export function seatPosition(plan: SeatPlan, row: number, col: number) {
   const aisle = col < plan.perRow / 2 ? -0.45 : 0.45;
   return { x: (col - (plan.perRow - 1) / 2) * 0.85 + aisle, y: row * 0.12, z: 3 + row * 1.25, turn: 0 };
 }
+
+/** Reads "A1, A2, C1-C4" (or "C1-4"). Null if any of it isn't a seat in this room. */
+export function parseSeatList(text: string, plan: SeatPlan) {
+  const seats = new Set<string>();
+  for (const part of text.toUpperCase().replace(/\s*-\s*/g, "-").split(/[\s,;]+/).filter(Boolean)) {
+    const m = /^([A-T])(\d{1,2})(?:-([A-T])?(\d{1,2}))?$/.exec(part);
+    if (!m || (m[3] && m[3] !== m[1])) return null;
+    const from = Number(m[2]);
+    const to = m[4] ? Number(m[4]) : from;
+    if (to < from) return null;
+    for (let n = from; n <= to; n++) {
+      if (!isSeat(`${m[1]}${n}`, plan)) return null;
+      seats.add(`${m[1]}${n}`);
+    }
+  }
+  return [...seats];
+}
+
+/** Front rows that cost more: row A is the first. */
+export const isPremium = (seat: string, premiumRows = 0) => seat !== "" && ROW_LETTERS.indexOf(seat[0]) < premiumRows;
+
+/**
+ * `size` free seats side by side that include `seat`, filling to the right first. Null if the row
+ * can't hold them.
+ */
+export function blockAround(seat: string, size: number, plan: SeatPlan, unavailable: Set<string>) {
+  const row = ROW_LETTERS.indexOf(seat[0]);
+  const free = (col: number) => col >= 0 && col < plan.perRow && !unavailable.has(seatLabel(row, col));
+  let from = Number(seat.slice(1)) - 1;
+  if (!free(from)) return null;
+  let to = from;
+  while (to - from + 1 < size && free(to + 1)) to++;
+  while (to - from + 1 < size && free(from - 1)) from--;
+  return to - from + 1 === size ? Array.from({ length: size }, (_, i) => seatLabel(row, from + i)) : null;
+}
+
+/** Team seats nobody has claimed yet. A day before the event they open to everyone. */
+export function teamHeld(teamSeats: Record<string, string> | undefined, startsAt: number, now = Date.now()) {
+  return startsAt - now > 24 * 3600_000 ? (teamSeats ?? {}) : {};
+}

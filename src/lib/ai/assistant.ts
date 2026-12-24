@@ -26,7 +26,7 @@ const brief = (e: ClubEvent) => ({
   page: `/events/${e.slug}`,
   registration: e.registrationUrl || "sign in and RSVP on the event page",
   price: e.price ? `Rs ${e.price}` : "free",
-  seatsLeft: e.capacity ? Math.max(0, e.capacity - e.going) : null,
+  seatsLeft: e.capacity ? Math.max(0, e.capacity - e.going - e.held) : null,
   recap: e.recap.slice(0, 600) || null,
   slides: e.slidesUrl || null,
   recording: e.recordingUrl || null,

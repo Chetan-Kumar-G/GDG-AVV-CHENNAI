@@ -109,7 +109,7 @@ export default function EventForm({ event, members }: { event?: ClubEvent; membe
         hint="One line shown on the events list"
         error={e.summary}
       />
-      <TextArea label="Full description" name="description" rows={5} defaultValue={event?.description} maxLength={5000} error={e.description} />
+      <TextArea label="Full description" name="description" rows={5} defaultValue={event?.description} maxLength={5000} error={e.description} hint="Markdown works: # headings, **bold**, - lists, [links](https://…), tables." />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Poster image URL" name="posterUrl" type="url" defaultValue={event?.posterUrl} placeholder="https://…" error={e.posterUrl} />
         <Field
@@ -180,7 +180,7 @@ export default function EventForm({ event, members }: { event?: ClubEvent; membe
       />
       <fieldset className="space-y-4 rounded-2xl p-4 ring-1 ring-ink/10">
         <legend className="px-1 text-sm font-semibold">After the event</legend>
-        <TextArea label="Recap" name="recap" rows={4} defaultValue={event?.recap} maxLength={3000} error={e.recap} />
+        <TextArea label="Recap" name="recap" rows={4} defaultValue={event?.recap} maxLength={3000} error={e.recap} hint="Markdown works here too." />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Slides link" name="slidesUrl" type="url" defaultValue={event?.slidesUrl} placeholder="https://…" error={e.slidesUrl} />
           <Field label="Recording link" name="recordingUrl" type="url" defaultValue={event?.recordingUrl} placeholder="https://…" error={e.recordingUrl} />

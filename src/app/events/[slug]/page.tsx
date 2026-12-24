@@ -14,6 +14,7 @@ import { site } from "@/lib/site";
 import type { Metadata } from "next";
 import { siteUrl } from "@/lib/links";
 import ShareButton from "@/components/portal/ShareButton";
+import Markdown from "@/components/Markdown";
 import { youtubeEmbed } from "@/lib/embeds";
 
 // What WhatsApp, Discord and others show when someone shares the link.
@@ -120,7 +121,7 @@ async function Content({ params }: { params: PageProps<"/events/[slug]">["params
         </Link>
       )}
       {e.summary && <p className="mt-8 text-lg text-ink/80">{e.summary}</p>}
-      {e.description && <div className="mt-4 whitespace-pre-line leading-relaxed text-ink/75">{e.description}</div>}
+      {e.description && <Markdown text={e.description} className="mt-4" />}
       {videos.length > 0 && (
         <section className="mt-10 grid gap-4" aria-label="Videos">
           {videos.map((src, i) => (
@@ -138,7 +139,7 @@ async function Content({ params }: { params: PageProps<"/events/[slug]">["params
       {past && (e.recap || e.slidesUrl || e.recordingUrl || e.photoUrls.length > 0) && (
         <section className="mt-12">
           <h2 className="text-2xl font-semibold">How it went</h2>
-          {e.recap && <div className="mt-3 whitespace-pre-line leading-relaxed text-ink/75">{e.recap}</div>}
+          {e.recap && <Markdown text={e.recap} className="mt-3" />}
           <div className="mt-4 flex flex-wrap gap-4 text-sm">
             {e.slidesUrl && (
               <a href={e.slidesUrl} target="_blank" rel="noopener noreferrer" className="text-g-blue hover:underline">

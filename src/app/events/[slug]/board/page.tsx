@@ -59,6 +59,11 @@ async function Content({ params }: { params: PageProps<"/events/[slug]/board">["
             </div>
           </div>
         </div>
+        {canManage && (
+          <Link href={`/events/${event.slug}/attendees`} className="mr-4 mt-3 inline-block text-sm text-g-blue hover:underline">
+            Attendees and feedback
+          </Link>
+        )}
         {me.role === "admin" && (
           <Link href={`/admin/events/${event.id}`} className="mt-3 inline-block text-sm text-g-blue hover:underline">
             Edit event details

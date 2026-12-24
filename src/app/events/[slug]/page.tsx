@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { isDbConfigured } from "@/lib/db/firestore";
 import { getPublicEvent } from "@/lib/events-data";
 import { eventEnd, KIND_COLORS } from "@/lib/events";
+import RsvpPanel from "@/components/portal/RsvpPanel";
 import AddToCalendar from "@/components/portal/AddToCalendar";
 import { formatDateTime } from "@/lib/time";
 import PortalHeader from "@/components/portal/PortalHeader";
@@ -74,6 +75,9 @@ async function Content({ params }: { params: PageProps<"/events/[slug]">["params
           Register →
         </a>
       )}
+      <Suspense fallback={null}>
+        <RsvpPanel event={e} />
+      </Suspense>
       {!past && e.status !== "cancelled" && (
         <div className="mt-6">
           <AddToCalendar event={e} />
@@ -81,6 +85,34 @@ async function Content({ params }: { params: PageProps<"/events/[slug]">["params
       )}
       {e.summary && <p className="mt-8 text-lg text-ink/80">{e.summary}</p>}
       {e.description && <div className="mt-4 whitespace-pre-line leading-relaxed text-ink/75">{e.description}</div>}
+      {past && (e.recap || e.slidesUrl || e.recordingUrl || e.photoUrls.length > 0) && (
+        <section className="mt-12">
+          <h2 className="text-2xl font-semibold">How it went</h2>
+          {e.recap && <div className="mt-3 whitespace-pre-line leading-relaxed text-ink/75">{e.recap}</div>}
+          <div className="mt-4 flex flex-wrap gap-4 text-sm">
+            {e.slidesUrl && (
+              <a href={e.slidesUrl} target="_blank" rel="noopener noreferrer" className="text-g-blue hover:underline">
+                Slides →
+              </a>
+            )}
+            {e.recordingUrl && (
+              <a href={e.recordingUrl} target="_blank" rel="noopener noreferrer" className="text-g-blue hover:underline">
+                Recording →
+              </a>
+            )}
+          </div>
+          <ul className="mt-4 grid gap-3 sm:grid-cols-3">
+            {e.photoUrls.map((url, i) => (
+              <li key={url}>
+                <a href={url} target="_blank" rel="noopener noreferrer">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- admins paste any image URL */}
+                  <img src={url} alt={`Photo ${i + 1} from ${e.title}`} loading="lazy" referrerPolicy="no-referrer" className="aspect-square w-full rounded-2xl object-cover" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </main>
   );
 }

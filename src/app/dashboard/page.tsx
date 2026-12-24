@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth/dal";
 import PortalHeader from "@/components/portal/PortalHeader";
 import Avatar from "@/components/portal/Avatar";
 import { site } from "@/lib/site";
+import MyEvents from "./MyEvents";
 import ProfileForm from "./ProfileForm";
 import MyTasks from "./MyTasks";
 import { getMyOpenTasks, listPublicEvents, listUpcomingForTeam } from "@/lib/events-data";
@@ -58,6 +59,10 @@ async function Content({ searchParams }: { searchParams: PageProps<"/dashboard">
             </Link>
           )}
         </section>
+
+        <Suspense fallback={null}>
+          <MyEvents userId={user.id} />
+        </Suspense>
 
         <div className={`mt-6 grid gap-6 ${guest ? "" : "lg:grid-cols-[3fr_2fr]"}`}>
           {!guest && (

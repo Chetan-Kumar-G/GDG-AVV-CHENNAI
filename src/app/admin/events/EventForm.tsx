@@ -77,6 +77,40 @@ export default function EventForm({ event, members }: { event?: ClubEvent; membe
           error={e.registrationUrl}
         />
       </div>
+      <Field
+        label="Price (₹)"
+        name="price"
+        type="number"
+        min={0}
+        defaultValue={event?.price || ""}
+        hint="Empty means free. Paid sign-up needs Razorpay set up (see the README)."
+        error={e.price}
+      />
+      <Field
+        label="Seats"
+        name="capacity"
+        type="number"
+        min={1}
+        defaultValue={event?.capacity ?? ""}
+        hint="Empty means no limit. People sign up on the event page, unless you add a registration link above."
+        error={e.capacity}
+      />
+      <fieldset className="space-y-4 rounded-2xl p-4 ring-1 ring-ink/10">
+        <legend className="px-1 text-sm font-semibold">After the event</legend>
+        <TextArea label="Recap" name="recap" rows={4} defaultValue={event?.recap} maxLength={3000} error={e.recap} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Slides link" name="slidesUrl" type="url" defaultValue={event?.slidesUrl} placeholder="https://…" error={e.slidesUrl} />
+          <Field label="Recording link" name="recordingUrl" type="url" defaultValue={event?.recordingUrl} placeholder="https://…" error={e.recordingUrl} />
+        </div>
+        <TextArea
+          label="Photo links (one per line)"
+          name="photoUrls"
+          rows={3}
+          defaultValue={event?.photoUrls.join("\n")}
+          error={e.photoUrls}
+          hint="Up to 12 image addresses starting with https://"
+        />
+      </fieldset>
       <FormMessage state={state} />
       <SubmitButton pending="Saving…">{event ? "Save event" : "Create event"}</SubmitButton>
     </form>

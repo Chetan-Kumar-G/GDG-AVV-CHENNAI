@@ -259,7 +259,7 @@ export default function LampToggle() {
   return (
     <div
       ref={root}
-      className="pointer-events-none fixed right-1.5 top-0 z-[60] sm:right-3"
+      className="print:hidden pointer-events-none fixed right-1.5 top-0 z-[60] sm:right-3"
       style={{ width: W, height: REST, transformOrigin: "50% 0%" }}
     >
       <svg

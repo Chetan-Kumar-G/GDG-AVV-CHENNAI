@@ -2,11 +2,12 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { after } from "next/server";
 import { limitedAsk } from "@/lib/ai/limited-ask";
 import { isDbConfigured } from "@/lib/db/firestore";
+import { subscribe, unsubscribe } from "@/lib/db/subscribers";
 import { eventEnd, happeningNow, type ClubEvent } from "@/lib/events";
 import { listPublicEvents } from "@/lib/events-data";
 import { siteUrl } from "@/lib/links";
 import { rateLimit } from "@/lib/rate-limit";
-import { fullLinks, HELP, parseUpdate, type Incoming } from "@/lib/telegram";
+import { fullLinks, HELP, parseUpdate, sendMessage, type Incoming } from "@/lib/telegram";
 import { formatDateTime } from "@/lib/time";
 
 // The Telegram bot. Telegram calls this for every message; answers come from the same live
@@ -28,7 +29,8 @@ export async function POST(req: Request) {
   if (message) {
     after(async () => {
       try {
-        await send(token, message.chatId, await reply(message));
+        const status = await sendMessage(token, message.chatId, await reply(message));
+        if (status !== 200) throw new Error(`Telegram said ${status}`); // never log the URL: it holds the token
       } catch (err) {
         console.error("[telegram]", err);
       }
@@ -52,6 +54,12 @@ async function reply({ chatId, command, text }: Incoming) {
     return next.length ? list("Coming up:", next, (e) => formatDateTime(e.startsAt)) : "Nothing announced yet. Check back soon.";
   }
 
+  if (command === "subscribe" || command === "unsubscribe") {
+    if (!(await rateLimit("telegram", String(chatId), 30, 10 * 60))) return "Slow down a little, and try again in a few minutes.";
+    await (command === "subscribe" ? subscribe(chatId) : unsubscribe(chatId));
+    return command === "subscribe" ? "Done. New events and day-before reminders will arrive here. /unsubscribe to stop." : "Done. No more announcements here.";
+  }
+
   if (command && command !== "ask") return HELP;
   if (text.length < 2 || text.length > 300) return "Send me a question of up to 300 characters, for example: /ask any AI workshops?";
   const { answer, error } = await limitedAsk(text, `telegram:${chatId}`);
@@ -60,14 +68,3 @@ async function reply({ chatId, command, text }: Incoming) {
 
 const list = (heading: string, events: ClubEvent[], when: (e: ClubEvent) => string) =>
   [heading, ...events.map((e) => [e.title, `${when(e)}${e.venue ? ` · ${e.venue}` : ""}`, siteUrl && `${siteUrl}/events/${e.slug}`].filter(Boolean).join("\n"))].join("\n\n");
-
-// Plain text on purpose: no formatting to escape, so event titles can't break a message.
-async function send(token: string, chatId: number, text: string) {
-  const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: chatId, text: text.slice(0, 4000) }),
-    signal: AbortSignal.timeout(10_000),
-  });
-  if (!res.ok) throw new Error(`Telegram said ${res.status}`); // never log the URL: it holds the token
-}

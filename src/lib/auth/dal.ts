@@ -19,6 +19,12 @@ const getCurrentUser = cache(async (): Promise<Member | null> => {
   return toMember(doc);
 });
 
+/** The signed-in person, or null. For public pages that offer more when you're signed in. */
+export async function optionalUser() {
+  const user = await getCurrentUser();
+  return user && !user.mustChangePassword ? user : null;
+}
+
 export async function requireUser(opts: { allowPendingPasswordChange?: boolean } = {}) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");

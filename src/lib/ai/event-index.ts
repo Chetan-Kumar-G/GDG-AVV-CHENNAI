@@ -17,7 +17,7 @@ export async function indexEvent(id: string) {
   if (!isAiConfigured()) return;
   const e = await getEvent(id);
   if (!e || e.status === "draft") return;
-  const text = [e.kind, e.venue, formatDateTime(e.startsAt.toISOString()), e.summary, e.description].filter(Boolean).join("\n");
+  const text = [e.kind, e.venue, formatDateTime(e.startsAt.toISOString()), e.summary, e.description, e.recap].filter(Boolean).join("\n");
   const doc = asDocument(e.title, text);
   const hash = createHash("sha256").update(doc).digest("hex");
   const ref = eventVector(id);

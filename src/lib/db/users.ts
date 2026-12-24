@@ -1,4 +1,6 @@
 import { db, fromDoc, fromDocs } from "./firestore.ts";
+import { removeUserProjects } from "./projects.ts";
+import { removeUserRsvps } from "./rsvps.ts";
 
 // "guest" = signed up with Google. Not part of the club until an admin makes them a member.
 export type Role = "member" | "admin" | "guest";
@@ -28,6 +30,7 @@ export type UserRecord = {
   sessionVersion: number; // bump to sign the user out everywhere
   lastLoginAt: Date | null;
   createdAt: Date;
+  showOnLeaderboard?: boolean; // off unless they turn it on
 };
 
 export class EmailTakenError extends Error {
@@ -133,6 +136,8 @@ export async function updateUser(id: string, patch: Partial<Omit<UserRecord, "id
 export async function deleteUser(id: string) {
   const user = await getUser(id);
   if (!user) return;
+  await removeUserRsvps(id);
+  await removeUserProjects(id);
   const batch = db().batch();
   batch.delete(users().doc(id));
   batch.delete(emailLock(user.email));

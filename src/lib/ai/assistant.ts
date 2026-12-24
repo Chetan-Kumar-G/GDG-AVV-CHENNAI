@@ -20,7 +20,12 @@ const brief = (e: ClubEvent) => ({
   summary: e.summary,
   details: e.description.slice(0, 600),
   page: `/events/${e.slug}`,
-  registration: e.registrationUrl || null,
+  registration: e.registrationUrl || "sign in and RSVP on the event page",
+  price: e.price ? `Rs ${e.price}` : "free",
+  seatsLeft: e.capacity ? Math.max(0, e.capacity - e.going) : null,
+  recap: e.recap.slice(0, 600) || null,
+  slides: e.slidesUrl || null,
+  recording: e.recordingUrl || null,
 });
 
 const noArgs = { type: "object", properties: {} };

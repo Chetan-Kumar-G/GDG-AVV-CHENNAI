@@ -160,6 +160,15 @@ export default function EventForm({ event, members }: { event?: ClubEvent; membe
         error={e.questions}
         hint="Up to 5, all required. For example: Roll number"
       />
+      <TextArea
+        label="Rules for this event (optional, one a line)"
+        name="rules"
+        rows={4}
+        maxLength={2000}
+        defaultValue={event?.rules}
+        error={e.rules}
+        hint="Shown with the standard rules that people agree to when they join, e.g. judging criteria or team rules."
+      />
       <fieldset className="space-y-4 rounded-2xl p-4 ring-1 ring-ink/10">
         <legend className="px-1 text-sm font-semibold">After the event</legend>
         <TextArea label="Recap" name="recap" rows={4} defaultValue={event?.recap} maxLength={3000} error={e.recap} />

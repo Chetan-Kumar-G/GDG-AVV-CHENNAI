@@ -99,6 +99,7 @@ const eventSchema = z
       .max(1000)
       .transform((v) => v.split("\n").map((q) => q.trim()).filter(Boolean))
       .refine((v) => v.length <= MAX_QUESTIONS && v.every((q) => q.length <= 120), `Up to ${MAX_QUESTIONS} questions, one per line, each under 120 characters`),
+    rules: z.string().trim().max(2000, "Keep the rules under 2000 characters").default(""),
     recap: z.string().trim().max(3000),
     slidesUrl: optionalUrl,
     recordingUrl: optionalUrl,

@@ -68,7 +68,7 @@ export default async function RsvpPanel({ event }: { event: ClubEvent }) {
   const fields = (
     <>
       {user && booking && plan && (left !== 0 || mine) && <SeatChooser eventId={event.id} plan={plan} first={seats} {...bands} />}
-      <SignupFields questions={event.questions} teamSize={event.teamSize} answers={mine?.answers} team={mine?.teamName} together={Boolean(plan) && event.price === 0} noPhotos={mine?.noPhotos} />
+      <SignupFields questions={event.questions} teamSize={event.teamSize} answers={mine?.answers} team={mine?.teamName} together={Boolean(plan) && event.price === 0} noPhotos={mine?.noPhotos} rules={event.rules} />
     </>
   );
 

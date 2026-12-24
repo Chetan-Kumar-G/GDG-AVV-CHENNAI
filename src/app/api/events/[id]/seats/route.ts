@@ -1,20 +1,24 @@
 import { connection } from "next/server";
-import { optionalUser } from "@/lib/auth/dal";
 import { getEvent } from "@/lib/db/events";
 import { isDbConfigured } from "@/lib/db/firestore";
 import { isId } from "@/lib/db/ids";
-import { getRsvp } from "@/lib/db/rsvps";
+import { sharedLookup } from "@/lib/shared-lookup";
+
+const SHARE_SECONDS = 5;
+
+// Public numbers only, so one answer serves everyone. Booking itself checks the seat again.
+const snapshot = sharedLookup(async (id) => {
+  const event = await getEvent(id);
+  if (!event || event.status !== "published") return null;
+  return { going: event.goingCount ?? 0, capacity: event.capacity ?? null, taken: Object.keys(event.seatMap ?? {}) };
+}, SHARE_SECONDS * 1000);
 
 // Polled while someone books. Says which seats are gone, never who has them.
 export async function GET(_req: Request, { params }: RouteContext<"/api/events/[id]/seats">) {
   await connection();
   const { id } = await params;
-  const event = isDbConfigured() && isId(id) ? await getEvent(id) : null;
-  if (!event || event.status !== "published") return new Response(null, { status: 404 });
-  const user = await optionalUser();
-  const mine = user ? await getRsvp(id, user.id) : null;
-  return Response.json(
-    { going: event.goingCount ?? 0, capacity: event.capacity ?? null, taken: Object.keys(event.seatMap ?? {}), mine: mine?.seat ?? "" },
-    { headers: { "Cache-Control": "no-store" } }
-  );
+  const seats = isDbConfigured() && isId(id) ? await snapshot(id) : null;
+  if (!seats) return new Response(null, { status: 404 });
+  // s-maxage lets the host's CDN answer most polls without running this at all.
+  return Response.json(seats, { headers: { "Cache-Control": `public, max-age=0, s-maxage=${SHARE_SECONDS}` } });
 }

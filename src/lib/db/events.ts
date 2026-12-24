@@ -23,6 +23,7 @@ export type EventRecord = {
   memberPrice?: number; // rupees, for club members; 0 or missing = same as everyone
   teamSize?: number; // 2 or more = people sign up in teams
   questions?: string[]; // asked at sign-up
+  rules?: string; // this event's own rules, one a line, on top of the standard ones
   goingCount?: number;
   venueType?: string; // a key from lib/venues
   signupOpensAt?: Date | null; // empty = open as soon as published

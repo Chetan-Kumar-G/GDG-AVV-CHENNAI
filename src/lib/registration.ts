@@ -10,6 +10,7 @@ type Rules = { questions: string[]; teamSize: number };
 
 /** Reads the sign-up form. `hasTeam` means they are in one already, so none needs choosing. */
 export function parseSignup(fields: Record<string, string>, rules: Rules, hasTeam = false): { signup: Signup } | { error: string } {
+  if (fields.agree !== "on") return { error: "Tick the box to agree to the event rules." };
   const answers: Answer[] = [];
   for (const [i, q] of rules.questions.entries()) {
     const a = (fields[`q${i}`] ?? "").trim();

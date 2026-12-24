@@ -1,9 +1,10 @@
+import { EVENT_TERMS } from "@/lib/event-terms";
 import type { Answer } from "@/lib/registration";
 
 const input = "mt-1 w-full rounded-xl border border-ink/10 bg-surface px-3.5 py-2.5 text-[15px]";
 
 /** The organisers' questions and the team choice, inside whichever sign-up form is used. */
-export default function SignupFields({ questions, teamSize, answers = [], team, together, noPhotos }: { questions: string[]; teamSize: number; answers?: Answer[]; team?: string; together?: boolean; noPhotos?: boolean }) {
+export default function SignupFields({ questions, teamSize, answers = [], team, together, noPhotos, rules = "" }: { questions: string[]; teamSize: number; answers?: Answer[]; team?: string; together?: boolean; noPhotos?: boolean; rules?: string }) {
   return (
     <>
       {questions.map((q, i) => (
@@ -34,6 +35,17 @@ export default function SignupFields({ questions, teamSize, answers = [], team, 
             {together && <p className="text-xs text-ink/50">If your team kept seats together, leave the seat unpicked to get one of them.</p>}
           </fieldset>
         ))}
+      <details className="rounded-2xl p-4 text-sm ring-1 ring-ink/10">
+        <summary className="cursor-pointer font-semibold">Event rules and terms</summary>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-ink/75">
+          {[...rules.split("\n").map((r) => r.trim()).filter(Boolean), ...EVENT_TERMS].map((r, i) => (
+            <li key={i}>{r}</li>
+          ))}
+        </ul>
+      </details>
+      <label className="flex items-start gap-2 text-sm text-ink/80">
+        <input type="checkbox" name="agree" required className="mt-1" /> I&apos;ve read and agree to the event rules and terms
+      </label>
       <label className="flex items-center gap-2 text-sm text-ink/80">
         <input type="checkbox" name="noPhotos" defaultChecked={noPhotos} /> Please don&apos;t post photos of me from this event
       </label>

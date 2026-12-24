@@ -10,13 +10,13 @@ const run = Date.now().toString(36);
 
 test("sign-up form: every question is required and team codes are checked", () => {
   const rules = { questions: ["Roll number"], teamSize: 3 };
-  assert.ok("error" in parseSignup({ teamMode: "create", teamName: "Ants" }, rules));
-  assert.ok("error" in parseSignup({ q0: "7", teamMode: "join", teamCode: "abc" }, rules));
-  assert.deepEqual(parseSignup({ q0: " 7 ", teamMode: "join", teamCode: "abcd23" }, rules), {
+  assert.ok("error" in parseSignup({ agree: "on", teamMode: "create", teamName: "Ants" }, rules));
+  assert.ok("error" in parseSignup({ agree: "on", q0: "7", teamMode: "join", teamCode: "abc" }, rules));
+  assert.deepEqual(parseSignup({ agree: "on", q0: " 7 ", teamMode: "join", teamCode: "abcd23" }, rules), {
     signup: { answers: [{ q: "Roll number", a: "7" }], team: { mode: "join", code: "ABCD23" } },
   });
-  assert.deepEqual(parseSignup({ q0: "7" }, rules, true), { signup: { answers: [{ q: "Roll number", a: "7" }] } });
-  assert.deepEqual(parseSignup({}, { questions: [], teamSize: 0 }), { signup: { answers: [] } });
+  assert.deepEqual(parseSignup({ agree: "on", q0: "7" }, rules, true), { signup: { answers: [{ q: "Roll number", a: "7" }] } });
+  assert.deepEqual(parseSignup({ agree: "on" }, { questions: [], teamSize: 0 }), { signup: { answers: [] } });
 });
 
 test("insights: turnout counts, ratings and money are added up", () => {
@@ -51,4 +51,8 @@ test("teams: the size limit holds when people join at once", { skip }, async () 
   const [r] = await rsvps.listEventRsvps(id);
   assert.equal(await rsvps.claimTicketMail(r.id), "going");
   assert.equal(await rsvps.claimTicketMail(r.id), null); // only once
+});
+
+test("nobody signs up without agreeing to the rules", () => {
+  assert.ok("error" in parseSignup({}, { questions: [], teamSize: 0 }));
 });

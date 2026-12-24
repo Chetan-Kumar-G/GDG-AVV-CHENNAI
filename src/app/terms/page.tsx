@@ -1,13 +1,14 @@
 import Link from "next/link";
 import LegalPage from "@/components/LegalPage";
 import { site } from "@/lib/site";
+import { EVENT_TERMS } from "@/lib/event-terms";
 
 export const metadata = { title: `Terms of Use · ${site.chapter}` };
 
 export default function TermsPage() {
   const mail = <a href={`mailto:${site.contactEmail}`} className="text-g-blue hover:underline">{site.contactEmail}</a>;
   return (
-    <LegalPage title="Terms of Use" updated="22 December 2026">
+    <LegalPage title="Terms of Use" updated="24 December 2026">
       <p>
         These terms apply to everyone who uses the {site.chapter} website at {site.college}. By using the site, or signing in
         as a member, you agree to them.
@@ -59,6 +60,12 @@ export default function TermsPage() {
           whose own terms apply. Some events are paid: payments go through Razorpay, and our{" "}
           <Link href="/refunds" className="text-g-blue hover:underline">refund policy</Link> applies. Attendees must follow the college&apos;s rules at every event.
         </p>
+        <p>When you join an event you also agree to these, and to any rules shown for that event:</p>
+        <ul>
+          {EVENT_TERMS.map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
       </section>
 
       <section>

@@ -29,6 +29,7 @@ export type ClubEvent = {
   memberPrice: number; // 0 = same as everyone
   teamSize: number; // 0 = sign up alone
   questions: string[];
+  rules: string;
   going: number;
   venueType: string;
   signupOpensAt: string | null;

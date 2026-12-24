@@ -101,7 +101,7 @@ export async function duplicateEvent(eventId: string): Promise<FormState> {
         venue: e.venue, summary: e.summary, description: e.description, posterUrl: e.posterUrl,
         registrationUrl: e.registrationUrl, lead: e.lead, createdBy: me.id,
         capacity: e.capacity ?? null, price: e.price ?? 0, memberPrice: e.memberPrice ?? 0, teamSize: e.teamSize ?? 0,
-        questions: e.questions ?? [], recap: "", slidesUrl: "", recordingUrl: "", photoUrls: [],
+        questions: e.questions ?? [], rules: e.rules ?? "", recap: "", slidesUrl: "", recordingUrl: "", photoUrls: [],
       },
       `event-copy-${Date.now().toString(36)}`
     );

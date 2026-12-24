@@ -26,6 +26,7 @@ export type RsvpRecord = {
   teamName?: string;
   seat?: string;
   premium?: boolean; // paid the extra for a front row
+  agreedAt?: Date; // when they accepted the event rules
   noPhotos?: boolean; // asked not to have photos of them posted
   mailed?: "going" | "waitlist"; // which ticket email they have had
 };
@@ -70,6 +71,7 @@ function useTeamSeat(held: SeatMap, teamId: string | undefined, seat: string) {
 const newTicket = (eventId: string, userId: string) => ({
   eventId, userId, code: secret(), certificateId: secret(),
   createdAt: new Date(), checkedInAt: null, rating: null, comment: "",
+  agreedAt: new Date(), // every way in asks for the tick first
 });
 
 export async function getRsvp(eventId: string, userId: string) {

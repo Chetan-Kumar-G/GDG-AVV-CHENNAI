@@ -12,6 +12,7 @@ import { listEventPayments } from "@/lib/db/payments";
 import { listEventRsvps } from "@/lib/db/rsvps";
 import { getUsersByIds } from "@/lib/db/users";
 import { canManageBoard, getEventBySlug } from "@/lib/events-data";
+import { eventEnd } from "@/lib/events";
 import { site } from "@/lib/site";
 
 export const metadata = { title: `Attendees · ${site.chapter}` };
@@ -42,6 +43,9 @@ async function Content({ params }: { params: PageProps<"/events/[slug]/attendees
   const average = rated.length ? (rated.reduce((n, r) => n + r.rating!, 0) / rated.length).toFixed(1) : null;
   const comments = rated.map((r) => r.comment).filter(Boolean).sort();
   const count = (test: (r: (typeof all)[number]) => unknown) => all.filter(test).length;
+  // Only meaningful once it's over, and only if check-in was actually used.
+  const over = eventEnd(event) < new Date() && count((r) => r.checkedInAt) > 0;
+  const noShows = over ? rows.filter((r) => r.status === "going" && !r.checkedInAt) : [];
 
   return (
     <>
@@ -96,6 +100,18 @@ async function Content({ params }: { params: PageProps<"/events/[slug]/attendees
             </li>
           ))}
         </ul>
+
+        {over && (
+          <section className="mt-8 rounded-3xl bg-surface p-6 ring-1 ring-ink/5">
+            <h2 className="text-lg font-semibold">Didn&apos;t come</h2>
+            <p className="mt-1 text-sm text-ink/60">
+              {noShows.length === 0
+                ? "Everyone who signed up was checked in."
+                : `${noShows.length} of ${count((r) => r.status === "going")} signed up but weren't checked in.`}
+            </p>
+            {noShows.length > 0 && <p className="mt-3 text-sm">{noShows.map((r) => r.name).join(", ")}</p>}
+          </section>
+        )}
 
         <section className="mt-8 rounded-3xl bg-surface p-6 ring-1 ring-ink/5">
           <h2 className="mb-3 text-lg font-semibold">Message attendees</h2>

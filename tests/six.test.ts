@@ -89,3 +89,17 @@ test("an ordinary ticket never ends up in a front row", { skip }, async () => {
   assert.equal(await rsvps.chooseSeat(id, "p", "A2"), "seat-tier");
   assert.equal(await rsvps.chooseSeat(id, "p", "B2"), "done");
 });
+
+test("nobody gets a place before sign-up opens, and the waitlist keeps order", { skip }, async () => {
+  const id = "sixopensevent0000000";
+  await event(id, { capacity: 1, venueType: "", seatRows: 0, seatsPerRow: 0, signupOpensAt: new Date(Date.now() + 3600_000) });
+  assert.equal(await rsvps.joinEvent(id, "early"), null);
+  await db().collection("events").doc(id).update({ signupOpensAt: new Date(Date.now() - 1000) });
+  for (const who of ["first", "second", "third"]) {
+    await rsvps.joinEvent(id, who);
+    await new Promise((r) => setTimeout(r, 5));
+  }
+  assert.equal(await rsvps.waitlistPlace(id, "second"), 1);
+  assert.equal(await rsvps.waitlistPlace(id, "third"), 2);
+  assert.equal(await rsvps.waitlistPlace(id, "first"), 0);
+});

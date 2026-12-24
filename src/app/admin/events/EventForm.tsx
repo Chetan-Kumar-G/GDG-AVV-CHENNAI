@@ -58,6 +58,14 @@ export default function EventForm({ event, members }: { event?: ClubEvent; membe
         <Field label="Ends (optional)" name="endsAt" type="datetime-local" defaultValue={toDateTimeInput(event?.endsAt ?? null)} error={e.endsAt} />
         <Field label="Room name" name="venue" defaultValue={event?.venue} placeholder="Main Auditorium" error={e.venue} />
       </div>
+      <Field
+        label="Sign-up opens (optional)"
+        name="signupOpensAt"
+        type="datetime-local"
+        defaultValue={toDateTimeInput(event?.signupOpensAt ?? null)}
+        hint="Empty means as soon as it's published. Until then people can ask to be emailed."
+        error={e.signupOpensAt}
+      />
       <fieldset className="space-y-3 rounded-2xl p-4 ring-1 ring-ink/10">
         <legend className="px-1 text-sm font-semibold">Place and seats</legend>
         <div className="grid gap-4 sm:grid-cols-3">

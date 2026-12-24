@@ -96,6 +96,7 @@ export async function duplicateEvent(eventId: string): Promise<FormState> {
         title, kind: e.kind, status: "draft",
         startsAt: new Date(e.startsAt.getTime() + week), endsAt: e.endsAt ? new Date(e.endsAt.getTime() + week) : null,
         venueType: e.venueType ?? "", seatRows: e.seatRows ?? 0, seatsPerRow: e.seatsPerRow ?? 0,
+        signupOpensAt: null,
         reservedSeats: e.reservedSeats ?? [], premiumRows: e.premiumRows ?? 0, premiumExtra: e.premiumExtra ?? 0,
         venue: e.venue, summary: e.summary, description: e.description, posterUrl: e.posterUrl,
         registrationUrl: e.registrationUrl, lead: e.lead, createdBy: me.id,

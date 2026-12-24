@@ -9,6 +9,7 @@ import { getUser } from "@/lib/db/users";
 import type { Member } from "@/lib/members";
 import { isId } from "@/lib/db/ids";
 import * as rsvps from "@/lib/db/rsvps";
+import { setWatching } from "@/lib/db/watchers";
 import { canManageBoard, getEventById } from "@/lib/events-data";
 import { eventEnd, type ClubEvent } from "@/lib/events";
 import { dbErrorState, formObject, fromZod, type FormState } from "@/lib/forms";
@@ -57,6 +58,22 @@ export async function cancelRsvp(eventId: string): Promise<FormState> {
     if (!(await rateLimit("rsvp", me.id, 30, 10 * 60))) return slow;
     if (!(await rsvps.cancelRsvp(eventId, me.id))) return { error: "There's nothing to cancel." };
     after(() => mailPromoted(eventId));
+  } catch (err) {
+    return dbErrorState(err);
+  }
+  refresh();
+  return {};
+}
+
+/** "Tell me when sign-up opens", on or off. Uses the email on their account. */
+export async function toggleSignupAlert(eventId: string, on: boolean): Promise<FormState> {
+  const me = await requireUser();
+  if (!isId(eventId)) return { error: "Unknown event." };
+  try {
+    if (!(await rateLimit("rsvp", me.id, 30, 10 * 60))) return slow;
+    const event = await getEventById(eventId);
+    if (on && (!event || event.status !== "published" || ended(event))) return { error: "This event isn't open." };
+    await setWatching(eventId, me.id, on === true);
   } catch (err) {
     return dbErrorState(err);
   }

@@ -11,8 +11,27 @@ import { formatDateTime } from "@/lib/time";
 import PortalHeader from "@/components/portal/PortalHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { site } from "@/lib/site";
+import type { Metadata } from "next";
+import { siteUrl } from "@/lib/links";
+import ShareButton from "@/components/portal/ShareButton";
 
-export const metadata = { title: `Event · ${site.chapter}` };
+// What WhatsApp, Discord and others show when someone shares the link.
+export async function generateMetadata({ params }: PageProps<"/events/[slug]">): Promise<Metadata> {
+  await connection();
+  const { slug } = await params;
+  const e = isDbConfigured() ? await getPublicEvent(slug).catch(() => null) : null;
+  if (!e) return { title: `Event · ${site.chapter}` };
+  const title = `${e.title} · ${site.chapter}`;
+  const description = [formatDateTime(e.startsAt), e.venue, e.status === "cancelled" ? "Cancelled" : e.summary].filter(Boolean).join(" · ");
+  const images = [e.posterUrl || "/icon-512.png"];
+  return {
+    ...(siteUrl ? { metadataBase: new URL(siteUrl) } : {}),
+    title,
+    description,
+    openGraph: { title, description, images, type: "website", siteName: site.chapter },
+    twitter: { card: e.posterUrl ? "summary_large_image" : "summary", title, description, images },
+  };
+}
 
 export default function EventPage(props: PageProps<"/events/[slug]">) {
   return (
@@ -78,6 +97,7 @@ async function Content({ params }: { params: PageProps<"/events/[slug]">["params
       <Suspense fallback={null}>
         <RsvpPanel event={e} />
       </Suspense>
+      {!past && e.status !== "cancelled" && <ShareButton title={e.title} text={`${e.title}\n${formatDateTime(e.startsAt)}${e.venue ? ` · ${e.venue}` : ""}`} />}
       {!past && e.status !== "cancelled" && (
         <div className="mt-6">
           <AddToCalendar event={e} />

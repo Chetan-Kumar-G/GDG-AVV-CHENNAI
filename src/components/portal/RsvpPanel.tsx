@@ -7,7 +7,7 @@ import { cancelRsvp } from "@/app/actions/rsvp";
 import SignupFields from "./SignupFields";
 import SignupForm from "./SignupForm";
 import { optionalUser } from "@/lib/auth/dal";
-import { getRsvp } from "@/lib/db/rsvps";
+import { getRsvp, waitlistPlace } from "@/lib/db/rsvps";
 import { eventEnd, type ClubEvent } from "@/lib/events";
 import { razorpayKeys } from "@/lib/razorpay";
 import PayButton from "./PayButton";
@@ -18,6 +18,9 @@ import SeatChooser from "./SeatChooser";
 import SeatCount from "./SeatCount";
 import { seatPlan } from "@/lib/venues";
 import FeedbackForm from "./FeedbackForm";
+import NotifyButton from "./NotifyButton";
+import { isWatching } from "@/lib/db/watchers";
+import { isEmailConfigured } from "@/lib/email";
 import { ForgetTicket, SaveTicket } from "./OfflineTickets";
 import { formatDateTime } from "@/lib/time";
 
@@ -38,6 +41,7 @@ export default async function RsvpPanel({ event }: { event: ClubEvent }) {
   const mine = user ? await getRsvp(event.id, user.id) : null;
   const left = event.capacity ? Math.max(0, event.capacity - event.going - event.held) : null;
   if (past && !mine?.checkedInAt) return null;
+  const place = mine?.status === "waitlist" && !past ? await waitlistPlace(event.id, mine.userId) : 0;
   const plan = seatPlan(event);
   const bands = { premiumRows: event.premiumRows, premiumExtra: event.premiumExtra };
   const seats = { going: event.going, held: event.held, capacity: event.capacity, taken: event.takenSeats, mine: mine?.seat ?? "" };
@@ -45,6 +49,21 @@ export default async function RsvpPanel({ event }: { event: ClubEvent }) {
   const booking = !mine || mine.status === "held";
   // Signed in and able to book: the map sits in the form and carries the live count itself.
   const mapInForm = Boolean(user && booking && plan && (left !== 0 || mine) && (event.price === 0 || razorpayKeys()));
+  // Before sign-up opens, the only thing to do is ask to be told.
+  if (!mine && !past && event.signupOpensAt && new Date(event.signupOpensAt) > new Date()) {
+    return (
+      <section className="mt-6 space-y-3 rounded-3xl bg-surface p-6 ring-1 ring-ink/5">
+        <p className="font-medium">Sign-up opens {formatDateTime(event.signupOpensAt)}.</p>
+        {!user ? (
+          <Link href="/login" className="inline-flex rounded-full bg-ink px-6 py-3 text-sm font-medium text-surface">
+            Sign in to be told
+          </Link>
+        ) : (
+          isEmailConfigured() && <NotifyButton eventId={event.id} watching={await isWatching(event.id, user.id)} />
+        )}
+      </section>
+    );
+  }
   const fields = (
     <>
       {user && booking && plan && (left !== 0 || mine) && <SeatChooser eventId={event.id} plan={plan} first={seats} {...bands} />}
@@ -109,7 +128,9 @@ export default async function RsvpPanel({ event }: { event: ClubEvent }) {
               {mine.checkedInAt ? (
                 <p className="font-medium text-success">You&apos;re checked in. Enjoy the event.</p>
               ) : mine.status === "waitlist" ? (
-                <p className="font-medium">You&apos;re on the waitlist. If someone drops out, your ticket appears here.</p>
+                <p className="font-medium">
+                  {place === 1 ? "You're next on the waitlist." : `You're number ${place} on the waitlist.`} If someone drops out, your ticket appears here.
+                </p>
               ) : (
                 <Ticket code={mine.code} event={event} seat={mine.seat ?? ""} />
               )}

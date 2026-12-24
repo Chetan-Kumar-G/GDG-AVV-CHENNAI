@@ -11,6 +11,7 @@ import { site } from "@/lib/site";
 import AddToCalendar from "@/components/portal/AddToCalendar";
 import HappeningNow from "@/components/portal/HappeningNow";
 import Community from "@/components/Community";
+import LatestAnnouncement from "@/components/portal/LatestAnnouncement";
 
 export const metadata = { title: `Events · ${site.chapter}`, description: `Workshops, hackathons and talks by ${site.chapter}.` };
 
@@ -25,6 +26,9 @@ export default function EventsPage() {
         <Link href="/calendar" className="mt-3 inline-block text-sm text-g-blue hover:underline">
           Subscribe to the event calendar →
         </Link>
+        <Suspense fallback={null}>
+          <LatestAnnouncement />
+        </Suspense>
         <Suspense fallback={null}>
           <HappeningNow />
         </Suspense>

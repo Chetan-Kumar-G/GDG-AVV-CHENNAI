@@ -2,13 +2,15 @@ import Link from "next/link";
 import { getEvent } from "@/lib/db/events";
 import { listProjects } from "@/lib/db/projects";
 import { listUserRsvps } from "@/lib/db/rsvps";
+import { listUserPayments } from "@/lib/db/payments";
 import { eventEnd } from "@/lib/events";
 import { badges, points } from "@/lib/points";
 import { formatDateTime } from "@/lib/time";
 
 /** The events someone signed up for, their certificates, points and badges. */
 export default async function MyEvents({ userId }: { userId: string }) {
-  const [rsvps, projects] = await Promise.all([listUserRsvps(userId), listProjects()]);
+  const [rsvps, projects, payments] = await Promise.all([listUserRsvps(userId), listProjects(), listUserPayments(userId)]);
+  const paid = payments.filter((p) => p.status !== "created");
   const activity = {
     attended: rsvps.filter((r) => r.checkedInAt).length,
     projects: projects.filter((p) => p.ownerId === userId && p.status === "approved").length,
@@ -33,6 +35,15 @@ export default async function MyEvents({ userId }: { userId: string }) {
             </li>
           ))}
         </ul>
+      )}
+      {paid.length > 0 && (
+        <p className="mt-3 flex flex-wrap gap-3 text-sm">
+          {paid.map((p) => (
+            <Link key={p.id} href={`/receipt/ticket/${p.id}`} className="text-g-blue hover:underline">
+              Receipt ₹{p.amount / 100}
+            </Link>
+          ))}
+        </p>
       )}
       {rows.length === 0 ? (
         <p className="py-4 text-sm text-ink/50">

@@ -1,5 +1,6 @@
 "use server";
 
+import { reportError } from "@/lib/alerts";
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
 import { after } from "next/server";
@@ -18,9 +19,11 @@ import { site } from "@/lib/site";
 import { MAX_PER_ORDER, parseOptions } from "@/lib/swag";
 import { mailOrder } from "@/lib/swag-mail";
 import type { Checkout } from "./payments";
+import { featureOn } from "@/lib/features-cache";
 
 export async function startSwagPayment(productId: string, fields: Record<string, string>): Promise<{ error: string } | { checkout: Checkout }> {
   const me = await requireUser();
+  if (!(await featureOn("store"))) return { error: "The store is closed." };
   const keys = razorpayKeys();
   if (!keys) return { error: "Online payment isn't set up yet." };
   if (!isId(productId)) return { error: "Unknown item." };
@@ -41,6 +44,7 @@ export async function startSwagPayment(productId: string, fields: Record<string,
       orderId = await createOrder(held.amount, held.id, { swagOrderId: held.id, userId: me.id });
     } catch (err) {
       console.error("[razorpay]", err);
+      await reportError("payments", err);
       await swag.dropReservation(held.id);
       return { error: "Couldn't reach the payment service. You haven't been charged. Please try again." };
     }

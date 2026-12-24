@@ -12,6 +12,7 @@ import { dbErrorState, formObject, fromZod, type FormState } from "@/lib/forms";
 import { siteUrl } from "@/lib/links";
 import { broadcast } from "@/lib/notify";
 import { rateLimit } from "@/lib/rate-limit";
+import { featureOn } from "@/lib/features-cache";
 
 const text = (min: number, max: number) => z.string().trim().min(min, "Too short").max(max);
 
@@ -83,6 +84,7 @@ export async function endPoll(id: string) {
 export async function castVote(pollId: string, _prev: FormState, fd: FormData) {
   const me = await requireMember();
   if (!isId(pollId)) return { error: "Unknown poll." };
+  if (!(await featureOn("polls"))) return { error: "Polls are switched off." };
   return run(z.object({ choice: z.coerce.number("Pick a choice") }), fd, "Vote saved.", async (d) => {
     if (!(await club.vote(pollId, me.id, d.choice))) return "This poll is closed.";
   });
@@ -90,6 +92,7 @@ export async function castVote(pollId: string, _prev: FormState, fd: FormData) {
 
 export async function proposeTalk(_prev: FormState, fd: FormData) {
   const me = await requireUser();
+  if (!(await featureOn("propose"))) return { error: "Proposals are switched off." };
   return run(z.object({ title: text(5, 120), about: text(30, 1500) }), fd, "Sent. An admin will look at it.", async (d) => {
     if (!(await rateLimit("propose", me.id, 5, 60 * 60))) return "Too many tries. Come back in an hour.";
     await club.addProposal(me.id, d.title, d.about);

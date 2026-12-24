@@ -1,6 +1,7 @@
 import "server-only";
 import { listTeam } from "@/lib/db/users";
 import { listTracks } from "@/lib/db/activities";
+import { readOff } from "@/lib/db/settings";
 import { listAnnouncements } from "@/lib/db/community";
 import { listResources } from "@/lib/db/content";
 import { listPublicEvents } from "@/lib/events-data";
@@ -73,20 +74,20 @@ const clubTools: ToolSpec[] = [
     name: "list_announcements",
     description: "The club's latest announcements and news.",
     parameters: noArgs,
-    run: async () => (await listAnnouncements()).slice(0, 10).map((a) => ({ title: a.title, message: a.body.slice(0, 600), posted: formatDateTime(a.createdAt.toISOString()), page: "/announcements" })),
+    run: async () => ((await readOff()).includes("announcements") ? [] : await listAnnouncements()).slice(0, 10).map((a) => ({ title: a.title, message: a.body.slice(0, 600), posted: formatDateTime(a.createdAt.toISOString()), page: "/announcements" })),
   },
   {
     name: "list_resources",
     description: "Learning links the club has shared, by topic.",
     parameters: noArgs,
-    run: async () => (await listResources()).slice(-60).map(({ title, url, topic }) => ({ title, url, topic, page: "/resources" })),
+    run: async () => ((await readOff()).includes("resources") ? [] : await listResources()).slice(-60).map(({ title, url, topic }) => ({ title, url, topic, page: "/resources" })),
   },
   {
     // The steps are only for signed-in people, so this says no more than that a track exists.
     name: "list_study_tracks",
     description: "The names of the club's study tracks and how many steps each has.",
     parameters: noArgs,
-    run: async () => (await listTracks()).map((t) => ({ name: t.title, steps: t.steps.length, page: "/learn (sign in to see the steps)" })),
+    run: async () => ((await readOff()).includes("learn") ? [] : await listTracks()).map((t) => ({ name: t.title, steps: t.steps.length, page: "/learn (sign in to see the steps)" })),
   },
 ];
 

@@ -4,6 +4,7 @@ import { listProjects } from "@/lib/db/projects";
 import { listUserRsvps } from "@/lib/db/rsvps";
 import { listUserPayments } from "@/lib/db/payments";
 import { listUserRoleCerts } from "@/lib/db/ops";
+import { featureOn } from "@/lib/features-cache";
 import { eventEnd } from "@/lib/events";
 import { badges, points } from "@/lib/points";
 import { formatDateTime } from "@/lib/time";
@@ -12,6 +13,7 @@ import { formatDateTime } from "@/lib/time";
 export default async function MyEvents({ userId }: { userId: string }) {
   const [rsvps, projects, payments, certs] = await Promise.all([listUserRsvps(userId), listProjects(), listUserPayments(userId), listUserRoleCerts(userId)]);
   const roleCerts = (await Promise.all(certs.map(async (c) => ({ c, e: await getEvent(c.eventId) })))).flatMap(({ c, e }) => (e?.status === "published" ? [{ c, title: e.title }] : []));
+  const board = await featureOn("leaderboard");
   const paid = payments.filter((p) => p.status !== "created");
   const activity = {
     attended: rsvps.filter((r) => r.checkedInAt).length,
@@ -25,9 +27,11 @@ export default async function MyEvents({ userId }: { userId: string }) {
     <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5 sm:p-8">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold">My events</h2>
-        <Link href="/leaderboard" className="text-sm text-g-blue hover:underline">
-          {points(activity)} points · Leaderboard
-        </Link>
+        {board && (
+          <Link href="/leaderboard" className="text-sm text-g-blue hover:underline">
+            {points(activity)} points · Leaderboard
+          </Link>
+        )}
       </div>
       {badges(activity).length > 0 && (
         <ul className="mt-3 flex flex-wrap gap-2">

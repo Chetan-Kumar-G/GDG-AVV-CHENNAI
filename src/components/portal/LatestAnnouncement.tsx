@@ -2,11 +2,12 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { latestAnnouncement } from "@/lib/db/community";
 import { isDbConfigured } from "@/lib/db/firestore";
+import { featureOn } from "@/lib/features-cache";
 
 /** The newest announcement, for a week after it is posted. Never breaks the page it sits on. */
 export default async function LatestAnnouncement() {
   await connection();
-  if (!isDbConfigured()) return null;
+  if (!isDbConfigured() || !(await featureOn("announcements"))) return null;
   const latest = await latestAnnouncement().catch(() => null);
   if (!latest) return null;
   return (

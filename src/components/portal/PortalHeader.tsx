@@ -4,6 +4,9 @@ import { optionalUser } from "@/lib/auth/dal";
 import { isDbConfigured } from "@/lib/db/firestore";
 import Logo from "@/components/Logo";
 import Avatar from "./Avatar";
+import MoreMenu from "./MoreMenu";
+import { disabledFeatures } from "@/lib/features-cache";
+import { visibleGroups } from "@/lib/features";
 import { logout } from "@/app/actions/auth";
 import { site } from "@/lib/site";
 import type { Member } from "@/lib/members";
@@ -23,7 +26,8 @@ async function SignedInHeader() {
 }
 
 // undefined = not known yet, so neither "Sign in" nor "Sign out" is shown.
-function Header({ user }: { user: Member | null | undefined }) {
+async function Header({ user }: { user: Member | null | undefined }) {
+  const off = await disabledFeatures();
   return (
     <header className="border-b border-ink/5 bg-paper/80 backdrop-blur">
       <div className="pr-lamp-lane mx-auto flex max-w-6xl items-center justify-between gap-3 py-3 pl-4 sm:pl-6">
@@ -35,18 +39,22 @@ function Header({ user }: { user: Member | null | undefined }) {
           <Link href="/events" className="rounded-full px-3 py-1.5 hover:bg-ink/5">
             Events
           </Link>
-          <Link href="/projects" className="rounded-full px-3 py-1.5 hover:bg-ink/5">
-            Projects
-          </Link>
-          <Link href="/store" className="rounded-full px-3 py-1.5 hover:bg-ink/5">
-            Store
-          </Link>
-          <Link href="/ask" className="rounded-full px-3 py-1.5 hover:bg-ink/5">
-            Ask AI
-          </Link>
-          <Link href="/team" className="hidden rounded-full px-3 py-1.5 hover:bg-ink/5 sm:inline">
-            Team
-          </Link>
+          {!off.includes("projects") && (
+            <Link href="/projects" className="hidden rounded-full px-3 py-1.5 hover:bg-ink/5 sm:inline">
+              Projects
+            </Link>
+          )}
+          {!off.includes("store") && (
+            <Link href="/store" className="hidden rounded-full px-3 py-1.5 hover:bg-ink/5 sm:inline">
+              Store
+            </Link>
+          )}
+          {!off.includes("ask") && (
+            <Link href="/ask" className="hidden rounded-full px-3 py-1.5 hover:bg-ink/5 sm:inline">
+              Ask AI
+            </Link>
+          )}
+          <MoreMenu groups={visibleGroups(off)} />
           {user && !user.mustChangePassword && (
             <>
               <Link href="/dashboard" className="rounded-full px-3 py-1.5 hover:bg-ink/5">

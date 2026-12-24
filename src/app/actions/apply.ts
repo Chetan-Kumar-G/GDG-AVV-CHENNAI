@@ -10,6 +10,7 @@ import { getUser, updateUser } from "@/lib/db/users";
 import { dbErrorState, formObject, fromZod, type FormState } from "@/lib/forms";
 import { TEAMS } from "@/lib/members";
 import { rateLimit } from "@/lib/rate-limit";
+import { featureOn } from "@/lib/features-cache";
 
 const schema = z.object({
   team: z.enum(TEAMS as [string, ...string[]], "Pick a team"),
@@ -19,6 +20,7 @@ const schema = z.object({
 export async function apply(_prev: FormState, fd: FormData): Promise<FormState> {
   const me = await requireUser();
   if (me.role !== "guest") return { error: "You're already a member." };
+  if (!(await featureOn("apply"))) return { error: "Applications are closed." };
   const parsed = schema.safeParse(formObject(fd));
   if (!parsed.success) return fromZod(parsed.error);
   try {

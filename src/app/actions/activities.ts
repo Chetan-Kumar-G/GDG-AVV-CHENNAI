@@ -10,6 +10,7 @@ import { canManageBoard, getEventById } from "@/lib/events-data";
 import { questionsOpen } from "@/lib/events";
 import { dbErrorState, formObject, fromZod, type FormState } from "@/lib/forms";
 import { rateLimit } from "@/lib/rate-limit";
+import { featureOn } from "@/lib/features-cache";
 
 const text = (min: number, max: number) => z.string().trim().min(min, "Too short").max(max);
 
@@ -31,6 +32,7 @@ async function submit<T>(schema: z.ZodType<T>, fd: FormData, ok: string, write: 
 
 export async function postTeam(_prev: FormState, fd: FormData) {
   const me = await requireUser();
+  if (!(await featureOn("teams"))) return { error: "Team posts are switched off." };
   const schema = z.object({ looking: text(5, 120), skills: text(2, 300), contact: text(3, 100) });
   return submit(schema, fd, "Posted.", async (d) => {
     if (!(await rateLimit("team-post", me.id, 10, 60 * 60))) return "Too many changes. Try again later.";
@@ -99,6 +101,7 @@ export async function deleteTrack(id: string) {
 export async function tickSteps(trackId: string, _prev: FormState, fd: FormData) {
   const me = await requireUser();
   if (!isId(trackId)) return { error: "Unknown track." };
+  if (!(await featureOn("learn"))) return { error: "Study tracks are switched off." };
   const done = Object.keys(formObject(fd)).flatMap((k) => (/^step\d{1,2}$/.test(k) ? Number(k.slice(4)) : []));
   return act("Progress saved.", async () => {
     if (!(await data.saveProgress(trackId, me.id, done))) return "That track was removed.";

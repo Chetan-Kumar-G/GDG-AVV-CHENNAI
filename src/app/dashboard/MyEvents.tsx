@@ -3,13 +3,15 @@ import { getEvent } from "@/lib/db/events";
 import { listProjects } from "@/lib/db/projects";
 import { listUserRsvps } from "@/lib/db/rsvps";
 import { listUserPayments } from "@/lib/db/payments";
+import { listUserRoleCerts } from "@/lib/db/ops";
 import { eventEnd } from "@/lib/events";
 import { badges, points } from "@/lib/points";
 import { formatDateTime } from "@/lib/time";
 
 /** The events someone signed up for, their certificates, points and badges. */
 export default async function MyEvents({ userId }: { userId: string }) {
-  const [rsvps, projects, payments] = await Promise.all([listUserRsvps(userId), listProjects(), listUserPayments(userId)]);
+  const [rsvps, projects, payments, certs] = await Promise.all([listUserRsvps(userId), listProjects(), listUserPayments(userId), listUserRoleCerts(userId)]);
+  const roleCerts = (await Promise.all(certs.map(async (c) => ({ c, e: await getEvent(c.eventId) })))).flatMap(({ c, e }) => (e?.status === "published" ? [{ c, title: e.title }] : []));
   const paid = payments.filter((p) => p.status !== "created");
   const activity = {
     attended: rsvps.filter((r) => r.checkedInAt).length,
@@ -32,6 +34,17 @@ export default async function MyEvents({ userId }: { userId: string }) {
           {badges(activity).map((b) => (
             <li key={b.name} title={b.about} className="rounded-full bg-g-yellow/15 px-3 py-1 text-xs font-medium">
               {b.name}
+            </li>
+          ))}
+        </ul>
+      )}
+      {roleCerts.length > 0 && (
+        <ul className="mt-3 space-y-1 text-sm">
+          {roleCerts.map(({ c, title }) => (
+            <li key={c.id}>
+              <Link href={`/certificate/${c.id}`} className="text-g-blue hover:underline">
+                {c.role} certificate: {title}
+              </Link>
             </li>
           ))}
         </ul>

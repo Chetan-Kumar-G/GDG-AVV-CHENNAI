@@ -8,6 +8,7 @@ import { optionalUser } from "@/lib/auth/dal";
 import { isDbConfigured } from "@/lib/db/firestore";
 import { getEvent } from "@/lib/db/events";
 import { findByCertificate } from "@/lib/db/rsvps";
+import { getRoleCert, type CertRole } from "@/lib/db/ops";
 import { getUser } from "@/lib/db/users";
 import { eventEnd } from "@/lib/events";
 import { site } from "@/lib/site";
@@ -24,12 +25,16 @@ export default function CertificatePage(props: PageProps<"/certificate/[id]">) {
   );
 }
 
+const WORDING: Record<CertRole, string> = { Volunteer: "volunteered at", Speaker: "spoke at", Organiser: "helped organise" };
+
 async function Content({ params }: { params: PageProps<"/certificate/[id]">["params"] }) {
   await connection();
   const { id } = await params;
   if (!isDbConfigured() || !/^[\w-]{22}$/.test(id)) notFound();
-  const r = await findByCertificate(id);
-  if (!r?.checkedInAt) notFound();
+  const attendance = await findByCertificate(id);
+  // Either for attending (only once checked in) or for running the event.
+  const r = attendance ? (attendance.checkedInAt ? { ...attendance, role: null as CertRole | null } : null) : await getRoleCert(id);
+  if (!r) notFound();
   const [event, person] = await Promise.all([getEvent(r.eventId), getUser(r.userId)]);
   if (!event || !person || event.status !== "published") notFound();
   if (eventEnd({ startsAt: event.startsAt.toISOString(), endsAt: event.endsAt?.toISOString() ?? null }) > new Date()) notFound();
@@ -52,10 +57,10 @@ async function Content({ params }: { params: PageProps<"/certificate/[id]">["par
   return (
     <main className="mx-auto max-w-3xl px-4 py-10 print:max-w-none print:p-0">
       <article className="rounded-3xl border-8 border-double border-ink/20 bg-white px-8 py-16 text-center text-neutral-900 print:rounded-none">
-        <p className="text-sm uppercase tracking-[0.3em] text-neutral-500">Certificate of attendance</p>
+        <p className="text-sm uppercase tracking-[0.3em] text-neutral-500">Certificate of {r.role ? "appreciation" : "attendance"}</p>
         <p className="mt-10 text-neutral-600">This is to certify that</p>
         <h1 className="mt-3 text-4xl font-semibold">{person.name}</h1>
-        <p className="mt-6 text-neutral-600">attended</p>
+        <p className="mt-6 text-neutral-600">{r.role ? WORDING[r.role] : "attended"}</p>
         <h2 className="mt-3 text-2xl font-semibold">{event.title}</h2>
         <p className="mt-3 text-neutral-600">
           on {formatDate(event.startsAt.toISOString(), { dateStyle: "long" })}

@@ -2,6 +2,10 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { deleteShift, takeShift } from "@/app/actions/club";
+import { certifyVolunteers, revokeCert } from "@/app/actions/ops";
+import { CertForm } from "@/components/portal/OpsForms";
+import { listEventRoleCerts } from "@/lib/db/ops";
+import { eventEnd } from "@/lib/events";
 import ActionButton from "@/components/portal/ActionButton";
 import { ShiftForm } from "@/components/portal/ClubForms";
 import PortalHeader from "@/components/portal/PortalHeader";
@@ -28,7 +32,9 @@ async function Content({ params }: { params: PageProps<"/events/[slug]/volunteer
   if (!event || (event.status === "draft" && !canManageBoard(me, event))) notFound();
   const manage = canManageBoard(me, event);
   const shifts = await listShifts(event.id);
-  const people = await getUsersByIds(shifts.flatMap((s) => s.userIds));
+  const certs = manage ? await listEventRoleCerts(event.id) : [];
+  const people = await getUsersByIds([...shifts.flatMap((s) => s.userIds), ...certs.map((c) => c.userId)]);
+  const over = eventEnd(event) < new Date();
   return (
     <>
       <PortalHeader user={me} />
@@ -67,6 +73,31 @@ async function Content({ params }: { params: PageProps<"/events/[slug]/volunteer
             );
           })}
         </ul>
+        {manage && (
+          <section className="mt-8 rounded-3xl bg-surface p-6 ring-1 ring-ink/5">
+            <h2 className="font-semibold">Certificates for the team</h2>
+            {over ? (
+              <div className="mt-3 space-y-4">
+                <ActionButton action={certifyVolunteers.bind(null, event.id)}>Give all volunteers a certificate</ActionButton>
+                {me.role === "admin" && <CertForm eventId={event.id} />}
+                <ul className="divide-y divide-ink/5 text-sm">
+                  {certs.map((c) => (
+                    <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
+                      <Link href={`/certificate/${c.id}`} className="hover:underline">
+                        {people.get(c.userId)?.name ?? "Deleted account"} · {c.role}
+                      </Link>
+                      <ActionButton action={revokeCert.bind(null, c.id, event.id)} variant="light" confirmText="Withdraw this certificate?">
+                        Withdraw
+                      </ActionButton>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <p className="mt-1 text-sm text-ink/60">Available once the event is over.</p>
+            )}
+          </section>
+        )}
         {manage && (
           <section className="mt-8 rounded-3xl bg-surface p-6 ring-1 ring-ink/5">
             <h2 className="mb-3 font-semibold">Add a shift</h2>

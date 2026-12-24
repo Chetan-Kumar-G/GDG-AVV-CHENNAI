@@ -9,6 +9,8 @@ import StatusBadge from "@/components/portal/StatusBadge";
 import { site } from "@/lib/site";
 import EventForm, { DeleteEventForm } from "../EventForm";
 import PhotoUploader from "../PhotoUploader";
+import ActionButton from "@/components/portal/ActionButton";
+import { duplicateEvent } from "@/app/actions/ops";
 
 export const metadata = { title: `Edit event · ${site.chapter}` };
 
@@ -57,7 +59,10 @@ async function Content({
             </div>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight">{event.title}</h1>
           </div>
-          <div className="flex gap-2 text-sm">
+          <div className="flex flex-wrap items-start gap-2 text-sm">
+            <ActionButton action={duplicateEvent.bind(null, event.id)} variant="light">
+              Duplicate
+            </ActionButton>
             <Link href={`/events/${event.slug}/board`} className="rounded-full bg-ink px-5 py-2.5 font-medium text-surface">
               Open task board
             </Link>

@@ -1,5 +1,8 @@
 import "server-only";
 import { listTeam } from "@/lib/db/users";
+import { listTracks } from "@/lib/db/activities";
+import { listAnnouncements } from "@/lib/db/community";
+import { listResources } from "@/lib/db/content";
 import { listPublicEvents } from "@/lib/events-data";
 import type { ClubEvent } from "@/lib/events";
 import { formatDateTime } from "@/lib/time";
@@ -66,6 +69,25 @@ const clubTools: ToolSpec[] = [
     parameters: noArgs,
     run: async () => (await listTeam()).slice(0, 60).map(({ name, designation, team }) => ({ name, designation, team })),
   },
+  {
+    name: "list_announcements",
+    description: "The club's latest announcements and news.",
+    parameters: noArgs,
+    run: async () => (await listAnnouncements()).slice(0, 10).map((a) => ({ title: a.title, message: a.body.slice(0, 600), posted: formatDateTime(a.createdAt.toISOString()), page: "/announcements" })),
+  },
+  {
+    name: "list_resources",
+    description: "Learning links the club has shared, by topic.",
+    parameters: noArgs,
+    run: async () => (await listResources()).slice(-60).map(({ title, url, topic }) => ({ title, url, topic, page: "/resources" })),
+  },
+  {
+    // The steps are only for signed-in people, so this says no more than that a track exists.
+    name: "list_study_tracks",
+    description: "The names of the club's study tracks and how many steps each has.",
+    parameters: noArgs,
+    run: async () => (await listTracks()).map((t) => ({ name: t.title, steps: t.steps.length, page: "/learn (sign in to see the steps)" })),
+  },
 ];
 
 const rules = () =>
@@ -92,7 +114,7 @@ export async function ask(question: string) {
       rules(),
     tools: [
       specialist("ask_events_agent", "Events specialist: schedules, topics, venues, registration.", "You are the events specialist.", eventTools),
-      specialist("ask_club_agent", "Club specialist: what the club is and who runs it.", "You are the club specialist.", clubTools),
+      specialist("ask_club_agent", "Club specialist: what the club is, who runs it, announcements, learning resources and study tracks.", "You are the club specialist.", clubTools),
     ],
   });
 }

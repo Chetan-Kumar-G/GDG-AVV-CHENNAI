@@ -1,6 +1,6 @@
 // One record per Razorpay order. Kept even if the event or account is deleted, as money records.
 import { db, fromDoc, fromDocs } from "./firestore.ts";
-import { cancelRsvp, grantPaidSeat } from "./rsvps.ts";
+import { cancelRsvp, grantPaidSeat, type RsvpRecord } from "./rsvps.ts";
 
 export type PaymentRecord = {
   id: string; // the Razorpay order id
@@ -11,16 +11,19 @@ export type PaymentRecord = {
   paymentId: string | null;
   createdAt: Date;
   paidAt: Date | null;
+  signup?: Pick<RsvpRecord, "answers" | "teamId" | "teamName">;
 };
 
 const payments = () => db().collection("payments");
 
-export const saveOrder = async (orderId: string, data: { eventId: string; userId: string; amount: number }) => {
+export const saveOrder = async (orderId: string, data: Pick<PaymentRecord, "eventId" | "userId" | "amount" | "signup">) => {
   await payments().doc(orderId).create({ ...data, status: "created", paymentId: null, createdAt: new Date(), paidAt: null });
 };
 export const getPayment = async (orderId: string) => fromDoc<PaymentRecord>(await payments().doc(orderId).get());
 export const listEventPayments = async (eventId: string) =>
   fromDocs<PaymentRecord>((await payments().where("eventId", "==", eventId).get()).docs);
+
+export const listAllPayments = async () => fromDocs<PaymentRecord>((await payments().get()).docs);
 
 /** True once money has been taken for this event, so it can't just be deleted. */
 export const hasPayments = async (eventId: string) => (await listEventPayments(eventId)).some((p) => p.status === "paid");

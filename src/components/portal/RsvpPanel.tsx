@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import QRCode from "qrcode";
-import { cancelRsvp, joinEvent } from "@/app/actions/rsvp";
+import { cancelRsvp } from "@/app/actions/rsvp";
+import SignupFields from "./SignupFields";
+import SignupForm from "./SignupForm";
 import { optionalUser } from "@/lib/auth/dal";
 import { getRsvp } from "@/lib/db/rsvps";
 import { eventEnd, type ClubEvent } from "@/lib/events";
@@ -28,6 +30,7 @@ export default async function RsvpPanel({ event }: { event: ClubEvent }) {
   const mine = user ? await getRsvp(event.id, user.id) : null;
   const left = event.capacity ? Math.max(0, event.capacity - event.going) : null;
   if (past && !mine?.checkedInAt) return null;
+  const fields = <SignupFields questions={event.questions} teamSize={event.teamSize} answers={mine?.answers} team={mine?.teamName} />;
 
   return (
     <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5">
@@ -57,7 +60,9 @@ export default async function RsvpPanel({ event }: { event: ClubEvent }) {
               <p className="font-medium">Sold out.</p>
             ) : (
               <>
-                <PayButton eventId={event.id} label={`Pay ₹${event.price} and register`} />
+                <PayButton eventId={event.id} label={`Pay ₹${event.price} and register`}>
+                  {fields}
+                </PayButton>
                 <p className="text-xs text-ink/50">
                   Payments are handled by Razorpay. See the{" "}
                   <Link href="/refunds" className="underline">
@@ -68,7 +73,9 @@ export default async function RsvpPanel({ event }: { event: ClubEvent }) {
               </>
             )
           ) : !mine ? (
-            <ActionButton action={joinEvent.bind(null, event.id)}>{left === 0 ? "Join the waitlist" : "I'm going"}</ActionButton>
+            <SignupForm eventId={event.id} label={left === 0 ? "Join the waitlist" : "I'm going"}>
+              {fields}
+            </SignupForm>
           ) : (
             <>
               {mine.checkedInAt ? (
@@ -77,6 +84,12 @@ export default async function RsvpPanel({ event }: { event: ClubEvent }) {
                 <p className="font-medium">You&apos;re on the waitlist. If someone drops out, your ticket appears here.</p>
               ) : (
                 <Ticket code={mine.code} />
+              )}
+              {mine.teamId && (
+                <p className="text-sm">
+                  Team <span className="font-medium">{mine.teamName}</span>. Teammates join with the code{" "}
+                  <span className="font-mono font-semibold tracking-widest">{mine.teamId.split("_")[1]}</span>
+                </p>
               )}
               {mine.paid && !mine.checkedInAt && (
                 <p className="text-xs text-ink/50">

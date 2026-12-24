@@ -52,6 +52,15 @@ async function Content({ params }: { params: PageProps<"/events/[slug]/attendees
           {count((r) => r.status === "going")} going · {count((r) => r.status === "waitlist")} waiting · {count((r) => r.checkedInAt)} checked in
         </p>
 
+        <div className="mt-4 flex flex-wrap gap-4 text-sm">
+          <Link href={`/events/${event.slug}/scan`} className="text-g-blue hover:underline">
+            Scan tickets with camera
+          </Link>
+          <a href={`/events/${event.slug}/attendees/export`} download className="text-g-blue hover:underline">
+            Download CSV
+          </a>
+        </div>
+
         <ul className="mt-6 divide-y divide-ink/5 rounded-3xl bg-surface px-5 ring-1 ring-ink/5">
           {rows.length === 0 && <li className="py-6 text-center text-sm text-ink/50">Nobody has signed up yet.</li>}
           {rows.map((r) => (
@@ -60,6 +69,12 @@ async function Content({ params }: { params: PageProps<"/events/[slug]/attendees
                 <span className="font-medium">{r.name}</span>
                 {r.status === "waitlist" && <span className="ml-2 text-xs text-ink/50">Waitlist</span>}
                 {r.status === "held" && <span className="ml-2 text-xs text-ink/50">Paying</span>}
+                {r.teamName && <span className="ml-2 text-xs text-ink/50">Team {r.teamName}</span>}
+                {r.answers?.map((a) => (
+                  <span key={a.q} className="block text-xs text-ink/60">
+                    {a.q}: {a.a}
+                  </span>
+                ))}
               </span>
               {r.checkedInAt ? (
                 <span className="text-sm text-success">Checked in</span>

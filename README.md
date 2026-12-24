@@ -405,3 +405,14 @@ Refunds are made in the Razorpay dashboard. A full refund removes the person's t
 
 Going live needs Razorpay's KYC and live keys. Vercel's free Hobby plan is for non-commercial use, so check it before taking real money.
 
+## Organiser tools
+
+- **Sign-up questions and teams:** set them on the event form. Teammates join with a 6-character code.
+- **Door:** open the event's attendee list, then "Scan tickets with camera". "Download CSV" is there too (contact details are included for admins only).
+- **Insights:** `/admin/insights` shows sign-ups, turnout, ratings and money collected.
+- **Certificates:** anyone can check one at `/verify`.
+
+## Email (optional)
+
+Confirmations, waitlist updates and day-before reminders go out through [Brevo](https://www.brevo.com). Verify a sender
+address there, then set `BREVO_API_KEY` and `EMAIL_FROM`. Without both, no email is sent. Reminders also need `CRON_SECRET`.

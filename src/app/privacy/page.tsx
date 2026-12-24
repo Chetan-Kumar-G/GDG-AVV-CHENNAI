@@ -30,6 +30,7 @@ export default function PrivacyPage() {
           <li>Your password, stored only as a one-way hash. Nobody, including admins, can read it.</li>
           <li>When you last signed in, and tasks you are assigned on event boards.</li>
           <li>Events you sign up for, whether you checked in, and any rating or comment you leave.</li>
+          <li>Your answers to an event&apos;s sign-up questions, and your team for team events.</li>
           <li>Projects you share.</li>
           <li>
             For paid events: the amount, date and Razorpay reference numbers. Razorpay takes your card, UPI or bank details
@@ -50,7 +51,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Admins and the event lead:</strong> who signed up for and attended that event, and feedback comments
-            (shown without names).
+            (shown without names). They also see sign-up answers and team names.
           </li>
           <li>
             <strong>Anyone with the link:</strong> your attendance certificate, showing your name and the event.
@@ -76,6 +77,15 @@ export default function PrivacyPage() {
           Gemini API. Google handles that data under its own terms, so don&apos;t type personal details there. Our Telegram bot works the same way: your
           messages pass through Telegram, and questions are sent to Gemini. We don&apos;t keep them. If you send /subscribe, we keep
           your chat number so announcements can reach you, until you send /unsubscribe.
+        </p>
+      </section>
+
+      <section>
+        <h2>Email and camera</h2>
+        <p>
+          If the club has turned on email, we send confirmations and reminders for events you sign up for through Brevo, which
+          receives your name and email address to deliver them. The ticket scanner used by organisers reads QR codes on their own
+          device; no pictures are sent or saved.
         </p>
       </section>
 

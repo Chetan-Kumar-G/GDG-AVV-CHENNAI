@@ -95,6 +95,24 @@ export default function EventForm({ event, members }: { event?: ClubEvent; membe
         hint="Empty means no limit. People sign up on the event page, unless you add a registration link above."
         error={e.capacity}
       />
+      <Field
+        label="Team size"
+        name="teamSize"
+        type="number"
+        min={2}
+        max={20}
+        defaultValue={event?.teamSize || ""}
+        hint="For hackathons: the most people in one team. Empty means people sign up alone."
+        error={e.teamSize}
+      />
+      <TextArea
+        label="Questions to ask at sign-up (one per line)"
+        name="questions"
+        rows={3}
+        defaultValue={event?.questions.join("\n")}
+        error={e.questions}
+        hint="Up to 5, all required. For example: Roll number"
+      />
       <fieldset className="space-y-4 rounded-2xl p-4 ring-1 ring-ink/10">
         <legend className="px-1 text-sm font-semibold">After the event</legend>
         <TextArea label="Recap" name="recap" rows={4} defaultValue={event?.recap} maxLength={3000} error={e.recap} />

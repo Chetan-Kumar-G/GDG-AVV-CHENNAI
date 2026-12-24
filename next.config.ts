@@ -34,12 +34,12 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: `camera=(), microphone=(), geolocation=(), ${paymentPolicy}` },
+  { key: "Permissions-Policy", value: `camera=(self), microphone=(), geolocation=(), ${paymentPolicy}` },
   ...(isDev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" }]),
 ];
 
 // Pages behind login should never show up in search results.
-const privatePaths = ["/login", "/change-password", "/dashboard/:path*", "/admin/:path*", "/events/:slug/board", "/events/:slug/attendees", "/checkin/:path*", "/certificate/:path*", "/leaderboard"];
+const privatePaths = ["/login", "/change-password", "/dashboard/:path*", "/admin/:path*", "/events/:slug/board", "/events/:slug/attendees", "/events/:slug/scan", "/checkin/:path*", "/certificate/:path*", "/leaderboard"];
 
 const nextConfig: NextConfig = {
   cacheComponents: true,

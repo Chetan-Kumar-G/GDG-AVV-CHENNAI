@@ -30,15 +30,15 @@ function loadCheckout() {
   });
 }
 
-export default function PayButton({ eventId, label }: { eventId: string; label: string }) {
+export default function PayButton({ eventId, label, children }: { eventId: string; label: string; children?: React.ReactNode }) {
   const [state, setState] = useState<FormState>({});
   const [busy, start] = useTransition();
 
-  const pay = () =>
+  const pay = (fields: Record<string, string>) =>
     start(async () => {
       setState({});
       if (!(await loadCheckout())) return setState({ error: "Couldn't load the payment window. Check your connection." });
-      const res = await startPayment(eventId);
+      const res = await startPayment(eventId, fields);
       if ("error" in res) return setState({ error: res.error });
       let failure = "";
       const checkout = new window.Razorpay!({
@@ -59,11 +59,18 @@ export default function PayButton({ eventId, label }: { eventId: string; label: 
     });
 
   return (
-    <div className="space-y-2">
-      <button type="button" onClick={pay} disabled={busy} className="rounded-full bg-ink px-6 py-3 text-sm font-medium text-surface disabled:opacity-60">
+    <form
+      className="space-y-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        pay(Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>);
+      }}
+    >
+      {children}
+      <button type="submit" disabled={busy} className="rounded-full bg-ink px-6 py-3 text-sm font-medium text-surface disabled:opacity-60">
         {busy ? "Working…" : label}
       </button>
       <FormMessage state={state} />
-    </div>
+    </form>
   );
 }

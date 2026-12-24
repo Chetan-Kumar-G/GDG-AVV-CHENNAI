@@ -1,0 +1,33 @@
+import type { Answer } from "@/lib/registration";
+
+const input = "mt-1 w-full rounded-xl border border-ink/10 bg-surface px-3.5 py-2.5 text-[15px]";
+
+/** The organisers' questions and the team choice, inside whichever sign-up form is used. */
+export default function SignupFields({ questions, teamSize, answers = [], team }: { questions: string[]; teamSize: number; answers?: Answer[]; team?: string }) {
+  return (
+    <>
+      {questions.map((q, i) => (
+        <label key={q} className="block text-sm font-medium text-ink/80">
+          {q}
+          <input name={`q${i}`} required maxLength={200} defaultValue={answers.find((a) => a.q === q)?.a} className={input} />
+        </label>
+      ))}
+      {teamSize > 1 &&
+        (team ? (
+          <p className="text-sm text-ink/60">Your team: {team}</p>
+        ) : (
+          <fieldset className="space-y-3 rounded-2xl p-4 ring-1 ring-ink/10">
+            <legend className="px-1 text-sm font-semibold">Team of up to {teamSize}</legend>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="radio" name="teamMode" value="create" defaultChecked /> Start a new team
+            </label>
+            <input name="teamName" placeholder="Team name" aria-label="Team name" maxLength={40} className={input} />
+            <label className="flex items-center gap-2 text-sm">
+              <input type="radio" name="teamMode" value="join" /> Join a teammate&apos;s team
+            </label>
+            <input name="teamCode" placeholder="6-character code" aria-label="Team code" maxLength={6} autoCapitalize="characters" className={`${input} uppercase`} />
+          </fieldset>
+        ))}
+    </>
+  );
+}

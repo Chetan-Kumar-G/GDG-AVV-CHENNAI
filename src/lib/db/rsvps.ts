@@ -1,8 +1,9 @@
 // Who is coming to what. One document per person per event, so nobody can sign up twice.
 // The seat counter (goingCount) lives on the event and only changes inside a transaction,
 // so two people clicking at once can't both take the last seat.
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import type { DocumentReference, Transaction } from "firebase-admin/firestore";
+import type { Answer, Signup, TeamChoice } from "../registration.ts";
 import { db, fromDoc, fromDocs } from "./firestore.ts";
 
 export type RsvpRecord = {
@@ -18,9 +19,13 @@ export type RsvpRecord = {
   checkedInAt: Date | null;
   rating: number | null;
   comment: string;
+  answers?: Answer[];
+  teamId?: string;
+  teamName?: string;
+  mailed?: "going" | "waitlist"; // which ticket email they have had
 };
 
-type EventSeats = { status?: string; capacity?: number | null; goingCount?: number; price?: number };
+type EventSeats = { status?: string; capacity?: number | null; goingCount?: number; price?: number; teamSize?: number };
 
 export const HOLD_MINUTES = 15;
 
@@ -51,8 +56,40 @@ const findOne = async (field: "code" | "certificateId", value: string) =>
 export const findByCode = (code: string) => findOne("code", code);
 export const findByCertificate = (id: string) => findOne("certificateId", id);
 
+const teams = () => db().collection("teams");
+// No 0/O or 1/I: people read these codes out to each other.
+const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const teamCode = () => Array.from({ length: 6 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join("");
+
+/**
+ * Works out the team for a sign-up. Reads only, so it can run before a transaction's writes;
+ * `save` does the writing.
+ */
+async function placeInTeam(tx: Transaction, eventId: string, userId: string, size: number, choice?: TeamChoice) {
+  if (size < 2) return { fields: {}, save: () => {} };
+  if (!choice) return "no-team" as const;
+  if (choice.mode === "create") {
+    const code = teamCode();
+    const teamId = `${eventId}_${code}`;
+    return {
+      fields: { teamId, teamName: choice.name },
+      save: () => void tx.create(teams().doc(teamId), { eventId, code, name: choice.name, createdBy: userId, createdAt: new Date() }),
+    };
+  }
+  const teamId = `${eventId}_${choice.code}`;
+  const team = (await tx.get(teams().doc(teamId))).data();
+  if (!team) return "bad-team" as const;
+  const members = await tx.get(rsvps().where("teamId", "==", teamId));
+  const taken = members.docs.filter((d) => {
+    const m = d.data();
+    return m.userId !== userId && !(m.status === "held" && m.holdUntil.toMillis() < Date.now());
+  }).length;
+  if (taken >= size) return "team-full" as const;
+  return { fields: { teamId, teamName: team.name as string }, save: () => {} };
+}
+
 /** Takes a seat, or a waitlist place if full. Null if the event isn't open. Safe to repeat. */
-export async function joinEvent(eventId: string, userId: string) {
+export async function joinEvent(eventId: string, userId: string, signup: Signup = { answers: [] }) {
   return db().runTransaction(async (tx) => {
     const event = (await tx.get(eventRef(eventId))).data() as EventSeats | undefined;
     const existing = (await tx.get(rsvpRef(eventId, userId))).data() as RsvpRecord | undefined;
@@ -61,7 +98,10 @@ export async function joinEvent(eventId: string, userId: string) {
 
     const going = event.goingCount ?? 0;
     const status = hasRoom(event, going) ? ("going" as const) : ("waitlist" as const);
-    tx.create(rsvpRef(eventId, userId), { ...newTicket(eventId, userId), status });
+    const team = await placeInTeam(tx, eventId, userId, event.teamSize ?? 0, signup.team);
+    if (typeof team === "string") return team;
+    team.save();
+    tx.create(rsvpRef(eventId, userId), { ...newTicket(eventId, userId), ...team.fields, answers: signup.answers, status });
     if (status === "going") tx.update(eventRef(eventId), { goingCount: going + 1 });
     return status;
   });
@@ -71,7 +111,7 @@ export async function joinEvent(eventId: string, userId: string) {
  * Keeps a seat for someone about to pay. Unpaid holds that ran out are released here, when the
  * next person asks, so no timer is needed.
  */
-export async function holdSeat(eventId: string, userId: string) {
+export async function holdSeat(eventId: string, userId: string, signup: Signup = { answers: [] }) {
   return db().runTransaction(async (tx) => {
     const event = (await tx.get(eventRef(eventId))).data() as EventSeats | undefined;
     const mine = (await tx.get(rsvpRef(eventId, userId))).data();
@@ -82,11 +122,17 @@ export async function holdSeat(eventId: string, userId: string) {
     let going = Math.max(0, (event.goingCount ?? 0) - expired.length);
     const holdUntil = new Date(Date.now() + HOLD_MINUTES * 60_000);
     let result: "held" | "full" = "held";
+    const room = Boolean(mine) || hasRoom(event, going);
+    // Someone retrying keeps the team they already have unless they pick another.
+    const keep = Boolean(mine?.teamId) && !signup.team;
+    const team = room && !keep ? await placeInTeam(tx, eventId, userId, event.teamSize ?? 0, signup.team) : { fields: {}, save: () => {} };
+    if (typeof team === "string") return team;
 
     expired.forEach((d) => tx.delete(d.ref));
-    if (mine) tx.update(rsvpRef(eventId, userId), { holdUntil });
-    else if (hasRoom(event, going)) {
-      tx.create(rsvpRef(eventId, userId), { ...newTicket(eventId, userId), status: "held", holdUntil });
+    team.save();
+    if (mine) tx.update(rsvpRef(eventId, userId), { ...team.fields, answers: signup.answers, holdUntil });
+    else if (room) {
+      tx.create(rsvpRef(eventId, userId), { ...newTicket(eventId, userId), ...team.fields, answers: signup.answers, status: "held", holdUntil });
       going += 1;
     } else result = "full";
     tx.update(eventRef(eventId), { goingCount: going });
@@ -112,7 +158,8 @@ export async function grantPaidSeat(eventId: string, userId: string, paymentRef:
       tx.update(rsvpRef(eventId, userId), { status: "going", paid: true, holdUntil: null });
       if (mine.status === "waitlist") tx.update(eventRef(eventId), { goingCount: (event.goingCount ?? 0) + 1 });
     } else {
-      tx.create(rsvpRef(eventId, userId), { ...newTicket(eventId, userId), status: "going", paid: true });
+      // The hold was released, so restore the answers and team saved with the order.
+      tx.create(rsvpRef(eventId, userId), { ...newTicket(eventId, userId), ...(payment.signup ?? {}), status: "going", paid: true });
       tx.update(eventRef(eventId), { goingCount: (event.goingCount ?? 0) + 1 });
     }
     return true;
@@ -181,6 +228,17 @@ export async function checkIn(id: string) {
     tx.update(ref, { checkedInAt: new Date(), status: "going" });
     if (r.status === "waitlist") tx.update(eventRef(r.eventId), { goingCount: (event.goingCount ?? 0) + 1 });
     return "done" as const;
+  });
+}
+
+/** Notes that a ticket email is going out. False if that one already did. */
+export async function claimTicketMail(id: string) {
+  return db().runTransaction(async (tx) => {
+    const ref = rsvps().doc(id);
+    const r = (await tx.get(ref)).data();
+    if (!r || r.status === "held" || r.mailed === r.status) return null;
+    tx.update(ref, { mailed: r.status });
+    return r.status as "going" | "waitlist";
   });
 }
 

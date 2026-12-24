@@ -19,6 +19,9 @@ export default function SiteFooter() {
           <Link href="/calendar" className="hover:text-ink">
             Calendar
           </Link>
+          <Link href="/verify" className="hover:text-ink">
+            Verify
+          </Link>
           <Link href="/privacy" className="hover:text-ink">
             Privacy
           </Link>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { links } from "@/lib/links";
+import { site } from "@/lib/site";
 import { featureOn } from "@/lib/features-cache";
 
 const button = "rounded-full px-5 py-2.5 text-sm font-medium ring-1 ring-ink/10 hover:bg-ink/5";
@@ -25,6 +26,11 @@ export default async function Community({ wide }: { wide?: boolean }) {
           {links.telegram && (
             <a href={links.telegram} target="_blank" rel="noopener noreferrer" className={button}>
               Ask the Telegram bot
+            </a>
+          )}
+          {site.chapterUrl && (
+            <a href={site.chapterUrl} target="_blank" rel="noopener noreferrer" className={button}>
+              Official chapter page
             </a>
           )}
           <Link href="/calendar" className={button}>

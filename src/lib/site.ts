@@ -8,6 +8,8 @@ export const site = {
   contactEmail: "gdg@yourcollege.edu",
   // Shown on the Contact page. Leave empty to hide it.
   contactPhone: "",
+  // The chapter's own page on Google's community site. Leave empty to hide it.
+  chapterUrl: "https://gdg.community.dev/gdg-on-campus-amrita-vishwa-vidyapeetham-chennai-india/",
   // Community links. Leave empty to hide them.
   discordUrl: "https://discord.gg/Hsq2AXx8yp", // an invite link like https://discord.gg/abc123
   telegramBot: "gdg_avv_chennai_bot", // the bot's username from @BotFather, without the @

@@ -6,7 +6,6 @@ import { EVENT_TERMS } from "@/lib/event-terms";
 export const metadata = { title: `Terms of Use · ${site.chapter}` };
 
 export default function TermsPage() {
-  const mail = <a href={`mailto:${site.contactEmail}`} className="text-g-blue hover:underline">{site.contactEmail}</a>;
   return (
     <LegalPage title="Terms of Use" updated="24 December 2026">
       <p>
@@ -79,7 +78,7 @@ export default function TermsPage() {
       <section>
         <h2>Changes and contact</h2>
         <p>
-          We may update these terms; the date at the top shows the latest version. Questions: {mail}.
+          We may update these terms; the date at the top shows the latest version. Questions: see our <Link href="/contact" className="text-g-blue hover:underline">Contact page</Link>.
         </p>
       </section>
     </LegalPage>

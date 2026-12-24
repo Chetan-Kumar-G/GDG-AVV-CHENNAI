@@ -5,7 +5,7 @@ export function checklist(env: Record<string, string | undefined>, f: Facts, now
   const has = (...names: string[]) => names.every((n) => Boolean(env[n]));
   const add = "Add in the hosting settings: ";
   return [
-    { title: "Contact email", done: !f.contactEmail.endsWith("yourcollege.edu"), fix: "Change contactEmail in src/lib/site.ts." },
+    { title: "Contact email", done: !f.contactEmail.endsWith("yourcollege.edu"), fix: "Show an admin on the team page (Admin > Members), or change contactEmail in src/lib/site.ts." },
     { title: "Website address", done: has("NEXT_PUBLIC_SITE_URL"), fix: `${add}NEXT_PUBLIC_SITE_URL.` },
     { title: "Google sign-in", done: has("NEXT_PUBLIC_FIREBASE_API_KEY", "NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN"), fix: `${add}the Firebase web config.` },
     { title: "Online payments", done: has("RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET"), fix: `${add}the Razorpay keys.` },

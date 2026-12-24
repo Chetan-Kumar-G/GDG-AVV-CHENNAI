@@ -1,10 +1,10 @@
+import Link from "next/link";
 import LegalPage from "@/components/LegalPage";
 import { site } from "@/lib/site";
 
 export const metadata = { title: `Privacy Policy · ${site.chapter}` };
 
 export default function PrivacyPage() {
-  const mail = <a href={`mailto:${site.contactEmail}`} className="text-g-blue hover:underline">{site.contactEmail}</a>;
   return (
     <LegalPage title="Privacy Policy" updated="24 December 2026">
       <p>
@@ -70,7 +70,11 @@ export default function PrivacyPage() {
             <strong>Everyone:</strong> projects you share, with your name.
           </li>
           <li>
-            <strong>Club admins only:</strong> your email address, phone number and sign-in history, and everything in the
+            <strong>Club admins shown on the team page:</strong> your name, role and email address are also on the Contact page, so people
+            can write to you.
+          </li>
+          <li>
+            <strong>Club admins only</strong> (apart from the above): your email address, phone number and sign-in history, and everything in the
             profile of someone who signed up but is not a member.
           </li>
         </ul>
@@ -142,7 +146,7 @@ export default function PrivacyPage() {
         <ul>
           <li>Edit or remove your own profile details at any time from your profile page.</li>
           <li>Download a copy of your data, or delete your account, from your profile page.</li>
-          <li>Ask us to correct something, or for help with either: email {mail}.</li>
+          <li>Ask us to correct something, or for help with either: use the addresses on our <Link href="/contact" className="text-g-blue hover:underline">Contact page</Link>.</li>
         </ul>
       </section>
 

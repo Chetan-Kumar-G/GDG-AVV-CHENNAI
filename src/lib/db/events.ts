@@ -20,6 +20,7 @@ export type EventRecord = {
   // Added later, so older events may not have them.
   capacity?: number | null; // seats; empty = no limit
   price?: number; // rupees; 0 or missing = free
+  memberPrice?: number; // rupees, for club members; 0 or missing = same as everyone
   teamSize?: number; // 2 or more = people sign up in teams
   questions?: string[]; // asked at sign-up
   goingCount?: number;

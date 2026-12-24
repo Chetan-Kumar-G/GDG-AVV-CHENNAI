@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export default function AdminTabs({ active }: { active: "members" | "accounts" | "events" | "insights" | "store" }) {
+export default function AdminTabs({ active }: { active: "members" | "accounts" | "events" | "insights" | "store" | "applications" | "content" | "log" }) {
   const tab = (key: typeof active, href: string, label: string) => (
     <Link
       href={href}
@@ -10,12 +10,15 @@ export default function AdminTabs({ active }: { active: "members" | "accounts" |
     </Link>
   );
   return (
-    <nav className="mb-6 flex gap-1">
+    <nav className="mb-6 flex flex-wrap gap-1">
       {tab("members", "/admin", "Members")}
       {tab("accounts", "/admin/accounts", "Sign-ups")}
       {tab("events", "/admin/events", "Events")}
       {tab("insights", "/admin/insights", "Insights")}
       {tab("store", "/admin/store", "Store")}
+      {tab("applications", "/admin/applications", "Applications")}
+      {tab("content", "/admin/content", "Content")}
+      {tab("log", "/admin/log", "Activity")}
     </nav>
   );
 }

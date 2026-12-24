@@ -9,7 +9,7 @@ export default function SiteFooter() {
         <p>
           {site.chapter} · {site.college}. Not an official Google website.
         </p>
-        <nav className="flex gap-4">
+        <nav className="flex flex-wrap gap-x-4 gap-y-2">
           <Link href="/projects" className="hover:text-ink">
             Projects
           </Link>
@@ -18,6 +18,15 @@ export default function SiteFooter() {
           </Link>
           <Link href="/calendar" className="hover:text-ink">
             Calendar
+          </Link>
+          <Link href="/resources" className="hover:text-ink">
+            Resources
+          </Link>
+          <Link href="/sponsors" className="hover:text-ink">
+            Sponsors
+          </Link>
+          <Link href="/apply" className="hover:text-ink">
+            Join a team
           </Link>
           <Link href="/verify" className="hover:text-ink">
             Verify
@@ -31,9 +40,12 @@ export default function SiteFooter() {
           <Link href="/refunds" className="hover:text-ink">
             Refunds
           </Link>
-          <a href={`mailto:${site.contactEmail}`} className="hover:text-ink">
+          <Link href="/shipping" className="hover:text-ink">
+            Delivery
+          </Link>
+          <Link href="/contact" className="hover:text-ink">
             Contact
-          </a>
+          </Link>
         </nav>
       </div>
     </footer>

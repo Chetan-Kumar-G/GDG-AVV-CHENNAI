@@ -26,6 +26,7 @@ export type ClubEvent = {
   lead: Person | null;
   capacity: number | null;
   price: number; // rupees, 0 = free
+  memberPrice: number; // 0 = same as everyone
   teamSize: number; // 0 = sign up alone
   questions: string[];
   going: number;

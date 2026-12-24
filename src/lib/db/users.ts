@@ -143,5 +143,6 @@ export async function deleteUser(id: string) {
   batch.delete(emailLock(user.email));
   if (user.firebaseUid) batch.delete(googleLock(user.firebaseUid));
   batch.delete(db().collection("avatars").doc(id));
+  batch.delete(db().collection("applications").doc(id));
   await batch.commit();
 }

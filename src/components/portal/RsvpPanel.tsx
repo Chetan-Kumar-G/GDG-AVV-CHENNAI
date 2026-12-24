@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import QRCode from "qrcode";
+import { priceFor } from "@/lib/pricing";
 import { confirmPayment, startPayment } from "@/app/actions/payments";
 import { cancelRsvp } from "@/app/actions/rsvp";
 import SignupFields from "./SignupFields";
@@ -45,7 +46,10 @@ export default async function RsvpPanel({ event }: { event: ClubEvent }) {
         </div>
       ) : (
         <div className="space-y-4">
-          {event.price > 0 && <p className="text-2xl font-semibold">₹{event.price}</p>}
+          {event.price > 0 && <p className="text-2xl font-semibold">₹{priceFor(event, user?.role ?? "guest")}</p>}
+          {event.price > 0 && event.memberPrice > 0 && (
+            <p className="text-xs text-ink/60">{user && user.role !== "guest" ? `Member price. Others pay ₹${event.price}.` : `Members pay ₹${event.memberPrice}.`}</p>
+          )}
           <p className="text-sm text-ink/60">
             {event.going} going
             {left === null ? "" : left > 0 ? ` · ${left} seat${left === 1 ? "" : "s"} left` : " · full"}
@@ -64,10 +68,11 @@ export default async function RsvpPanel({ event }: { event: ClubEvent }) {
                 <PayButton
                   start={startPayment.bind(null, event.id)}
                   confirm={confirmPayment}
-                  label={`Pay ₹${event.price} and register`}
+                  label={`Pay ₹${priceFor(event, user?.role ?? "guest")} and register`}
                   cancelled="Payment cancelled. You haven't been charged, and your seat is held for a few minutes."
                 >
                   {fields}
+                  <input name="coupon" placeholder="Coupon code (optional)" aria-label="Coupon code" maxLength={20} className="w-full rounded-xl border border-ink/10 bg-surface px-3.5 py-2.5 text-[15px] uppercase" />
                 </PayButton>
                 <p className="text-xs text-ink/50">
                   Payments are handled by Razorpay. See the{" "}

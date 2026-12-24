@@ -1,8 +1,13 @@
 "use client";
 
-import { useActionState } from "react";
+import { Suspense, useActionState } from "react";
+import { useSearchParams } from "next/navigation";
 import { login } from "@/app/actions/auth";
 import { Field, FormMessage, SubmitButton } from "@/components/portal/ui";
+
+function ResetNotice() {
+  return useSearchParams().get("reset") ? <FormMessage state={{ ok: "Password changed. Sign in with the new one." }} /> : null;
+}
 
 export default function LoginForm() {
   const [state, action] = useActionState(login, {});
@@ -18,6 +23,9 @@ export default function LoginForm() {
         error={state.fieldErrors?.password}
       />
       <FormMessage state={state} />
+      <Suspense>
+        <ResetNotice />
+      </Suspense>
       <SubmitButton className="w-full" pending="Signing in…">
         Sign in
       </SubmitButton>

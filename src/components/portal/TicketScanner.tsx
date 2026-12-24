@@ -2,12 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import jsQR from "jsqr";
-import { checkInByCode } from "@/app/actions/rsvp";
 import type { FormState } from "@/lib/forms";
 import { FormMessage } from "./ui";
 
-/** Reads ticket QR codes from the camera and checks people in one after another. */
-export default function TicketScanner({ eventId }: { eventId: string }) {
+// What each kind of QR code holds.
+const PATTERNS = { ticket: /\/checkin\/([\w-]{22})$/, pickup: /^swag:([A-Za-z0-9]{20})$/ };
+
+/** Reads QR codes from the camera and handles one after another: tickets or swag pickups. */
+export default function TicketScanner({ check, kind }: { check: (code: string) => Promise<FormState>; kind: keyof typeof PATTERNS }) {
   const video = useRef<HTMLVideoElement>(null);
   const [on, setOn] = useState(false);
   const [state, setState] = useState<FormState>({});
@@ -28,13 +30,13 @@ export default function TicketScanner({ eventId }: { eventId: string }) {
         const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
         ctx.drawImage(v, 0, 0);
         const found = jsQR(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
-        const code = found?.data.match(/\/checkin\/([\w-]{22})$/)?.[1];
+        const code = found?.data.match(PATTERNS[kind])?.[1];
         // The same ticket stays in view for a moment: only send it once.
         if (code && code !== last) {
           last = code;
-          setState(await checkInByCode(eventId, code).catch(() => ({ error: "Couldn't reach the server. Scan again." })));
+          setState(await check(code).catch(() => ({ error: "Couldn't reach the server. Scan again." })));
           navigator.vibrate?.(80);
-        } else if (found && !code) setState({ error: "That isn't a ticket from this site." });
+        } else if (found && !code) setState({ error: `That isn't a ${kind} code from this site.` });
       }
       if (!stopped) timer = window.setTimeout(look, 250);
     };
@@ -57,7 +59,7 @@ export default function TicketScanner({ eventId }: { eventId: string }) {
       window.clearTimeout(timer);
       stream?.getTracks().forEach((t) => t.stop());
     };
-  }, [on, eventId]);
+  }, [on, check, kind]);
 
   return (
     <div className="space-y-4">

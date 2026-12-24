@@ -32,7 +32,7 @@ export async function mailTicket(eventId: string, userId: string) {
     const [e, r] = await Promise.all([getEvent(eventId), getRsvp(eventId, userId)]);
     const status = e && r && (await claimTicketMail(r.id));
     if (!e || !r || !status) return;
-    const team = r.teamId ? `Your team: ${r.teamName}. Teammates join with the code ${r.teamId.split("_")[1]}.` : "";
+    const team = [r.seat && `Your seat: ${r.seat}.`, r.teamId && `Your team: ${r.teamName}. Teammates join with the code ${r.teamId.split("_")[1]}.`].filter(Boolean).join("\n");
     if (status === "waitlist") await mail(e, userId, `Waitlist: ${e.title}`, "The event is full, so you're on the waitlist. We'll email you if a seat opens.", team);
     else await mail(e, userId, `You're in: ${e.title}`, "Your place is confirmed. Your entry QR code is on the event page.", team);
   } catch (err) {

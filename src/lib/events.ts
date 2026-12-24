@@ -30,6 +30,10 @@ export type ClubEvent = {
   teamSize: number; // 0 = sign up alone
   questions: string[];
   going: number;
+  venueType: string;
+  seatRows: number; // 0 = no seat choice
+  seatsPerRow: number;
+  takenSeats: string[];
   recap: string;
   slidesUrl: string;
   recordingUrl: string;

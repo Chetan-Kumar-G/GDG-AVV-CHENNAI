@@ -23,6 +23,8 @@ const TEAM_PROBLEMS: Record<string, string> = {
   "no-team": "Create a team or enter a team code.",
   "bad-team": "No team has that code for this event.",
   "team-full": "That team is already full.",
+  "no-seat": "Pick a seat.",
+  "seat-taken": "Someone just took that seat. Pick another.",
 };
 
 export async function joinEvent(eventId: string, _prev: FormState, fd: FormData): Promise<FormState> {
@@ -32,9 +34,10 @@ export async function joinEvent(eventId: string, _prev: FormState, fd: FormData)
     if (!(await rateLimit("rsvp", me.id, 30, 10 * 60))) return slow;
     const event = await getEventById(eventId);
     if (!event || event.status !== "published" || ended(event) || event.registrationUrl) return { error: "Sign-up isn't open for this event." };
-    const form = parseSignup(formObject(fd), event);
+    const fields = formObject(fd);
+    const form = parseSignup(fields, event);
     if ("error" in form) return { error: form.error };
-    const result = await rsvps.joinEvent(eventId, me.id, form.signup);
+    const result = await rsvps.joinEvent(eventId, me.id, form.signup, fields.seat);
     if (!result) return { error: "Sign-up isn't open for this event." };
     if (TEAM_PROBLEMS[result]) return { error: TEAM_PROBLEMS[result] };
     after(() => mailTicket(eventId, me.id));
@@ -57,6 +60,24 @@ export async function cancelRsvp(eventId: string): Promise<FormState> {
   }
   refresh();
   return {};
+}
+
+export async function changeSeat(eventId: string, _prev: FormState, fd: FormData): Promise<FormState> {
+  const me = await requireUser();
+  if (!isId(eventId)) return { error: "Unknown event." };
+  const seat = String(fd.get("seat") ?? "");
+  try {
+    if (!(await rateLimit("rsvp", me.id, 30, 10 * 60))) return slow;
+    const event = await getEventById(eventId);
+    if (!event || ended(event)) return { error: "This event is over." };
+    const result = await rsvps.chooseSeat(eventId, me.id, seat);
+    if (result === "closed") return { error: "You can't change your seat now." };
+    if (result !== "done") return { error: TEAM_PROBLEMS[result] };
+  } catch (err) {
+    return dbErrorState(err);
+  }
+  refresh();
+  return { ok: `Your seat is ${seat}.` };
 }
 
 const feedbackSchema = z.object({
@@ -95,7 +116,8 @@ async function admit(me: Member, r: rsvps.RsvpRecord | null): Promise<FormState>
   if (result === "missing") return { error: "Ticket not found." };
   if (result === "unpaid") return { error: "They haven't paid yet." };
   const name = (await getUser(r.userId))?.name ?? "Deleted account";
-  return { ok: result === "already" ? `${name} was already checked in.` : `Checked in ${name}.` };
+  const at = r.seat ? ` Seat ${r.seat}.` : "";
+  return { ok: (result === "already" ? `${name} was already checked in.` : `Checked in ${name}.`) + at };
 }
 
 /** Admins and the event lead only. */

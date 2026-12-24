@@ -106,6 +106,12 @@ async function Content({ params }: { params: PageProps<"/events/[slug]">["params
           </Link>
         </div>
       )}
+      {e.status !== "cancelled" && !past && (
+        // A full page load, so the stage page's own security settings apply.
+        <a href={`/events/${e.slug}/stage`} className="mt-4 mr-4 inline-block text-sm text-g-blue hover:underline">
+          Stage screen: timer, wheel, slides and music →
+        </a>
+      )}
       {e.status !== "cancelled" && questionsOpen(e) && (
         <Link href={`/events/${e.slug}/questions`} className="mt-4 inline-block text-sm text-g-blue hover:underline">
           Ask or vote on questions for this event →

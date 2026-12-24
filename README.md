@@ -476,6 +476,12 @@ Unpaid orders hold stock for 15 minutes. Refunds are made in the Razorpay dashbo
 - Members can download their data or delete their own account from their profile. Payment and store records are kept.
 - Sign-up has a "don't post photos of me" tick. Organisers see it on the attendee list; respecting it is up to whoever takes and posts photos.
 
+## Stage screen
+
+`/events/<event>/stage` is a full-screen page for the projector: countdown timer, big message, slides, spinning wheel, random teams, scoreboard, sound effects with confetti, music and QR codes. Organisers also get the attendee names for the wheel and teams. What's typed there is saved in that browser only.
+
+Music uses the services' own players. Spotify's personal plans are not licensed for public performance, so check your college's rules.
+
 ## Seats and festivals
 
 - **Reserved seats** are blocked for everyone. **Front rows** can cost extra on paid events.

@@ -416,3 +416,9 @@ Going live needs Razorpay's KYC and live keys. Vercel's free Hobby plan is for n
 
 Confirmations, waitlist updates and day-before reminders go out through [Brevo](https://www.brevo.com). Verify a sender
 address there, then set `BREVO_API_KEY` and `EMAIL_FROM`. Without both, no email is sent. Reminders also need `CRON_SECRET`.
+
+## Swag store
+
+`/store` sells club merchandise through the same Razorpay keys as paid events. Add items under **Admin > Store**
+(sizes and stock as `S:10, M:15`). Buyers get a pickup code; mark the order collected when you hand it over.
+Unpaid orders hold stock for 15 minutes. Refunds are made in the Razorpay dashboard and return the stock.

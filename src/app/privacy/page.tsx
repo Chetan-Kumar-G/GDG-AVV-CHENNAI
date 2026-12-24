@@ -32,6 +32,7 @@ export default function PrivacyPage() {
           <li>Events you sign up for, whether you checked in, and any rating or comment you leave.</li>
           <li>Your answers to an event&apos;s sign-up questions, and your team for team events.</li>
           <li>Projects you share.</li>
+          <li>Store orders: the items, sizes, amounts, pickup code and Razorpay reference numbers. Kept even if you delete your account.</li>
           <li>
             For paid events: the amount, date and Razorpay reference numbers. Razorpay takes your card, UPI or bank details
             directly; we never see them. Payment records are kept even if you delete your account.

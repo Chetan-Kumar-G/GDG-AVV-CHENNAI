@@ -129,6 +129,7 @@ html[data-theme-switch]::view-transition-new(root) {
 .festive-fall { position: absolute; top: -20px; opacity: 0.85; box-shadow: 0 0 3px rgb(80 110 170 / 0.55); animation: festive-fall linear infinite; }
 .festive-cross { position: absolute; left: 0; animation: festive-cross 24s linear infinite; }
 .festive-gallop { transform-box: fill-box; transform-origin: top center; animation: festive-gallop 0.6s ease-in-out infinite alternate; }
+.festive-sway { transform-origin: bottom center; animation: festive-sway 4s ease-in-out infinite alternate; }
 .festive-steam { animation: festive-steam 2.4s ease-in-out infinite; }
 .festive-flame { transform-origin: 78px 162px; animation: festive-flame 0.6s ease-in-out infinite alternate; }
 .festive-spin { animation: festive-spin 60s linear infinite; }
@@ -138,6 +139,7 @@ html[data-theme-switch]::view-transition-new(root) {
 @keyframes festive-cross { from { transform: translateX(-440px); } 60%, to { transform: translateX(110vw); } }
 @keyframes festive-steam { 0% { opacity: 0; transform: translateY(8px); } 50% { opacity: 0.9; } 100% { opacity: 0; transform: translateY(-10px); } }
 @keyframes festive-gallop { from { transform: rotate(-7deg); } to { transform: rotate(9deg); } }
+@keyframes festive-sway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
 @keyframes festive-flame { to { transform: scaleY(1.35); } }
 @keyframes festive-spin { to { transform: rotate(360deg); } }
 @keyframes festive-oar { from { transform: rotate(-18deg); } to { transform: rotate(18deg); } }

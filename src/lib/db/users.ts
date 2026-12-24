@@ -2,6 +2,7 @@ import { db, fromDoc, fromDocs } from "./firestore.ts";
 import { removeUserProjects } from "./projects.ts";
 import { removeUserRsvps } from "./rsvps.ts";
 import { removeUserCommunity } from "./community.ts";
+import { removeUserActivities } from "./activities.ts";
 
 // "guest" = signed up with Google. Not part of the club until an admin makes them a member.
 export type Role = "member" | "admin" | "guest";
@@ -22,6 +23,7 @@ export type UserRecord = {
   bio: string;
   phone: string;
   branch: string;
+  rollNumber?: string;
   year: string;
   skills: string[];
   avatarUrl: string;
@@ -140,6 +142,7 @@ export async function deleteUser(id: string) {
   await removeUserRsvps(id);
   await removeUserProjects(id);
   await removeUserCommunity(id);
+  await removeUserActivities(id);
   const batch = db().batch();
   batch.delete(users().doc(id));
   batch.delete(emailLock(user.email));

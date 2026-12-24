@@ -124,11 +124,12 @@ export default function EventForm({ event, members }: { event?: ClubEvent; membe
         </div>
         <TextArea
           label="Photo links (one per line)"
+          key={event?.photoUrls.join()} // show newly uploaded photos
           name="photoUrls"
           rows={3}
           defaultValue={event?.photoUrls.join("\n")}
           error={e.photoUrls}
-          hint="Up to 12 image addresses starting with https://"
+          hint="Up to 12. Uploaded photos appear here; delete a line and save to remove one."
         />
       </fieldset>
       <FormMessage state={state} />

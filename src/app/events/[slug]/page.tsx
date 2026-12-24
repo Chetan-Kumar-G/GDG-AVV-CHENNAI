@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { isDbConfigured } from "@/lib/db/firestore";
 import { getPublicEvent } from "@/lib/events-data";
-import { eventEnd, KIND_COLORS } from "@/lib/events";
+import { eventEnd, KIND_COLORS, questionsOpen } from "@/lib/events";
 import RsvpPanel from "@/components/portal/RsvpPanel";
 import AddToCalendar from "@/components/portal/AddToCalendar";
 import { formatDateTime } from "@/lib/time";
@@ -85,6 +85,11 @@ async function Content({ params }: { params: PageProps<"/events/[slug]">["params
             Club members: volunteer at this event →
           </Link>
         </div>
+      )}
+      {e.status !== "cancelled" && questionsOpen(e) && (
+        <Link href={`/events/${e.slug}/questions`} className="mt-4 inline-block text-sm text-g-blue hover:underline">
+          Ask or vote on questions for this event →
+        </Link>
       )}
       {e.summary && <p className="mt-8 text-lg text-ink/80">{e.summary}</p>}
       {e.description && <div className="mt-4 whitespace-pre-line leading-relaxed text-ink/75">{e.description}</div>}

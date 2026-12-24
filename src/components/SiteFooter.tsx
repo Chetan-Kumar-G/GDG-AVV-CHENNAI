@@ -31,6 +31,12 @@ export default function SiteFooter() {
           <Link href="/propose" className="hover:text-ink">
             Propose a talk
           </Link>
+          <Link href="/teams" className="hover:text-ink">
+            Find a team
+          </Link>
+          <Link href="/learn" className="hover:text-ink">
+            Study tracks
+          </Link>
           <Link href="/resources" className="hover:text-ink">
             Resources
           </Link>

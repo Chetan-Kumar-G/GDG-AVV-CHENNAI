@@ -1,5 +1,8 @@
 import { Suspense } from "react";
+import { deleteTrack } from "@/app/actions/activities";
 import { answerProposal, deleteAnnouncement, endPoll } from "@/app/actions/club";
+import { TrackForm } from "@/components/portal/ActivityForms";
+import { listTracks, trackCounts } from "@/lib/db/activities";
 import ActionButton from "@/components/portal/ActionButton";
 import AdminTabs from "@/components/portal/AdminTabs";
 import { AnnouncementForm, PollForm } from "@/components/portal/ClubForms";
@@ -25,6 +28,8 @@ async function Content() {
   const me = await requireAdmin();
   const [announcements, polls, proposals] = await Promise.all([listAnnouncements(), listPolls(), listProposals()]);
   const people = await getUsersByIds(proposals.map((p) => p.userId));
+  const tracks = await listTracks();
+  const counts = await Promise.all(tracks.map(trackCounts));
   return (
     <>
       <PortalHeader user={me} />
@@ -86,6 +91,26 @@ async function Content() {
                 ) : (
                   <span className="text-ink/50">Closed</span>
                 )}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className={card}>
+          <h2 className="mb-3 text-lg font-semibold">Study tracks</h2>
+          <TrackForm />
+          <ul className="mt-4 divide-y divide-ink/5 text-sm">
+            {tracks.map((t, i) => (
+              <li key={t.id} className="flex items-center justify-between gap-3 py-2">
+                <span>
+                  {t.title}
+                  <span className="block text-xs text-ink/50">
+                    {counts[i].started} started · {counts[i].finished} finished
+                  </span>
+                </span>
+                <ActionButton action={deleteTrack.bind(null, t.id)} variant="light" confirmText="Remove this track and everyone's progress on it?">
+                  Remove
+                </ActionButton>
               </li>
             ))}
           </ul>

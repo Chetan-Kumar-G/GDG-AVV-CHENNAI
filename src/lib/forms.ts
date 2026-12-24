@@ -52,6 +52,7 @@ export const profileSchema = z.object({
     .max(20)
     .refine((v) => v === "" || /^[+\d][\d\s-]{6,19}$/.test(v), "Enter a valid phone number"),
   branch: z.string().trim().max(80),
+  rollNumber: z.string().trim().toUpperCase().max(30),
   year: z.string().trim().max(20),
   skills: z
     .string()

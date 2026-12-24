@@ -87,3 +87,9 @@ export function splitByTime(events: ClubEvent[]) {
     past: events.filter((e) => end(e) < now).sort((a, b) => b.startsAt.localeCompare(a.startsAt)),
   };
 }
+
+/** Live questions are open from a day before an event until a day after it ends. */
+export function questionsOpen(e: { status: string; startsAt: string; endsAt: string | null }, now = Date.now()) {
+  const day = 24 * 3600_000;
+  return e.status === "published" && now >= new Date(e.startsAt).getTime() - day && now <= eventEnd(e).getTime() + day;
+}

@@ -16,6 +16,9 @@ import { isAiConfigured } from "@/lib/ai/gemini";
 import { dbErrorState, formObject, fromZod, optionalUrl, type FormState } from "@/lib/forms";
 import { parseDateInput, parseDateTimeInput } from "@/lib/time";
 import { announceEvent } from "@/lib/notify";
+import { addPhoto, prunePhotos } from "@/lib/db/photos";
+import { sniffImage } from "@/lib/image";
+import { rateLimit } from "@/lib/rate-limit";
 import { MAX_QUESTIONS } from "@/lib/registration";
 import { after } from "next/server";
 import { mailPromoted } from "@/lib/ticket-mail";
@@ -85,7 +88,7 @@ const eventSchema = z
       .string()
       .max(8000)
       .transform((v) => v.split(/\s+/).filter(Boolean))
-      .refine((v) => v.length <= 12 && v.every((u) => /^https:\/\/\S+$/i.test(u)), "Up to 12 links starting with https://, one per line"),
+      .refine((v) => v.length <= 12 && v.every((u) => /^(https:\/\/\S+|\/api\/photo\/[A-Za-z0-9]{20})$/i.test(u)), "Up to 12 photos: uploaded ones, or links starting with https://"),
   })
   .refine((v) => !v.endsAt || !v.startsAt || v.endsAt > v.startsAt, { path: ["endsAt"], message: "Must be after the start" });
 
@@ -166,6 +169,7 @@ export async function updateEvent(id: string, _prev: FormState, fd: FormData): P
   try {
     if (!(await assertActiveMember(parsed.data.lead))) return { error: "Pick an active member as lead.", fieldErrors: { lead: "Not an active member" } };
     if (!(await eventsDb.updateEvent(id, parsed.data))) return { error: "Event not found." };
+    await prunePhotos(id, parsed.data.photoUrls);
     await fillFromWaitlist(id);
     after(() => mailPromoted(id));
     await publish(id);
@@ -184,6 +188,7 @@ export async function deleteEvent(id: string): Promise<FormState> {
     if (await hasPayments(id)) return { error: "People have paid for this event. Set it to Cancelled and refund them instead." };
     const title = (await getEventById(id))?.title ?? id;
     await eventsDb.deleteEvent(id);
+    await prunePhotos(id, []);
     await logAction(me, `Deleted event ${title}`);
     await removeFromCalendar(id).catch(logAs("[calendar]"));
   } catch (err) {
@@ -271,4 +276,26 @@ export async function deleteTask(taskId: string): Promise<FormState> {
   }
   refresh();
   return {};
+}
+
+export async function uploadEventPhoto(eventId: string, fd: FormData): Promise<FormState> {
+  const me = await requireAdmin();
+  const file = fd.get("photo");
+  if (!isId(eventId) || !(file instanceof File) || file.size === 0 || file.size > 800 * 1024) return { error: "Pick a smaller image." };
+  const data = Buffer.from(await file.arrayBuffer());
+  const type = sniffImage(data);
+  if (!type) return { error: "Only JPG, PNG or WebP images." };
+  try {
+    const event = await eventsDb.getEvent(eventId);
+    if (!event) return { error: "That event no longer exists." };
+    const current = event.photoUrls ?? [];
+    if (current.length >= 12) return { error: "An event holds up to 12 photos. Remove one first." };
+    if (!(await rateLimit("event-photo", me.id, 60, 60 * 60))) return { error: "Too many uploads. Try again later." };
+    const url = await addPhoto(eventId, type, data);
+    await eventsDb.updateEvent(eventId, { photoUrls: [...current, url] });
+  } catch (err) {
+    return dbErrorState(err);
+  }
+  refresh();
+  return { ok: "Photo added." };
 }

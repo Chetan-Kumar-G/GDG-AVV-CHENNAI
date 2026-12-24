@@ -22,12 +22,12 @@ export async function GET(_req: Request, { params }: RouteContext<"/events/[slug
   const questions = [...new Set([...event.questions, ...rows.flatMap((r) => r.answers?.map((a) => a.q) ?? [])])];
 
   const table = [
-    ["Name", ...(admin ? ["Email", "Phone", "Branch", "Year"] : []), "Status", "Paid", "Checked in", "Team", "Team code", ...questions],
+    ["Name", ...(admin ? ["Email", "Phone", "Roll number", "Branch", "Year"] : []), "Status", "Paid", "Checked in", "Team", "Team code", ...questions],
     ...rows.map((r) => {
       const u = people.get(r.userId);
       return [
         u?.name ?? "Deleted account",
-        ...(admin ? [u?.email ?? "", u?.phone ?? "", u?.branch ?? "", u?.year ?? ""] : []),
+        ...(admin ? [u?.email ?? "", u?.phone ?? "", u?.rollNumber ?? "", u?.branch ?? "", u?.year ?? ""] : []),
         r.status === "held" ? "paying" : r.status,
         paid.has(r.userId) ? "yes" : "",
         r.checkedInAt ? formatDateTime(r.checkedInAt.toISOString()) : "",

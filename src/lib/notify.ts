@@ -5,10 +5,12 @@ import { eventEnd } from "@/lib/events";
 import { siteUrl } from "@/lib/links";
 import { noticeText, startsTomorrow } from "@/lib/reminders";
 import { sendMessage } from "@/lib/telegram";
+import { isEmailConfigured } from "@/lib/email";
+import { mailReminders } from "@/lib/ticket-mail";
 
 // Announcements to Telegram subscribers and a Discord channel. Both are optional.
 
-const isConfigured = () => Boolean(process.env.TELEGRAM_BOT_TOKEN || process.env.DISCORD_WEBHOOK_URL);
+const isConfigured = () => Boolean(process.env.TELEGRAM_BOT_TOKEN || process.env.DISCORD_WEBHOOK_URL || isEmailConfigured());
 
 async function broadcast(text: string) {
   const webhook = process.env.DISCORD_WEBHOOK_URL;
@@ -49,6 +51,7 @@ export async function sendReminders() {
   for (const e of await listEvents(["published"])) {
     if (!startsTomorrow(e.startsAt) || !(await claimNotice(e.id, "remindedAt"))) continue;
     await broadcast(noticeText("reminder", e, siteUrl));
+    await mailReminders(e);
     sent += 1;
   }
   return sent;

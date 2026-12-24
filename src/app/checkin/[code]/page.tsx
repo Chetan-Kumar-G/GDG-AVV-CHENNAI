@@ -41,6 +41,7 @@ async function Content({ params }: { params: PageProps<"/checkin/[code]">["param
           <div className="space-y-4 rounded-3xl bg-surface p-8 ring-1 ring-ink/5">
             <p className="text-sm text-ink/60">{event.title}</p>
             <h1 className="text-2xl font-semibold">{person.name}</h1>
+            {r.teamName && <p className="text-sm text-ink/60">Team {r.teamName}</p>}
             {r.checkedInAt ? (
               <p className="font-medium text-success">Checked in {formatDateTime(r.checkedInAt.toISOString())}</p>
             ) : r.status === "held" ? (

@@ -15,6 +15,9 @@ import { isAiConfigured } from "@/lib/ai/gemini";
 import { dbErrorState, formObject, fromZod, optionalUrl, type FormState } from "@/lib/forms";
 import { parseDateInput, parseDateTimeInput } from "@/lib/time";
 import { announceEvent } from "@/lib/notify";
+import { MAX_QUESTIONS } from "@/lib/registration";
+import { after } from "next/server";
+import { mailPromoted } from "@/lib/ticket-mail";
 import { hasPayments } from "@/lib/db/payments";
 import { fillFromWaitlist } from "@/lib/db/rsvps";
 import { isCalendarSyncConfigured, removeFromCalendar, syncAllEvents, syncEvent } from "@/lib/google-calendar";
@@ -59,6 +62,16 @@ const eventSchema = z
       .trim()
       .refine((v) => v === "" || (/^\d{1,5}$/.test(v) && Number(v) <= 50000), "Whole rupees, up to 50000")
       .transform((v) => Number(v || 0)),
+    teamSize: z
+      .string()
+      .trim()
+      .refine((v) => v === "" || (/^\d{1,2}$/.test(v) && Number(v) <= 20), "A number up to 20, or leave empty")
+      .transform((v) => (Number(v) > 1 ? Number(v) : 0)),
+    questions: z
+      .string()
+      .max(1000)
+      .transform((v) => v.split("\n").map((q) => q.trim()).filter(Boolean))
+      .refine((v) => v.length <= MAX_QUESTIONS && v.every((q) => q.length <= 120), `Up to ${MAX_QUESTIONS} questions, one per line, each under 120 characters`),
     recap: z.string().trim().max(3000),
     slidesUrl: optionalUrl,
     recordingUrl: optionalUrl,
@@ -147,6 +160,7 @@ export async function updateEvent(id: string, _prev: FormState, fd: FormData): P
     if (!(await assertActiveMember(parsed.data.lead))) return { error: "Pick an active member as lead.", fieldErrors: { lead: "Not an active member" } };
     if (!(await eventsDb.updateEvent(id, parsed.data))) return { error: "Event not found." };
     await fillFromWaitlist(id);
+    after(() => mailPromoted(id));
     await publish(id);
   } catch (err) {
     return dbErrorState(err);

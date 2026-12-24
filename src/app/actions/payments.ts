@@ -1,10 +1,13 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { after } from "next/server";
 import { requireUser } from "@/lib/auth/dal";
 import { confirmPaid, getPayment, saveOrder } from "@/lib/db/payments";
 import { isId } from "@/lib/db/ids";
-import { cancelRsvp, holdSeat } from "@/lib/db/rsvps";
+import { cancelRsvp, getRsvp, holdSeat } from "@/lib/db/rsvps";
+import { parseSignup } from "@/lib/registration";
+import { mailTicket } from "@/lib/ticket-mail";
 import { getEventById } from "@/lib/events-data";
 import { eventEnd } from "@/lib/events";
 import { dbErrorState, type FormState } from "@/lib/forms";
@@ -15,7 +18,7 @@ import { site } from "@/lib/site";
 type Checkout = { key: string; order_id: string; amount: number; currency: "INR"; name: string; description: string; prefill: { name: string; email: string } };
 
 /** Holds a seat and opens an order. The price always comes from the database, never the browser. */
-export async function startPayment(eventId: string): Promise<{ error: string } | { checkout: Checkout }> {
+export async function startPayment(eventId: string, fields: Record<string, string> = {}): Promise<{ error: string } | { checkout: Checkout }> {
   const me = await requireUser();
   const keys = razorpayKeys();
   if (!keys) return { error: "Online payment isn't set up yet." };
@@ -26,7 +29,14 @@ export async function startPayment(eventId: string): Promise<{ error: string } |
     if (!event || event.status !== "published" || !event.price || event.registrationUrl || eventEnd(event) < new Date()) {
       return { error: "Sign-up isn't open for this event." };
     }
-    const seat = await holdSeat(eventId, me.id);
+    const given = Object.fromEntries(Object.entries(Object(fields)).filter((e): e is [string, string] => typeof e[1] === "string"));
+    const before = await getRsvp(eventId, me.id);
+    const form = parseSignup(given, event, Boolean(before?.teamId) && !given.teamMode);
+    if ("error" in form) return { error: form.error };
+    const seat = await holdSeat(eventId, me.id, form.signup);
+    if (seat === "no-team") return { error: "Create a team or enter a team code." };
+    if (seat === "bad-team") return { error: "No team has that code for this event." };
+    if (seat === "team-full") return { error: "That team is already full." };
     if (seat === "full") return { error: "Sorry, it just sold out." };
     if (seat === "have") return { error: "You already have a place." };
     if (seat === "closed") return { error: "Sign-up isn't open for this event." };
@@ -40,7 +50,9 @@ export async function startPayment(eventId: string): Promise<{ error: string } |
       await cancelRsvp(eventId, me.id); // give the held seat back
       return { error: "Couldn't reach the payment service. You haven't been charged. Please try again." };
     }
-    await saveOrder(orderId, { eventId, userId: me.id, amount });
+    const held = await getRsvp(eventId, me.id);
+    const signup = { answers: held?.answers ?? [], ...(held?.teamId ? { teamId: held.teamId, teamName: held.teamName } : {}) };
+    await saveOrder(orderId, { eventId, userId: me.id, amount, signup });
     return {
       checkout: {
         key: keys.id, order_id: orderId, amount, currency: "INR", name: site.chapter, description: event.title,
@@ -64,6 +76,7 @@ export async function confirmPayment(orderId: string, paymentId: string, signatu
       return { error: "That payment couldn't be checked. If money left your account, contact the organisers." };
     }
     await confirmPaid(payment.id, paymentId);
+    after(() => mailTicket(payment.eventId, me.id));
   } catch (err) {
     return dbErrorState(err);
   }

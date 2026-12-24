@@ -20,6 +20,8 @@ export type EventRecord = {
   // Added later, so older events may not have them.
   capacity?: number | null; // seats; empty = no limit
   price?: number; // rupees; 0 or missing = free
+  teamSize?: number; // 2 or more = people sign up in teams
+  questions?: string[]; // asked at sign-up
   goingCount?: number;
   recap?: string;
   slidesUrl?: string;
@@ -84,6 +86,7 @@ export async function deleteEvent(id: string) {
   const tasks = [
     ...(await db().collection("tasks").where("eventId", "==", id).get()).docs,
     ...(await db().collection("rsvps").where("eventId", "==", id).get()).docs,
+    ...(await db().collection("teams").where("eventId", "==", id).get()).docs,
   ];
   // A batch holds at most 500 writes.
   for (let i = 0; i < tasks.length; i += 450) {

@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import QRCode from "qrcode";
+import { siteUrl } from "@/lib/links";
 import { connection } from "next/server";
 import PrintButton from "@/components/portal/PrintButton";
 import { isDbConfigured } from "@/lib/db/firestore";
@@ -31,6 +33,9 @@ async function Content({ params }: { params: PageProps<"/certificate/[id]">["par
   if (!event || !person || event.status !== "published") notFound();
   if (eventEnd({ startsAt: event.startsAt.toISOString(), endsAt: event.endsAt?.toISOString() ?? null }) > new Date()) notFound();
 
+  // Printed copies carry their own way to be checked. Needs the site's public address.
+  const qr = siteUrl ? await QRCode.toDataURL(`${siteUrl}/certificate/${id}`, { width: 200, margin: 1 }) : "";
+
   return (
     <main className="mx-auto max-w-3xl px-4 py-10 print:max-w-none print:p-0">
       <article className="rounded-3xl border-8 border-double border-ink/20 bg-white px-8 py-16 text-center text-neutral-900 print:rounded-none">
@@ -45,7 +50,11 @@ async function Content({ params }: { params: PageProps<"/certificate/[id]">["par
         </p>
         <p className="mt-12 font-medium">{site.chapter}</p>
         <p className="text-sm text-neutral-500">{site.college}</p>
-        <p className="mt-8 break-all font-mono text-[11px] text-neutral-400">Certificate ID {id}</p>
+        {qr && (
+          // eslint-disable-next-line @next/next/no-img-element -- generated on the server
+          <img src={qr} alt="QR code to verify this certificate" width={96} height={96} className="mx-auto mt-8" />
+        )}
+        <p className="mt-4 break-all font-mono text-[11px] text-neutral-400">Certificate ID {id}</p>
       </article>
       <div className="mt-6 text-center print:hidden">
         <PrintButton />

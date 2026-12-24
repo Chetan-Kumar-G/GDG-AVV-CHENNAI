@@ -13,8 +13,8 @@ import { Nav, ProgressBar, Footer } from "./Chrome";
 import { scrollState } from "@/lib/gsap";
 import { site } from "@/lib/site";
 
-// `live` and `community` are rendered on the server (they need settings and the database).
-export default function Landing({ live, community }: { live?: ReactNode; community?: ReactNode }) {
+// `live`, `community` and `account` are rendered on the server (they need settings and the database).
+export default function Landing({ live, community, account }: { live?: ReactNode; community?: ReactNode; account?: ReactNode }) {
   const [entered, setEntered] = useState(false);
   const [calm, setCalm] = useState(false);
 
@@ -28,7 +28,7 @@ export default function Landing({ live, community }: { live?: ReactNode; communi
   return (
     <SmoothScroll locked={!entered} calm={calm}>
       <Preloader onEnter={onEnter} />
-      <Nav visible={entered} />
+      <Nav visible={entered} account={account} />
       <main>
         <Hero entered={entered} />
         {live}

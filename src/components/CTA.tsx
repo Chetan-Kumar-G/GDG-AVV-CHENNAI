@@ -71,17 +71,15 @@ export default function CTA() {
         <p className="cta-fade mx-auto mt-6 max-w-md text-white/80 sm:text-lg">
           Pick your exact seat in a 3D view of the auditorium before it&apos;s gone.
         </p>
-        {site.ticketsOpen && (
-          <div className="cta-fade mt-10 inline-block p-6" onMouseMove={onMove} onMouseLeave={onLeave}>
-            <Link
-              ref={btn}
-              href="/book"
-              className="inline-flex items-center gap-3 rounded-full bg-white px-9 py-5 text-lg font-semibold text-night shadow-xl transition-colors hover:bg-g-yellow"
-            >
-              Book your ticket <span aria-hidden>→</span>
-            </Link>
-          </div>
-        )}
+        <div className="cta-fade mt-10 inline-block p-6" onMouseMove={onMove} onMouseLeave={onLeave}>
+          <Link
+            ref={btn}
+            href="/book"
+            className="inline-flex items-center gap-3 rounded-full bg-white px-9 py-5 text-lg font-semibold text-night shadow-xl transition-colors hover:bg-g-yellow"
+          >
+            Book your ticket <span aria-hidden>→</span>
+          </Link>
+        </div>
       </div>
     </section>
   );

@@ -11,6 +11,7 @@ import Events from "./Events";
 import CTA from "./CTA";
 import { Nav, ProgressBar, Footer } from "./Chrome";
 import { scrollState } from "@/lib/gsap";
+import { site } from "@/lib/site";
 
 // `live` and `community` are rendered on the server (they need settings and the database).
 export default function Landing({ live, community }: { live?: ReactNode; community?: ReactNode }) {
@@ -36,7 +37,7 @@ export default function Landing({ live, community }: { live?: ReactNode; communi
         <Marquee />
         <Events />
         {community}
-        <CTA />
+        {site.ticketsOpen && <CTA />}
       </main>
       <Footer />
       <ProgressBar />

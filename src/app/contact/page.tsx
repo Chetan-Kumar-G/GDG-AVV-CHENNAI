@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import LegalPage from "@/components/LegalPage";
 import { site } from "@/lib/site";
+import Organisers from "./Organisers";
 
 export const metadata = { title: `Contact us · ${site.chapter}` };
 
@@ -10,12 +12,10 @@ export default function ContactPage() {
         {site.chapter}, {site.college}, {site.city}.
       </p>
       <section>
-        <h2>Email</h2>
-        <p>
-          <a href={`mailto:${site.contactEmail}`} className="text-g-blue hover:underline">
-            {site.contactEmail}
-          </a>
-        </p>
+        <h2>Email the organisers</h2>
+        <Suspense fallback={<p>Loading…</p>}>
+          <Organisers />
+        </Suspense>
       </section>
       {site.contactPhone && (
         <section>
@@ -23,6 +23,16 @@ export default function ContactPage() {
           <p>
             <a href={`tel:${site.contactPhone.replace(/\s/g, "")}`} className="text-g-blue hover:underline">
               {site.contactPhone}
+            </a>
+          </p>
+        </section>
+      )}
+      {site.chapterUrl && (
+        <section>
+          <h2>Official chapter page</h2>
+          <p>
+            <a href={site.chapterUrl} target="_blank" rel="noopener noreferrer" className="text-g-blue hover:underline">
+              Our page on Google Developer Groups
             </a>
           </p>
         </section>

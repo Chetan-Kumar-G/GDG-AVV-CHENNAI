@@ -37,6 +37,14 @@ export default async function SiteFooter() {
         </nav>
         <p className="mt-6">
           {site.chapter} · {site.college}. Not an official Google website.
+          {site.chapterUrl && (
+            <>
+              {" "}
+              <a href={site.chapterUrl} target="_blank" rel="noopener noreferrer" className="underline hover:text-ink">
+                Official chapter page
+              </a>
+            </>
+          )}
         </p>
       </div>
     </footer>

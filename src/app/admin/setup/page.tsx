@@ -31,7 +31,7 @@ async function Content() {
   const me = await requireAdmin();
   const [off, errors, backup, team, events] = await Promise.all([readOff(), listErrors(), lastBackup(), listTeam(), listPublicEvents()]);
   const items = checklist(process.env, {
-    contactEmail: site.contactEmail,
+    contactEmail: team.find((u) => u.role === "admin")?.email ?? site.contactEmail,
     teamSize: team.length,
     upcoming: events.upcoming.length,
     lastBackup: backup,

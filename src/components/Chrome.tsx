@@ -113,7 +113,12 @@ export function Footer() {
         </div>
         <div className="space-y-2 text-sm sm:text-right">
           <p>Made by students, for students. Not an official Google website.</p>
-          <nav className="flex gap-4 sm:justify-end">
+          <nav className="flex flex-wrap gap-4 sm:justify-end">
+            {site.chapterUrl && (
+              <a href={site.chapterUrl} target="_blank" rel="noopener noreferrer" className="hover:text-white">
+                Official chapter page
+              </a>
+            )}
             <Link href="/privacy" className="hover:text-white">
               Privacy
             </Link>

@@ -13,7 +13,10 @@ export function useLiveSeats(eventId: string, first: LiveSeats) {
     const load = async () => {
       if (document.hidden) return;
       const res = await fetch(`/api/events/${eventId}/seats`, { cache: "no-store" }).catch(() => null);
-      if (res?.ok && !stopped) setLive(await res.json());
+      if (res?.ok && !stopped) {
+        const seats = await res.json();
+        setLive((old) => ({ ...old, ...seats }));
+      }
     };
     load();
     const timer = setInterval(load, EVERY);
@@ -24,5 +27,6 @@ export function useLiveSeats(eventId: string, first: LiveSeats) {
       document.removeEventListener("visibilitychange", load);
     };
   }, [eventId]);
-  return live;
+  // The lookup is shared by everyone; your own seat comes with the page.
+  return { ...live, mine: first.mine };
 }

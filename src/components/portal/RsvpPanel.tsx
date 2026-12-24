@@ -40,6 +40,8 @@ export default async function RsvpPanel({ event }: { event: ClubEvent }) {
   const seats = { going: event.going, capacity: event.capacity, taken: event.takenSeats, mine: mine?.seat ?? "" };
   // Signing up (or still paying): the seat map goes inside whichever form they'll send.
   const booking = !mine || mine.status === "held";
+  // Signed in and able to book: the map sits in the form and carries the live count itself.
+  const mapInForm = Boolean(user && booking && plan && (left !== 0 || mine) && (event.price === 0 || razorpayKeys()));
   const fields = (
     <>
       {user && booking && plan && (left !== 0 || mine) && <SeatChooser eventId={event.id} plan={plan} first={seats} />}
@@ -63,8 +65,7 @@ export default async function RsvpPanel({ event }: { event: ClubEvent }) {
           {event.price > 0 && event.memberPrice > 0 && (
             <p className="text-xs text-ink/60">{user && user.role !== "guest" ? `Member price. Others pay ₹${event.price}.` : `Members pay ₹${event.memberPrice}.`}</p>
           )}
-          {/* The seat map shows its own live count. */}
-          {!(plan && booking && (left !== 0 || mine)) && <SeatCount eventId={event.id} first={seats} />}
+          {!mapInForm && <SeatCount eventId={event.id} first={seats} />}
           {!user && plan && <SeatChooser eventId={event.id} plan={plan} first={seats} readOnly noCount />}
           {!user ? (
             <Link href="/login" className="inline-flex rounded-full bg-ink px-6 py-3 text-sm font-medium text-surface">

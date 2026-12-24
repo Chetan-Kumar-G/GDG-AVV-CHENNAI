@@ -99,7 +99,7 @@ export default function PrivacyPage() {
       <section>
         <h2>Videos</h2>
         <p>
-          Some event pages show YouTube videos, using YouTube&apos;s privacy-enhanced player. YouTube then receives what it
+          The home page, the Team page and some event pages show YouTube videos, using YouTube&apos;s privacy-enhanced player. YouTube then receives what it
           normally would when a video is shown, such as your IP address.
         </p>
       </section>

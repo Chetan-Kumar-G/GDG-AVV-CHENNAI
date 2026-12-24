@@ -6,6 +6,7 @@ import { toMember, type Member } from "@/lib/members";
 import PortalHeader from "@/components/portal/PortalHeader";
 import SiteFooter from "@/components/SiteFooter";
 import Avatar from "@/components/portal/Avatar";
+import IntroVideo from "@/components/IntroVideo";
 import { site } from "@/lib/site";
 
 export const metadata = { title: `Team · ${site.chapter}`, description: `The people behind ${site.chapter}.` };
@@ -21,6 +22,10 @@ export default function TeamPage() {
         <Suspense fallback={<p className="mt-12 text-sm text-ink/50">Loading the team…</p>}>
           <Members />
         </Suspense>
+        <section aria-label="About the programme" className="mx-auto mt-16 max-w-3xl">
+          <h2 className="mb-5 text-center text-2xl font-semibold tracking-tight">More about the programme</h2>
+          <IntroVideo other />
+        </section>
       </main>
       <SiteFooter />
     </>

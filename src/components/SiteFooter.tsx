@@ -19,6 +19,18 @@ export default function SiteFooter() {
           <Link href="/calendar" className="hover:text-ink">
             Calendar
           </Link>
+          <Link href="/announcements" className="hover:text-ink">
+            News
+          </Link>
+          <Link href="/gallery" className="hover:text-ink">
+            Gallery
+          </Link>
+          <Link href="/polls" className="hover:text-ink">
+            Polls
+          </Link>
+          <Link href="/propose" className="hover:text-ink">
+            Propose a talk
+          </Link>
           <Link href="/resources" className="hover:text-ink">
             Resources
           </Link>

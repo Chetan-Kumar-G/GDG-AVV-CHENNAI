@@ -432,3 +432,11 @@ Unpaid orders hold stock for 15 minutes. Refunds are made in the Razorpay dashbo
 - **Forgot password:** appears on the sign-in page once Brevo email and `NEXT_PUBLIC_SITE_URL` are set.
 - **Activity** (Admin > Activity): who changed members, events, store items and content.
 - **Contact and delivery pages:** set `contactEmail` and `contactPhone` in `src/lib/site.ts`.
+
+## Community features
+
+- **Announcements** (`/announcements`), **polls** (`/polls`) and **talk proposals** (`/propose`): managed under Admin > Community.
+- **Volunteer shifts:** linked from each upcoming event; admins and the event lead add them.
+- **Gallery** (`/gallery`): the photo links saved on events.
+- **Receipts:** linked from the profile and store orders. They are payment receipts, not tax invoices.
+- **Home screen app:** the site can be installed from the browser menu.

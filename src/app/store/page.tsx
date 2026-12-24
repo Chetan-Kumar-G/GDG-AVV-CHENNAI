@@ -59,6 +59,9 @@ async function Content() {
                 <span>
                   {o.qty} × {o.productName}
                   {o.option && ` (${o.option})`} · ₹{o.amount / 100}
+                  <Link href={`/receipt/order/${o.id}`} className="ml-3 text-g-blue hover:underline">
+                    Receipt
+                  </Link>
                 </span>
                 {o.status === "paid" ? (
                   <span className="flex items-center gap-3">

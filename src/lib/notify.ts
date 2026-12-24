@@ -12,7 +12,7 @@ import { mailReminders } from "@/lib/ticket-mail";
 
 const isConfigured = () => Boolean(process.env.TELEGRAM_BOT_TOKEN || process.env.DISCORD_WEBHOOK_URL || isEmailConfigured());
 
-async function broadcast(text: string) {
+export async function broadcast(text: string) {
   const webhook = process.env.DISCORD_WEBHOOK_URL;
   if (webhook) {
     // No mentions: an event title can never ping @everyone.

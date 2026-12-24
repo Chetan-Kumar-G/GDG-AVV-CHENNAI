@@ -81,6 +81,9 @@ async function Content({ params }: { params: PageProps<"/events/[slug]">["params
       {!past && e.status !== "cancelled" && (
         <div className="mt-6">
           <AddToCalendar event={e} />
+          <Link href={`/events/${e.slug}/volunteers`} className="mt-3 inline-block text-sm text-g-blue hover:underline">
+            Club members: volunteer at this event →
+          </Link>
         </div>
       )}
       {e.summary && <p className="mt-8 text-lg text-ink/80">{e.summary}</p>}

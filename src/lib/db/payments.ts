@@ -23,6 +23,7 @@ export const getPayment = async (orderId: string) => fromDoc<PaymentRecord>(awai
 export const listEventPayments = async (eventId: string) =>
   fromDocs<PaymentRecord>((await payments().where("eventId", "==", eventId).get()).docs);
 
+export const listUserPayments = async (userId: string) => fromDocs<PaymentRecord>((await payments().where("userId", "==", userId).get()).docs);
 export const listAllPayments = async () => fromDocs<PaymentRecord>((await payments().get()).docs);
 
 /** True once money has been taken for this event, so it can't just be deleted. */

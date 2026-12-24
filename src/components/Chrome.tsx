@@ -58,6 +58,9 @@ export function Nav({ visible, account }: { visible: boolean; account?: React.Re
           <Link href="/ask" className="btn-glass hidden sm:inline-flex">
             Ask AI
           </Link>
+          <Link href="/store" className="btn-glass hidden sm:inline-flex">
+            Store
+          </Link>
           <Link href="/team" className="btn-glass hidden sm:inline-flex">
             Team
           </Link>

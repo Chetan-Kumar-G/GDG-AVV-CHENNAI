@@ -15,7 +15,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { createOrder, razorpayKeys, validPaymentSignature } from "@/lib/razorpay";
 import { site } from "@/lib/site";
 
-type Checkout = { key: string; order_id: string; amount: number; currency: "INR"; name: string; description: string; prefill: { name: string; email: string } };
+export type Checkout = { key: string; order_id: string; amount: number; currency: "INR"; name: string; description: string; prefill: { name: string; email: string } };
 
 /** Holds a seat and opens an order. The price always comes from the database, never the browser. */
 export async function startPayment(eventId: string, fields: Record<string, string> = {}): Promise<{ error: string } | { checkout: Checkout }> {

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import QRCode from "qrcode";
+import { confirmPayment, startPayment } from "@/app/actions/payments";
 import { cancelRsvp } from "@/app/actions/rsvp";
 import SignupFields from "./SignupFields";
 import SignupForm from "./SignupForm";
@@ -60,7 +61,12 @@ export default async function RsvpPanel({ event }: { event: ClubEvent }) {
               <p className="font-medium">Sold out.</p>
             ) : (
               <>
-                <PayButton eventId={event.id} label={`Pay ₹${event.price} and register`}>
+                <PayButton
+                  start={startPayment.bind(null, event.id)}
+                  confirm={confirmPayment}
+                  label={`Pay ₹${event.price} and register`}
+                  cancelled="Payment cancelled. You haven't been charged, and your seat is held for a few minutes."
+                >
                   {fields}
                 </PayButton>
                 <p className="text-xs text-ink/50">

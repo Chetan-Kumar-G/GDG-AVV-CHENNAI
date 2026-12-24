@@ -38,6 +38,9 @@ function Header({ user }: { user: Member | null | undefined }) {
           <Link href="/projects" className="rounded-full px-3 py-1.5 hover:bg-ink/5">
             Projects
           </Link>
+          <Link href="/store" className="rounded-full px-3 py-1.5 hover:bg-ink/5">
+            Store
+          </Link>
           <Link href="/ask" className="rounded-full px-3 py-1.5 hover:bg-ink/5">
             Ask AI
           </Link>

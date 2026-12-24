@@ -1,6 +1,8 @@
 import { after } from "next/server";
 import { confirmPaid, getPayment, markRefunded } from "@/lib/db/payments";
 import { mailTicket } from "@/lib/ticket-mail";
+import { findByRazorpayOrder, markPaid, refundOrder } from "@/lib/db/swag";
+import { mailOrder } from "@/lib/swag-mail";
 import { readWebhook, validWebhookSignature } from "@/lib/razorpay";
 
 // Razorpay calls this when money moves, even if the person closed the page. Repeats are harmless.
@@ -24,8 +26,13 @@ export async function POST(req: Request) {
       await confirmPaid(news.orderId, news.paymentId);
       after(() => mailTicket(payment.eventId, payment.userId));
     }
+    const order = payment ? null : await findByRazorpayOrder(news.orderId);
+    if (order && order.amount === news.amount) {
+      await markPaid(order.id, news.paymentId);
+      after(() => mailOrder(order));
+    }
   } else if (news?.type === "refunded") {
-    await markRefunded(news.paymentId);
+    if (!(await markRefunded(news.paymentId))) await refundOrder(news.paymentId);
   }
   return new Response(null, { status: 200 });
 }

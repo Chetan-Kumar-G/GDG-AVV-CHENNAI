@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { confirmPayment, startPayment } from "@/app/actions/payments";
+import type { Checkout } from "@/app/actions/payments";
 import type { FormState } from "@/lib/forms";
 import { FormMessage } from "./ui";
 
@@ -30,25 +30,34 @@ function loadCheckout() {
   });
 }
 
-export default function PayButton({ eventId, label, children }: { eventId: string; label: string; children?: React.ReactNode }) {
+type Props = {
+  /** Server actions: one opens an order, the other checks the payment. */
+  start: (fields: Record<string, string>) => Promise<{ error: string } | { checkout: Checkout }>;
+  confirm: (orderId: string, paymentId: string, signature: string) => Promise<FormState>;
+  label: string;
+  cancelled: string;
+  children?: React.ReactNode;
+};
+
+export default function PayButton({ start: open, confirm, label, cancelled, children }: Props) {
   const [state, setState] = useState<FormState>({});
-  const [busy, start] = useTransition();
+  const [busy, run] = useTransition();
 
   const pay = (fields: Record<string, string>) =>
-    start(async () => {
+    run(async () => {
       setState({});
       if (!(await loadCheckout())) return setState({ error: "Couldn't load the payment window. Check your connection." });
-      const res = await startPayment(eventId, fields);
+      const res = await open(fields);
       if ("error" in res) return setState({ error: res.error });
       let failure = "";
       const checkout = new window.Razorpay!({
         ...res.checkout,
         handler: (r: Reply) =>
-          start(async () => setState(await confirmPayment(r.razorpay_order_id, r.razorpay_payment_id, r.razorpay_signature))),
+          run(async () => setState(await confirm(r.razorpay_order_id, r.razorpay_payment_id, r.razorpay_signature))),
         // Closed without paying. The window lets them retry after a failure, so report that here.
         modal: {
           ondismiss: () =>
-            setState({ error: failure || "Payment cancelled. You haven't been charged, and your seat is held for a few minutes." }),
+            setState({ error: failure || cancelled }),
         },
       });
       checkout.on("payment.failed", (r) => {

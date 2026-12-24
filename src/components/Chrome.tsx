@@ -8,7 +8,7 @@ import Logo from "./Logo";
 import { site } from "@/lib/site";
 
 // Fixed UI around the page: top nav and bottom progress bar.
-export function Nav({ visible }: { visible: boolean }) {
+export function Nav({ visible, account }: { visible: boolean; account?: React.ReactNode }) {
   const root = useRef<HTMLElement>(null);
 
   useGSAP(
@@ -61,9 +61,7 @@ export function Nav({ visible }: { visible: boolean }) {
           <Link href="/team" className="btn-glass hidden sm:inline-flex">
             Team
           </Link>
-          <Link href="/login" className="btn-glass hidden md:inline-flex">
-            Sign in
-          </Link>
+          {account}
           {site.ticketsOpen && (
             <Link href="/book" className="btn-glass btn-glass--dark">
               Book ticket

@@ -7,6 +7,8 @@ import { confirmPaid, getPayment, saveOrder } from "@/lib/db/payments";
 import { isId } from "@/lib/db/ids";
 import { cancelRsvp, getRsvp, holdSeat } from "@/lib/db/rsvps";
 import { parseSignup } from "@/lib/registration";
+import { couponPercent } from "@/lib/db/content";
+import { cleanCode, priceFor } from "@/lib/pricing";
 import { mailTicket } from "@/lib/ticket-mail";
 import { getEventById } from "@/lib/events-data";
 import { eventEnd } from "@/lib/events";
@@ -31,6 +33,9 @@ export async function startPayment(eventId: string, fields: Record<string, strin
     }
     const given = Object.fromEntries(Object.entries(Object(fields)).filter((e): e is [string, string] => typeof e[1] === "string"));
     const before = await getRsvp(eventId, me.id);
+    const code = cleanCode(given.coupon);
+    const off = code ? await couponPercent(code) : 0;
+    if (off === null) return { error: "That coupon code isn't valid." };
     const form = parseSignup(given, event, Boolean(before?.teamId) && !given.teamMode);
     if ("error" in form) return { error: form.error };
     const seat = await holdSeat(eventId, me.id, form.signup);
@@ -41,7 +46,7 @@ export async function startPayment(eventId: string, fields: Record<string, strin
     if (seat === "have") return { error: "You already have a place." };
     if (seat === "closed") return { error: "Sign-up isn't open for this event." };
 
-    const amount = event.price * 100;
+    const amount = priceFor(event, me.role, off) * 100;
     let orderId: string;
     try {
       orderId = await createOrder(amount, `${Date.now().toString(36)}-${me.id}`, { eventId, userId: me.id });

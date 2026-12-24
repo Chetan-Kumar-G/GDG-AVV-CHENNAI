@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { collectOrder } from "@/app/actions/swag";
 import ActionButton from "@/components/portal/ActionButton";
 import AdminTabs from "@/components/portal/AdminTabs";
@@ -39,7 +40,12 @@ async function Content() {
         <p className="mt-1 text-sm text-ink/60">₹{collected} from swag. Refunds are made in the Razorpay dashboard.</p>
 
         <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5">
-          <h2 className="text-lg font-semibold">Orders</h2>
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold">Orders</h2>
+            <Link href="/admin/store/scan" className="rounded-full bg-ink px-4 py-2 text-sm font-medium text-surface">
+              Scan pickups
+            </Link>
+          </div>
           <ul className="mt-3 divide-y divide-ink/5 text-sm">
             {orders.length === 0 && <li className="py-4 text-ink/50">No orders yet.</li>}
             {orders.map((o) => (
@@ -75,7 +81,7 @@ async function Content() {
               <div className="mt-4">
                 <ProductForm
                   product={{
-                    id: p.id, name: p.name, description: p.description, imageUrl: p.imageUrl, price: p.price, active: p.active,
+                    id: p.id, name: p.name, description: p.description, imageUrl: p.imageUrl, price: p.price, memberPrice: p.memberPrice, active: p.active,
                     sizes: formatOptions(p.options),
                     stock: p.options.length === 1 && !p.options[0].label ? p.options[0].stock : null,
                   }}

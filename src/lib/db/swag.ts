@@ -1,6 +1,7 @@
 // Swag: what's for sale, and who has ordered. Orders are money records, so they are never deleted
 // once a Razorpay order exists. Stock is counted from the orders, so there is no counter to drift.
 import { randomInt } from "node:crypto";
+import { priceFor } from "../pricing.ts";
 import { remaining, type Option } from "../swag.ts";
 import { db, fromDoc, fromDocs } from "./firestore.ts";
 
@@ -10,6 +11,7 @@ export type ProductRecord = {
   description: string;
   imageUrl: string;
   price: number; // rupees
+  memberPrice?: number; // rupees, for club members
   options: Option[];
   active: boolean; // shown in the store
   createdAt: Date;
@@ -52,6 +54,7 @@ export async function saveProduct(id: string | null, data: Omit<ProductRecord, "
   return id;
 }
 
+export const getOrder = async (id: string) => fromDoc<SwagOrderRecord>(await orders().doc(id).get());
 export const listOrders = async () => fromDocs<SwagOrderRecord>((await orders().get()).docs);
 export const listProductOrders = async (productId: string) => fromDocs<SwagOrderRecord>((await orders().where("productId", "==", productId).get()).docs);
 export const listUserOrders = async (userId: string) => fromDocs<SwagOrderRecord>((await orders().where("userId", "==", userId).get()).docs);
@@ -61,7 +64,7 @@ const findOne = async (field: "razorpayOrderId" | "paymentId", value: string) =>
 export const findByRazorpayOrder = (id: string) => findOne("razorpayOrderId", id);
 
 /** Sets stock aside for someone about to pay. The price comes from the database. */
-export async function reserve(productId: string, userId: string, option: string, qty: number) {
+export async function reserve(productId: string, userId: string, option: string, qty: number, buyer = { role: "guest", percentOff: 0 }) {
   return db().runTransaction(async (tx) => {
     const product = (await tx.get(products().doc(productId))).data() as ProductRecord | undefined;
     const chosen = product?.options.find((o) => o.label === option);
@@ -77,7 +80,7 @@ export async function reserve(productId: string, userId: string, option: string,
     if (left !== null && left < qty) return "sold-out" as const;
 
     const ref = orders().doc();
-    const amount = product.price * qty * 100;
+    const amount = priceFor(product, buyer.role, buyer.percentOff) * qty * 100;
     earlier.forEach((d) => tx.update(d.ref, { holdUntil: new Date(now) }));
     tx.create(ref, {
       productId, productName: product.name, userId, option, qty, amount, status: "created",

@@ -4,6 +4,8 @@ import { site } from "@/lib/site";
 import LoginForm from "./LoginForm";
 import GoogleButton from "./GoogleButton";
 import { googleSignInEnabled } from "@/lib/firebase-client";
+import { isEmailConfigured } from "@/lib/email";
+import { siteUrl } from "@/lib/links";
 
 export const metadata = { title: `Sign in · ${site.chapter}` };
 
@@ -29,7 +31,13 @@ export default function LoginPage() {
           <LoginForm />
         </div>
         <p className="mt-6 text-center text-xs text-ink/50">
-          Forgot your password? Ask a club admin to reset it.
+          {isEmailConfigured() && siteUrl ? (
+            <Link href="/forgot-password" className="underline hover:text-ink">
+              Forgot your password?
+            </Link>
+          ) : (
+            "Forgot your password? Ask a club admin to reset it."
+          )}
           <br />
           By signing in you agree to the{" "}
           <Link href="/terms" className="underline hover:text-ink">

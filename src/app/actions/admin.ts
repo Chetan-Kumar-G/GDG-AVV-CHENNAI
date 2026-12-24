@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
 import { isId } from "@/lib/db/ids";
+import { logAction } from "@/lib/db/audit";
 import { createUser, deleteUser, getUser, updateUser } from "@/lib/db/users";
 import { requireAdmin } from "@/lib/auth/dal";
 import { generateTempPassword, hashPassword } from "@/lib/auth/password";
@@ -11,7 +12,7 @@ import { dbErrorState, formObject, fromZod, memberAdminSchema, type FormState } 
 // Every action re-checks admin rights against the database. Never trust the page that called it.
 
 export async function createMember(_prev: FormState, fd: FormData): Promise<FormState> {
-  await requireAdmin();
+  const me = await requireAdmin();
   const parsed = memberAdminSchema.safeParse(formObject(fd));
   if (!parsed.success) return fromZod(parsed.error);
 
@@ -22,6 +23,7 @@ export async function createMember(_prev: FormState, fd: FormData): Promise<Form
       passwordHash: await hashPassword(password),
       mustChangePassword: true,
     });
+    await logAction(me, `Added ${parsed.data.name} as ${parsed.data.role}`);
   } catch (err) {
     return dbErrorState(err);
   }
@@ -55,6 +57,7 @@ export async function updateMember(id: string, _prev: FormState, fd: FormData): 
       // A new role or email means their old session should not keep working.
       { bumpSession: roleChanged || emailChanged, keepAdmin: true }
     );
+    await logAction(me, roleChanged ? `Changed ${target.name} from ${target.role} to ${parsed.data.role}` : `Edited ${target.name}`);
   } catch (err) {
     return dbErrorState(err);
   }
@@ -64,7 +67,7 @@ export async function updateMember(id: string, _prev: FormState, fd: FormData): 
 
 /** Turns a Google sign-up into a club member. */
 export async function promoteToMember(id: string): Promise<FormState> {
-  await requireAdmin();
+  const me = await requireAdmin();
   if (!isId(id)) return { error: "Unknown account." };
   try {
     const done = await updateUser(
@@ -73,6 +76,7 @@ export async function promoteToMember(id: string): Promise<FormState> {
       { bumpSession: true, when: (u) => u.role === "guest" && u.status === "active" }
     );
     if (!done) return { error: "Only an active sign-up can be made a member." };
+    await logAction(me, `Made ${(await getUser(id))?.name} a member`);
   } catch (err) {
     return dbErrorState(err);
   }
@@ -81,7 +85,7 @@ export async function promoteToMember(id: string): Promise<FormState> {
 }
 
 export async function resetMemberPassword(id: string): Promise<FormState> {
-  await requireAdmin();
+  const me = await requireAdmin();
   if (!isId(id)) return { error: "Unknown member." };
   try {
     const target = await getUser(id);
@@ -92,6 +96,7 @@ export async function resetMemberPassword(id: string): Promise<FormState> {
       { passwordHash: await hashPassword(password), mustChangePassword: true, hasPassword: true },
       { bumpSession: true }
     );
+    await logAction(me, `Reset ${target.name}'s password`);
     refresh();
     return {
       ok: "Password reset. They must set a new one after signing in.",
@@ -117,6 +122,7 @@ export async function setMemberStatus(id: string, status: "active" | "removed"):
   } catch (err) {
     return dbErrorState(err);
   }
+  await logAction(me, `${status === "removed" ? "Removed" : "Restored"} ${(await getUser(id))?.name}`);
   refresh();
   return { ok: status === "removed" ? "Member removed from the website and signed out." : "Member restored." };
 }
@@ -130,6 +136,7 @@ export async function deleteMember(id: string): Promise<FormState> {
     if (!target) return { error: "Member not found." };
     if (target.status !== "removed") return { error: "Remove the member first, then delete." };
     await deleteUser(id);
+    await logAction(me, `Permanently deleted ${target.name}`);
   } catch (err) {
     return dbErrorState(err);
   }

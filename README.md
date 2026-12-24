@@ -422,3 +422,13 @@ address there, then set `BREVO_API_KEY` and `EMAIL_FROM`. Without both, no email
 `/store` sells club merchandise through the same Razorpay keys as paid events. Add items under **Admin > Store**
 (sizes and stock as `S:10, M:15`). Buyers get a pickup code; mark the order collected when you hand it over.
 Unpaid orders hold stock for 15 minutes. Refunds are made in the Razorpay dashboard and return the stock.
+
+## More features
+
+- **Join a team** (`/apply`): signed-in non-members apply; accept or reject under Admin > Applications.
+- **Member prices and coupons:** set a member price on an event or store item; make codes under Admin > Content.
+- **Sponsors and resources** (`/sponsors`, `/resources`): managed under Admin > Content.
+- **Pickup scanning:** Admin > Store > Scan pickups reads the QR code on a buyer's order.
+- **Forgot password:** appears on the sign-in page once Brevo email and `NEXT_PUBLIC_SITE_URL` are set.
+- **Activity** (Admin > Activity): who changed members, events, store items and content.
+- **Contact and delivery pages:** set `contactEmail` and `contactPhone` in `src/lib/site.ts`.

@@ -87,6 +87,7 @@ export default function EventForm({ event, members }: { event?: ClubEvent; membe
         hint="Empty means free. Paid sign-up needs Razorpay set up (see the README)."
         error={e.price}
       />
+      <Field label="Member price (₹)" name="memberPrice" type="number" min={0} defaultValue={event?.memberPrice || ""} hint="Optional. What club members pay instead." error={e.memberPrice} />
       <Field
         label="Seats"
         name="capacity"

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { checkInByCode } from "@/app/actions/rsvp";
 import PortalHeader from "@/components/portal/PortalHeader";
 import TicketScanner from "@/components/portal/TicketScanner";
 import { requireMember } from "@/lib/auth/dal";
@@ -32,7 +33,7 @@ async function Content({ params }: { params: PageProps<"/events/[slug]/scan">["p
           ← Attendees
         </Link>
         <h1 className="mb-5 mt-3 text-2xl font-semibold tracking-tight">Scan tickets: {event.title}</h1>
-        <TicketScanner eventId={event.id} />
+        <TicketScanner check={checkInByCode.bind(null, event.id)} kind="ticket" />
       </main>
     </>
   );

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
+import QRCode from "qrcode";
 import { confirmSwagPayment, startSwagPayment } from "@/app/actions/swag";
 import PayButton from "@/components/portal/PayButton";
 import PortalHeader from "@/components/portal/PortalHeader";
@@ -9,6 +10,7 @@ import { optionalUser } from "@/lib/auth/dal";
 import { isDbConfigured } from "@/lib/db/firestore";
 import { listOrders, listProducts, listUserOrders } from "@/lib/db/swag";
 import { razorpayKeys } from "@/lib/razorpay";
+import { priceFor } from "@/lib/pricing";
 import { site } from "@/lib/site";
 import { MAX_PER_ORDER, remaining } from "@/lib/swag";
 
@@ -59,8 +61,11 @@ async function Content() {
                   {o.option && ` (${o.option})`} · ₹{o.amount / 100}
                 </span>
                 {o.status === "paid" ? (
-                  <span>
-                    Pickup code <span className="font-mono text-base font-semibold tracking-widest">{o.pickupCode}</span>
+                  <span className="flex items-center gap-3">
+                    <span>
+                      Pickup code <span className="font-mono text-base font-semibold tracking-widest">{o.pickupCode}</span>
+                    </span>
+                    <PickupQr id={o.id} />
                   </span>
                 ) : (
                   <span className="text-ink/50">{o.status === "collected" ? "Collected" : "Refunded"}</span>
@@ -86,7 +91,8 @@ async function Content() {
               )}
               <div>
                 <h2 className="text-lg font-semibold">{p.name}</h2>
-                <p className="text-xl font-semibold">₹{p.price}</p>
+                <p className="text-xl font-semibold">₹{priceFor(p, user?.role ?? "guest")}</p>
+                {p.memberPrice ? <p className="text-xs text-ink/60">{user && user.role !== "guest" ? `Member price. Others pay ₹${p.price}.` : `Members pay ₹${p.memberPrice}.`}</p> : null}
                 {p.description && <p className="mt-1 whitespace-pre-line text-sm text-ink/70">{p.description}</p>}
               </div>
               <div className="mt-auto">
@@ -130,6 +136,7 @@ async function Content() {
                         </select>
                       </label>
                     </div>
+                    <input name="coupon" placeholder="Coupon code (optional)" aria-label="Coupon code" maxLength={20} className={`${select} uppercase`} />
                   </PayButton>
                 )}
               </div>
@@ -139,4 +146,10 @@ async function Content() {
       </ul>
     </>
   );
+}
+
+async function PickupQr({ id }: { id: string }) {
+  const src = await QRCode.toDataURL(`swag:${id}`, { width: 240, margin: 2 });
+  // eslint-disable-next-line @next/next/no-img-element -- a data URL, nothing to optimise
+  return <img src={src} alt="Pickup QR code" width={120} height={120} className="rounded-xl" />;
 }

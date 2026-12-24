@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
 import { isId } from "@/lib/db/ids";
+import { logAction } from "@/lib/db/audit";
 import { z } from "zod";
 import * as eventsDb from "@/lib/db/events";
 import * as tasksDb from "@/lib/db/tasks";
@@ -58,6 +59,11 @@ const eventSchema = z
       .refine((v) => v === "" || (/^\d{1,5}$/.test(v) && Number(v) > 0), "Enter a number, or leave empty")
       .transform((v) => (v ? Number(v) : null)),
     price: z
+      .string()
+      .trim()
+      .refine((v) => v === "" || (/^\d{1,5}$/.test(v) && Number(v) <= 50000), "Whole rupees, up to 50000")
+      .transform((v) => Number(v || 0)),
+    memberPrice: z
       .string()
       .trim()
       .refine((v) => v === "" || (/^\d{1,5}$/.test(v) && Number(v) <= 50000), "Whole rupees, up to 50000")
@@ -145,6 +151,7 @@ export async function createEvent(_prev: FormState, fd: FormData): Promise<FormS
     if (!(await assertActiveMember(parsed.data.lead))) return { error: "Pick an active member as lead.", fieldErrors: { lead: "Not an active member" } };
     id = await eventsDb.createEvent({ ...parsed.data, createdBy: me.id }, slugify(parsed.data.title));
     await publish(id);
+    await logAction(me, `Created event ${parsed.data.title} (${parsed.data.status})`);
   } catch (err) {
     return dbErrorState(err);
   }
@@ -152,7 +159,7 @@ export async function createEvent(_prev: FormState, fd: FormData): Promise<FormS
 }
 
 export async function updateEvent(id: string, _prev: FormState, fd: FormData): Promise<FormState> {
-  await requireAdmin();
+  const me = await requireAdmin();
   if (!isId(id)) return { error: "Unknown event." };
   const parsed = eventSchema.safeParse(formObject(fd));
   if (!parsed.success) return fromZod(parsed.error);
@@ -162,6 +169,7 @@ export async function updateEvent(id: string, _prev: FormState, fd: FormData): P
     await fillFromWaitlist(id);
     after(() => mailPromoted(id));
     await publish(id);
+    await logAction(me, `Edited event ${parsed.data.title} (${parsed.data.status})`);
   } catch (err) {
     return dbErrorState(err);
   }
@@ -170,11 +178,13 @@ export async function updateEvent(id: string, _prev: FormState, fd: FormData): P
 }
 
 export async function deleteEvent(id: string): Promise<FormState> {
-  await requireAdmin();
+  const me = await requireAdmin();
   if (!isId(id)) return { error: "Unknown event." };
   try {
     if (await hasPayments(id)) return { error: "People have paid for this event. Set it to Cancelled and refund them instead." };
+    const title = (await getEventById(id))?.title ?? id;
     await eventsDb.deleteEvent(id);
+    await logAction(me, `Deleted event ${title}`);
     await removeFromCalendar(id).catch(logAs("[calendar]"));
   } catch (err) {
     return dbErrorState(err);

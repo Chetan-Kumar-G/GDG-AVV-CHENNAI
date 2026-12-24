@@ -5,6 +5,10 @@ import { refresh } from "next/cache";
 import { after } from "next/server";
 import { z } from "zod";
 import { requireAdmin, requireUser } from "@/lib/auth/dal";
+import { logAction } from "@/lib/db/audit";
+import { couponPercent } from "@/lib/db/content";
+import { cleanCode } from "@/lib/pricing";
+import { getUser } from "@/lib/db/users";
 import { isId } from "@/lib/db/ids";
 import * as swag from "@/lib/db/swag";
 import { dbErrorState, formObject, fromZod, optionalUrl, type FormState } from "@/lib/forms";
@@ -25,7 +29,10 @@ export async function startSwagPayment(productId: string, fields: Record<string,
   if (!Number.isInteger(qty) || qty < 1 || qty > MAX_PER_ORDER) return { error: `Choose between 1 and ${MAX_PER_ORDER}.` };
   try {
     if (!(await rateLimit("pay", me.id, 10, 10 * 60))) return { error: "Slow down a little, and try again in a few minutes." };
-    const held = await swag.reserve(productId, me.id, option, qty);
+    const code = cleanCode(fields?.coupon);
+    const off = code ? await couponPercent(code) : 0;
+    if (off === null) return { error: "That coupon code isn't valid." };
+    const held = await swag.reserve(productId, me.id, option, qty, { role: me.role, percentOff: off });
     if (held === "closed") return { error: "That item isn't on sale." };
     if (held === "sold-out") return { error: "Sorry, there aren't that many left." };
 
@@ -76,13 +83,14 @@ const productSchema = z.object({
   description: z.string().trim().max(500),
   imageUrl: optionalUrl,
   price: z.coerce.number("Enter a price").int("Whole rupees").min(1, "At least ₹1").max(50000),
+  memberPrice: z.string().trim().regex(/^\d{0,5}$/, "Whole rupees, or leave empty").transform((v) => Number(v || 0)),
   sizes: z.string().trim().max(300),
   stock: z.string().trim().regex(/^\d{0,5}$/, "Enter a number, or leave empty"),
   active: z.string().optional(),
 });
 
 export async function saveProduct(id: string | null, _prev: FormState, fd: FormData): Promise<FormState> {
-  await requireAdmin();
+  const me = await requireAdmin();
   if (id && !isId(id)) return { error: "Unknown item." };
   const parsed = productSchema.safeParse(formObject(fd));
   if (!parsed.success) return fromZod(parsed.error);
@@ -91,6 +99,7 @@ export async function saveProduct(id: string | null, _prev: FormState, fd: FormD
   if (options === "bad") return { error: "Please fix the highlighted fields.", fieldErrors: { sizes: "Write them like S:10, M:10, L:5" } };
   try {
     await swag.saveProduct(id, { ...rest, active: active === "on", options: options ?? [{ label: "", stock: stock ? Number(stock) : null }] });
+    await logAction(me, `${id ? "Edited" : "Added"} store item ${rest.name} (₹${rest.price})`);
   } catch (err) {
     return dbErrorState(err);
   }
@@ -100,13 +109,31 @@ export async function saveProduct(id: string | null, _prev: FormState, fd: FormD
 }
 
 export async function collectOrder(id: string): Promise<FormState> {
-  await requireAdmin();
+  const me = await requireAdmin();
   if (!isId(id)) return { error: "Unknown order." };
   try {
     if (!(await swag.markCollected(id))) return { error: "That order isn't waiting for pickup." };
+    await logAction(me, `Marked order ${id} as collected`);
   } catch (err) {
     return dbErrorState(err);
   }
   refresh();
   return { ok: "Marked as collected." };
+}
+
+/** The scanner's version: says what to hand over. */
+export async function handOverOrder(id: string): Promise<FormState> {
+  const me = await requireAdmin();
+  if (!isId(id)) return { error: "Unknown order." };
+  try {
+    const order = await swag.getOrder(id);
+    if (!order) return { error: "No such order." };
+    const who = (await getUser(order.userId))?.name ?? "Deleted account";
+    const item = `${order.qty} × ${order.productName}${order.option ? ` (${order.option})` : ""}`;
+    if (!(await swag.markCollected(id))) return { error: `${who}: ${item} is ${order.status === "collected" ? "already collected" : "not paid for"}.` };
+    await logAction(me, `Handed ${item} to ${who}`);
+    return { ok: `Give ${who}: ${item}` };
+  } catch (err) {
+    return dbErrorState(err);
+  }
 }

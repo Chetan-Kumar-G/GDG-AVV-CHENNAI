@@ -13,6 +13,10 @@ import { razorpayKeys } from "@/lib/razorpay";
 import PayButton from "./PayButton";
 import { siteUrl } from "@/lib/links";
 import ActionButton from "./ActionButton";
+import ChangeSeatForm from "./ChangeSeatForm";
+import SeatChooser from "./SeatChooser";
+import SeatCount from "./SeatCount";
+import { seatPlan } from "@/lib/venues";
 import FeedbackForm from "./FeedbackForm";
 
 async function origin() {
@@ -32,7 +36,16 @@ export default async function RsvpPanel({ event }: { event: ClubEvent }) {
   const mine = user ? await getRsvp(event.id, user.id) : null;
   const left = event.capacity ? Math.max(0, event.capacity - event.going) : null;
   if (past && !mine?.checkedInAt) return null;
-  const fields = <SignupFields questions={event.questions} teamSize={event.teamSize} answers={mine?.answers} team={mine?.teamName} />;
+  const plan = seatPlan(event);
+  const seats = { going: event.going, capacity: event.capacity, taken: event.takenSeats, mine: mine?.seat ?? "" };
+  // Signing up (or still paying): the seat map goes inside whichever form they'll send.
+  const booking = !mine || mine.status === "held";
+  const fields = (
+    <>
+      {user && booking && plan && (left !== 0 || mine) && <SeatChooser eventId={event.id} plan={plan} first={seats} />}
+      <SignupFields questions={event.questions} teamSize={event.teamSize} answers={mine?.answers} team={mine?.teamName} />
+    </>
+  );
 
   return (
     <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5">
@@ -50,10 +63,9 @@ export default async function RsvpPanel({ event }: { event: ClubEvent }) {
           {event.price > 0 && event.memberPrice > 0 && (
             <p className="text-xs text-ink/60">{user && user.role !== "guest" ? `Member price. Others pay ₹${event.price}.` : `Members pay ₹${event.memberPrice}.`}</p>
           )}
-          <p className="text-sm text-ink/60">
-            {event.going} going
-            {left === null ? "" : left > 0 ? ` · ${left} seat${left === 1 ? "" : "s"} left` : " · full"}
-          </p>
+          {/* The seat map shows its own live count. */}
+          {!(plan && booking && (left !== 0 || mine)) && <SeatCount eventId={event.id} first={seats} />}
+          {!user && plan && <SeatChooser eventId={event.id} plan={plan} first={seats} readOnly noCount />}
           {!user ? (
             <Link href="/login" className="inline-flex rounded-full bg-ink px-6 py-3 text-sm font-medium text-surface">
               Sign in to RSVP
@@ -95,6 +107,21 @@ export default async function RsvpPanel({ event }: { event: ClubEvent }) {
                 <p className="font-medium">You&apos;re on the waitlist. If someone drops out, your ticket appears here.</p>
               ) : (
                 <Ticket code={mine.code} />
+              )}
+              {plan && mine.status === "going" && (
+                <>
+                  <p className="text-sm">{mine.seat ? <>Your seat: <strong>{mine.seat}</strong></> : "You haven't chosen a seat yet."}</p>
+                  {!mine.checkedInAt && (
+                    <details open={!mine.seat}>
+                      <summary className="cursor-pointer text-sm text-g-blue">{mine.seat ? "Change seat" : "Choose a seat"}</summary>
+                      <div className="mt-3">
+                        <ChangeSeatForm eventId={event.id}>
+                          <SeatChooser eventId={event.id} plan={plan} first={seats} noCount />
+                        </ChangeSeatForm>
+                      </div>
+                    </details>
+                  )}
+                </>
               )}
               {mine.teamId && (
                 <p className="text-sm">

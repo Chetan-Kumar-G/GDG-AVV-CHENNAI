@@ -78,6 +78,7 @@ async function Content({ params }: { params: PageProps<"/events/[slug]/attendees
                 <span className="font-medium">{r.name}</span>
                 {r.status === "waitlist" && <span className="ml-2 text-xs text-ink/50">Waitlist</span>}
                 {r.status === "held" && <span className="ml-2 text-xs text-ink/50">Paying</span>}
+                {r.seat && <span className="ml-2 text-xs text-ink/50">Seat {r.seat}</span>}
                 {r.teamName && <span className="ml-2 text-xs text-ink/50">Team {r.teamName}</span>}
                 {r.answers?.map((a) => (
                   <span key={a.q} className="block text-xs text-ink/60">

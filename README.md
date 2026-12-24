@@ -462,3 +462,8 @@ Unpaid orders hold stock for 15 minutes. Refunds are made in the Razorpay dashbo
 - **Setup checklist:** the same page lists what is still missing.
 - **Backup:** download from the same page, about once a month. Restore with `node --env-file=.env.local scripts/restore.ts <file> --live`. Passwords are not in the file. For automatic backups, Firestore has scheduled backups on its paid plan.
 - **Error alerts:** errors are listed on the same page. To be told about them, set `ALERT_WEBHOOK_URL` (a private Discord or Slack channel), or `ALERT_EMAIL` with the Brevo settings. At most 20 alerts a day.
+
+## Seats and festivals
+
+- **Seat choice:** on an event, pick the kind of place and tick "Let people choose their seat". People choose on the event page, see the view from it, and the count of free seats updates live.
+- **Festival themes:** Christmas (15 Dec to 1 Jan), Pongal (12 to 17 Jan) and Onam (10 days before Thiruvonam to 3 days after) switch on by themselves. Visitors can turn them off. Preview any day with `?season=christmas`, `pongal` or `onam`. Onam dates are listed in `src/lib/season.ts`; check them each year.

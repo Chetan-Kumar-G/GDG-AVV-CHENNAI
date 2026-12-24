@@ -24,6 +24,7 @@ import { after } from "next/server";
 import { mailPromoted } from "@/lib/ticket-mail";
 import { hasPayments } from "@/lib/db/payments";
 import { fillFromWaitlist } from "@/lib/db/rsvps";
+import { isSeat, MAX_PER_ROW, MAX_ROWS, seatPlan, VENUES } from "@/lib/venues";
 import { isCalendarSyncConfigured, removeFromCalendar, syncAllEvents, syncEvent } from "@/lib/google-calendar";
 
 /* ---------- validation ---------- */
@@ -51,6 +52,10 @@ const eventSchema = z
       return d;
     }),
     venue: z.string().trim().max(120),
+    venueType: z.enum(["", ...VENUES.map((v) => v.key)]),
+    seatChoice: z.string().optional(),
+    seatRows: z.coerce.number().int().min(0).max(MAX_ROWS, `Up to ${MAX_ROWS} rows`),
+    seatsPerRow: z.coerce.number().int().min(0).max(MAX_PER_ROW, `Up to ${MAX_PER_ROW} in a row`),
     summary: z.string().trim().max(200, "Keep it under 200 characters"),
     description: z.string().trim().max(5000),
     posterUrl: optionalUrl,
@@ -91,6 +96,15 @@ const eventSchema = z
       .refine((v) => v.length <= 12 && v.every((u) => /^(https:\/\/\S+|\/api\/photo\/[A-Za-z0-9]{20})$/i.test(u)), "Up to 12 photos: uploaded ones, or links starting with https://"),
   })
   .refine((v) => !v.endsAt || !v.startsAt || v.endsAt > v.startsAt, { path: ["endsAt"], message: "Must be after the start" });
+
+/** Without seat choice the sizes are cleared; with it, there can't be more places than seats. */
+function withSeats({ seatChoice, ...data }: z.infer<typeof eventSchema>) {
+  const venue = VENUES.find((v) => v.key === data.venueType);
+  if (!seatChoice || !venue || venue.layout === "none") return { ...data, seatRows: 0, seatsPerRow: 0 };
+  const seatRows = data.seatRows || venue.rows;
+  const seatsPerRow = data.seatsPerRow || venue.perRow;
+  return { ...data, seatRows, seatsPerRow, capacity: Math.min(data.capacity ?? Infinity, seatRows * seatsPerRow) };
+}
 
 const taskSchema = z.object({
   title: z.string().trim().min(2, "Too short").max(140),
@@ -152,7 +166,7 @@ export async function createEvent(_prev: FormState, fd: FormData): Promise<FormS
   let id: string;
   try {
     if (!(await assertActiveMember(parsed.data.lead))) return { error: "Pick an active member as lead.", fieldErrors: { lead: "Not an active member" } };
-    id = await eventsDb.createEvent({ ...parsed.data, createdBy: me.id }, slugify(parsed.data.title));
+    id = await eventsDb.createEvent({ ...withSeats(parsed.data), createdBy: me.id }, slugify(parsed.data.title));
     await publish(id);
     await logAction(me, `Created event ${parsed.data.title} (${parsed.data.status})`);
   } catch (err) {
@@ -168,7 +182,12 @@ export async function updateEvent(id: string, _prev: FormState, fd: FormData): P
   if (!parsed.success) return fromZod(parsed.error);
   try {
     if (!(await assertActiveMember(parsed.data.lead))) return { error: "Pick an active member as lead.", fieldErrors: { lead: "Not an active member" } };
-    if (!(await eventsDb.updateEvent(id, parsed.data))) return { error: "Event not found." };
+    const data = withSeats(parsed.data);
+    const taken = Object.keys((await eventsDb.getEvent(id))?.seatMap ?? {});
+    if (taken.some((s) => !isSeat(s, seatPlan(data)))) {
+      return { error: "People have already chosen seats that this change would remove. Keep the seats at least as big." };
+    }
+    if (!(await eventsDb.updateEvent(id, data))) return { error: "Event not found." };
     await prunePhotos(id, parsed.data.photoUrls);
     await fillFromWaitlist(id);
     after(() => mailPromoted(id));

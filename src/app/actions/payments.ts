@@ -39,7 +39,9 @@ export async function startPayment(eventId: string, fields: Record<string, strin
     if (off === null) return { error: "That coupon code isn't valid." };
     const form = parseSignup(given, event, Boolean(before?.teamId) && !given.teamMode);
     if ("error" in form) return { error: form.error };
-    const seat = await holdSeat(eventId, me.id, form.signup);
+    const seat = await holdSeat(eventId, me.id, form.signup, given.seat);
+    if (seat === "no-seat") return { error: "Pick a seat." };
+    if (seat === "seat-taken") return { error: "Someone just took that seat. Pick another." };
     if (seat === "no-team") return { error: "Create a team or enter a team code." };
     if (seat === "bad-team") return { error: "No team has that code for this event." };
     if (seat === "team-full") return { error: "That team is already full." };
@@ -58,7 +60,7 @@ export async function startPayment(eventId: string, fields: Record<string, strin
       return { error: "Couldn't reach the payment service. You haven't been charged. Please try again." };
     }
     const held = await getRsvp(eventId, me.id);
-    const signup = { answers: held?.answers ?? [], ...(held?.teamId ? { teamId: held.teamId, teamName: held.teamName } : {}) };
+    const signup = { answers: held?.answers ?? [], ...(held?.seat ? { seat: held.seat } : {}), ...(held?.teamId ? { teamId: held.teamId, teamName: held.teamName } : {}) };
     await saveOrder(orderId, { eventId, userId: me.id, amount, signup });
     return {
       checkout: {

@@ -6,6 +6,7 @@ import { Field, FormMessage, SubmitButton, TextArea } from "@/components/portal/
 import { keepValues } from "@/lib/keep-values";
 import { EVENT_KINDS, type ClubEvent, type Person } from "@/lib/events";
 import { toDateTimeInput } from "@/lib/time";
+import { MAX_PER_ROW, MAX_ROWS, VENUES } from "@/lib/venues";
 
 const selectClass = "w-full rounded-xl border border-ink/10 bg-surface px-3.5 py-2.5 text-[15px]";
 
@@ -55,8 +56,31 @@ export default function EventForm({ event, members }: { event?: ClubEvent; membe
           error={e.startsAt}
         />
         <Field label="Ends (optional)" name="endsAt" type="datetime-local" defaultValue={toDateTimeInput(event?.endsAt ?? null)} error={e.endsAt} />
-        <Field label="Venue" name="venue" defaultValue={event?.venue} placeholder="Main Auditorium" error={e.venue} />
+        <Field label="Room name" name="venue" defaultValue={event?.venue} placeholder="Main Auditorium" error={e.venue} />
       </div>
+      <fieldset className="space-y-3 rounded-2xl p-4 ring-1 ring-ink/10">
+        <legend className="px-1 text-sm font-semibold">Place and seats</legend>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-ink/80">Kind of place</span>
+            <select name="venueType" defaultValue={event?.venueType ?? ""} className={selectClass}>
+              <option value="">Not decided</option>
+              {VENUES.map((v) => (
+                <option key={v.key} value={v.key}>
+                  {v.label}
+                  {v.rows ? ` (${v.rows} × ${v.perRow})` : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Field label="Rows" name="seatRows" type="number" min={1} max={MAX_ROWS} defaultValue={event?.seatRows || ""} hint="Empty uses the usual size" error={e.seatRows} />
+          <Field label="Seats per row" name="seatsPerRow" type="number" min={1} max={MAX_PER_ROW} defaultValue={event?.seatsPerRow || ""} error={e.seatsPerRow} />
+        </div>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="seatChoice" defaultChecked={Boolean(event?.seatRows)} />
+          Let people choose their seat (not for a sports ground, cafeteria or online)
+        </label>
+      </fieldset>
       <Field
         label="Short summary"
         name="summary"

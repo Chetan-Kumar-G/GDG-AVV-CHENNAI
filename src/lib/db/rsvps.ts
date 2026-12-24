@@ -4,6 +4,7 @@
 import { randomBytes, randomInt } from "node:crypto";
 import type { DocumentReference, Transaction } from "firebase-admin/firestore";
 import type { Answer, Signup, TeamChoice } from "../registration.ts";
+import { isSeat, seatPlan } from "../venues.ts";
 import { db, fromDoc, fromDocs } from "./firestore.ts";
 
 export type RsvpRecord = {
@@ -22,10 +23,24 @@ export type RsvpRecord = {
   answers?: Answer[];
   teamId?: string;
   teamName?: string;
+  seat?: string;
   mailed?: "going" | "waitlist"; // which ticket email they have had
 };
 
-type EventSeats = { status?: string; capacity?: number | null; goingCount?: number; price?: number; teamSize?: number };
+type SeatMap = Record<string, string>; // seat -> user id
+type EventSeats = {
+  status?: string; capacity?: number | null; goingCount?: number; price?: number; teamSize?: number;
+  venueType?: string; seatRows?: number; seatsPerRow?: number; seatMap?: SeatMap;
+};
+
+const without = (map: SeatMap, users: string[]) => Object.fromEntries(Object.entries(map).filter(([, id]) => !users.includes(id)));
+
+/** Puts someone in a seat, giving up any they had. Says why not, if they can't. */
+function sit(event: EventSeats, map: SeatMap, userId: string, seat: string) {
+  if (!isSeat(seat, seatPlan(event))) return "no-seat" as const;
+  if (map[seat] && map[seat] !== userId) return "seat-taken" as const;
+  return { ...without(map, [userId]), [seat]: userId };
+}
 
 export const HOLD_MINUTES = 15;
 
@@ -89,7 +104,7 @@ async function placeInTeam(tx: Transaction, eventId: string, userId: string, siz
 }
 
 /** Takes a seat, or a waitlist place if full. Null if the event isn't open. Safe to repeat. */
-export async function joinEvent(eventId: string, userId: string, signup: Signup = { answers: [] }) {
+export async function joinEvent(eventId: string, userId: string, signup: Signup = { answers: [] }, seat = "") {
   return db().runTransaction(async (tx) => {
     const event = (await tx.get(eventRef(eventId))).data() as EventSeats | undefined;
     const existing = (await tx.get(rsvpRef(eventId, userId))).data() as RsvpRecord | undefined;
@@ -98,11 +113,15 @@ export async function joinEvent(eventId: string, userId: string, signup: Signup 
 
     const going = event.goingCount ?? 0;
     const status = hasRoom(event, going) ? ("going" as const) : ("waitlist" as const);
+    // Someone joining the waitlist picks a seat once they have a place.
+    const choosing = status === "going" && seatPlan(event) !== null;
+    const seatMap = choosing ? sit(event, event.seatMap ?? {}, userId, seat) : null;
+    if (typeof seatMap === "string") return seatMap;
     const team = await placeInTeam(tx, eventId, userId, event.teamSize ?? 0, signup.team);
     if (typeof team === "string") return team;
     team.save();
-    tx.create(rsvpRef(eventId, userId), { ...newTicket(eventId, userId), ...team.fields, answers: signup.answers, status });
-    if (status === "going") tx.update(eventRef(eventId), { goingCount: going + 1 });
+    tx.create(rsvpRef(eventId, userId), { ...newTicket(eventId, userId), ...team.fields, answers: signup.answers, status, ...(seatMap ? { seat } : {}) });
+    if (status === "going") tx.update(eventRef(eventId), { goingCount: going + 1, ...(seatMap ? { seatMap } : {}) });
     return status;
   });
 }
@@ -111,7 +130,7 @@ export async function joinEvent(eventId: string, userId: string, signup: Signup 
  * Keeps a seat for someone about to pay. Unpaid holds that ran out are released here, when the
  * next person asks, so no timer is needed.
  */
-export async function holdSeat(eventId: string, userId: string, signup: Signup = { answers: [] }) {
+export async function holdSeat(eventId: string, userId: string, signup: Signup = { answers: [] }, seat = "") {
   return db().runTransaction(async (tx) => {
     const event = (await tx.get(eventRef(eventId))).data() as EventSeats | undefined;
     const mine = (await tx.get(rsvpRef(eventId, userId))).data();
@@ -127,15 +146,23 @@ export async function holdSeat(eventId: string, userId: string, signup: Signup =
     const keep = Boolean(mine?.teamId) && !signup.team;
     const team = room && !keep ? await placeInTeam(tx, eventId, userId, event.teamSize ?? 0, signup.team) : { fields: {}, save: () => {} };
     if (typeof team === "string") return team;
+    let seatMap = without(event.seatMap ?? {}, expired.map((d) => d.data().userId));
+    const choosing = room && seatPlan(event) !== null;
+    if (choosing) {
+      const next = sit(event, seatMap, userId, seat);
+      if (typeof next === "string") return next;
+      seatMap = next;
+    }
+    const chosen = choosing ? { seat } : {};
 
     expired.forEach((d) => tx.delete(d.ref));
     team.save();
-    if (mine) tx.update(rsvpRef(eventId, userId), { ...team.fields, answers: signup.answers, holdUntil });
+    if (mine) tx.update(rsvpRef(eventId, userId), { ...team.fields, ...chosen, answers: signup.answers, holdUntil });
     else if (room) {
-      tx.create(rsvpRef(eventId, userId), { ...newTicket(eventId, userId), ...team.fields, answers: signup.answers, status: "held", holdUntil });
+      tx.create(rsvpRef(eventId, userId), { ...newTicket(eventId, userId), ...team.fields, ...chosen, answers: signup.answers, status: "held", holdUntil });
       going += 1;
     } else result = "full";
-    tx.update(eventRef(eventId), { goingCount: going });
+    tx.update(eventRef(eventId), { goingCount: going, seatMap });
     return result;
   });
 }
@@ -159,8 +186,12 @@ export async function grantPaidSeat(eventId: string, userId: string, paymentRef:
       if (mine.status === "waitlist") tx.update(eventRef(eventId), { goingCount: (event.goingCount ?? 0) + 1 });
     } else {
       // The hold was released, so restore the answers and team saved with the order.
-      tx.create(rsvpRef(eventId, userId), { ...newTicket(eventId, userId), ...(payment.signup ?? {}), status: "going", paid: true });
-      tx.update(eventRef(eventId), { goingCount: (event.goingCount ?? 0) + 1 });
+      const { seat, ...signup } = payment.signup ?? {};
+      // Their old seat, if nobody has taken it since; otherwise they choose another.
+      const seatMap = seat ? sit(event, event.seatMap ?? {}, userId, seat) : null;
+      const kept = seatMap && typeof seatMap !== "string";
+      tx.create(rsvpRef(eventId, userId), { ...newTicket(eventId, userId), ...signup, ...(kept ? { seat } : {}), status: "going", paid: true });
+      tx.update(eventRef(eventId), { goingCount: (event.goingCount ?? 0) + 1, ...(kept ? { seatMap } : {}) });
     }
     return true;
   });
@@ -194,9 +225,23 @@ export async function cancelRsvp(eventId: string, userId: string, { force = fals
         tx.update(next.ref, { status: "going" });
         going += 1;
       }
-      tx.update(eventRef(eventId), { goingCount: going });
+      tx.update(eventRef(eventId), { goingCount: going, seatMap: without(event.seatMap ?? {}, [userId]) });
     }
     return true;
+  });
+}
+
+/** Picks or changes the seat of someone who already has a place. */
+export async function chooseSeat(eventId: string, userId: string, seat: string) {
+  return db().runTransaction(async (tx) => {
+    const event = (await tx.get(eventRef(eventId))).data() as EventSeats | undefined;
+    const mine = (await tx.get(rsvpRef(eventId, userId))).data();
+    if (!event || event.status !== "published" || !mine || mine.status !== "going" || mine.checkedInAt) return "closed" as const;
+    const seatMap = sit(event, event.seatMap ?? {}, userId, seat);
+    if (typeof seatMap === "string") return seatMap;
+    tx.update(rsvpRef(eventId, userId), { seat });
+    tx.update(eventRef(eventId), { seatMap });
+    return "done" as const;
   });
 }
 

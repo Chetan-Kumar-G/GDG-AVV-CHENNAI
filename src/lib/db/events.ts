@@ -24,6 +24,10 @@ export type EventRecord = {
   teamSize?: number; // 2 or more = people sign up in teams
   questions?: string[]; // asked at sign-up
   goingCount?: number;
+  venueType?: string; // a key from lib/venues
+  seatRows?: number; // set only when people choose their seat
+  seatsPerRow?: number;
+  seatMap?: Record<string, string>; // seat -> user id. Never send the ids to the browser.
   recap?: string;
   slidesUrl?: string;
   recordingUrl?: string;

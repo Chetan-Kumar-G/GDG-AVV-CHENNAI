@@ -440,3 +440,11 @@ Unpaid orders hold stock for 15 minutes. Refunds are made in the Razorpay dashbo
 - **Gallery** (`/gallery`): the photo links saved on events.
 - **Receipts:** linked from the profile and store orders. They are payment receipts, not tax invoices.
 - **Home screen app:** the site can be installed from the browser menu.
+
+## More features
+
+- **On-duty list:** Attendees page > On-duty list. Printable list of who was checked in, with roll numbers from their profiles.
+- **LinkedIn:** certificate holders get an "Add to LinkedIn" button.
+- **Photo upload:** on an event's admin page. Photos are shrunk in the browser and stored in Firestore.
+- **Find a team** (`/teams`), **study tracks** (`/learn`, managed under Admin > Community) and **live questions** (linked from an event around the day it runs).
+- **Money** (Admin > Money): spending and sponsor money, recorded by hand.

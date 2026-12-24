@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { siteUrl } from "@/lib/links";
 import { connection } from "next/server";
 import PrintButton from "@/components/portal/PrintButton";
+import { optionalUser } from "@/lib/auth/dal";
 import { isDbConfigured } from "@/lib/db/firestore";
 import { getEvent } from "@/lib/db/events";
 import { findByCertificate } from "@/lib/db/rsvps";
@@ -36,6 +37,18 @@ async function Content({ params }: { params: PageProps<"/certificate/[id]">["par
   // Printed copies carry their own way to be checked. Needs the site's public address.
   const qr = siteUrl ? await QRCode.toDataURL(`${siteUrl}/certificate/${id}`, { width: 200, margin: 1 }) : "";
 
+  // Only the person it belongs to is offered the button.
+  const mine = (await optionalUser())?.id === r.userId;
+  const linkedIn = `https://www.linkedin.com/profile/add?${new URLSearchParams({
+    startTask: "CERTIFICATION_NAME",
+    name: event.title,
+    organizationName: site.chapter,
+    issueYear: formatDate(event.startsAt.toISOString(), { year: "numeric" }),
+    issueMonth: formatDate(event.startsAt.toISOString(), { month: "numeric" }),
+    certId: id,
+    ...(siteUrl ? { certUrl: `${siteUrl}/certificate/${id}` } : {}),
+  })}`;
+
   return (
     <main className="mx-auto max-w-3xl px-4 py-10 print:max-w-none print:p-0">
       <article className="rounded-3xl border-8 border-double border-ink/20 bg-white px-8 py-16 text-center text-neutral-900 print:rounded-none">
@@ -58,6 +71,11 @@ async function Content({ params }: { params: PageProps<"/certificate/[id]">["par
       </article>
       <div className="mt-6 text-center print:hidden">
         <PrintButton />
+        {mine && (
+          <a href={linkedIn} target="_blank" rel="noopener noreferrer" className="ml-3 inline-block rounded-full px-6 py-3 text-sm font-medium ring-1 ring-ink/20">
+            Add to LinkedIn
+          </a>
+        )}
         <p className="mt-2 text-sm text-ink/60">Choose “Save as PDF” to download it. This page is the proof that it is genuine.</p>
       </div>
     </main>

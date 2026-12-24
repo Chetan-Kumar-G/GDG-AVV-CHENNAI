@@ -27,6 +27,7 @@ export type Member = {
   bio: string;
   phone: string;
   branch: string;
+  rollNumber: string;
   year: string;
   skills: string[];
   avatarUrl: string;
@@ -52,6 +53,7 @@ export function toMember(u: UserRecord): Member {
     bio: u.bio,
     phone: u.phone,
     branch: u.branch,
+    rollNumber: u.rollNumber ?? "",
     year: u.year,
     skills: u.skills,
     avatarUrl: u.avatarUrl,

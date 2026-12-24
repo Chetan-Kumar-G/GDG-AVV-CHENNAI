@@ -56,6 +56,9 @@ async function Content({ params }: { params: PageProps<"/events/[slug]/attendees
           <Link href={`/events/${event.slug}/scan`} className="text-g-blue hover:underline">
             Scan tickets with camera
           </Link>
+          <Link href={`/events/${event.slug}/attendance`} className="text-g-blue hover:underline">
+            On-duty list
+          </Link>
           <a href={`/events/${event.slug}/attendees/export`} download className="text-g-blue hover:underline">
             Download CSV
           </a>

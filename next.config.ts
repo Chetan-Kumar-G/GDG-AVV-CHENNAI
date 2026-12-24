@@ -39,7 +39,7 @@ const securityHeaders = [
 ];
 
 // Pages behind login should never show up in search results.
-const privatePaths = ["/login", "/change-password", "/dashboard/:path*", "/admin/:path*", "/events/:slug/board", "/events/:slug/attendees", "/events/:slug/scan", "/checkin/:path*", "/certificate/:path*", "/leaderboard"];
+const privatePaths = ["/login", "/change-password", "/dashboard/:path*", "/admin/:path*", "/events/:slug/board", "/events/:slug/attendees", "/events/:slug/scan", "/events/:slug/attendance", "/admin/money", "/checkin/:path*", "/certificate/:path*", "/leaderboard"];
 
 const nextConfig: NextConfig = {
   cacheComponents: true,

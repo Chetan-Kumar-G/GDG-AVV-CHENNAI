@@ -8,6 +8,7 @@ import AdminTabs from "@/components/portal/AdminTabs";
 import StatusBadge from "@/components/portal/StatusBadge";
 import { site } from "@/lib/site";
 import EventForm, { DeleteEventForm } from "../EventForm";
+import PhotoUploader from "../PhotoUploader";
 
 export const metadata = { title: `Edit event · ${site.chapter}` };
 
@@ -71,6 +72,12 @@ async function Content({
         <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5 sm:p-8">
           <h2 className="mb-5 text-lg font-semibold">Event details</h2>
           <EventForm event={event} members={leadOptions} />
+        </section>
+
+        <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5 sm:p-8">
+          <h2 className="text-lg font-semibold">Upload photos</h2>
+          <p className="mb-4 mt-1 text-sm text-ink/60">They show on the event page after it ends, and in the gallery.</p>
+          <PhotoUploader eventId={event.id} />
         </section>
 
         <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-g-red/20 sm:p-8">

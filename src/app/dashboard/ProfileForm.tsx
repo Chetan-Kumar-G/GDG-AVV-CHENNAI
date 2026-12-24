@@ -14,6 +14,7 @@ export default function ProfileForm({ user }: { user: Member }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Full name" name="name" defaultValue={user.name} required error={e.name} />
         <Field label="Phone" name="phone" type="tel" defaultValue={user.phone} error={e.phone} hint="Only admins see this" />
+        <Field label="Roll number" name="rollNumber" defaultValue={user.rollNumber} error={e.rollNumber} hint="Used on on-duty lists for events you attend" />
         <Field label="Branch / department" name="branch" defaultValue={user.branch} error={e.branch} />
         <Field label="Year" name="year" defaultValue={user.year} placeholder="e.g. 3rd year" error={e.year} />
       </div>

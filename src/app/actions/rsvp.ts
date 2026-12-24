@@ -43,6 +43,7 @@ export async function joinEvent(eventId: string, _prev: FormState, fd: FormData)
     const result = await rsvps.joinEvent(eventId, me.id, form.signup, fields.seat, fields.keepTogether === "on");
     if (!result) return { error: "Sign-up isn't open for this event." };
     if (TEAM_PROBLEMS[result]) return { error: TEAM_PROBLEMS[result] };
+    if (fields.noPhotos === "on") await rsvps.setNoPhotos(eventId, me.id, true);
     after(() => mailTicket(eventId, me.id));
   } catch (err) {
     return dbErrorState(err);
@@ -74,6 +75,19 @@ export async function toggleSignupAlert(eventId: string, on: boolean): Promise<F
     const event = await getEventById(eventId);
     if (on && (!event || event.status !== "published" || ended(event))) return { error: "This event isn't open." };
     await setWatching(eventId, me.id, on === true);
+  } catch (err) {
+    return dbErrorState(err);
+  }
+  refresh();
+  return {};
+}
+
+export async function setPhotoChoice(eventId: string, noPhotos: boolean): Promise<FormState> {
+  const me = await requireUser();
+  if (!isId(eventId)) return { error: "Unknown event." };
+  try {
+    if (!(await rateLimit("rsvp", me.id, 30, 10 * 60))) return slow;
+    if (!(await rsvps.setNoPhotos(eventId, me.id, noPhotos === true))) return { error: "You don't have a place at this event." };
   } catch (err) {
     return dbErrorState(err);
   }

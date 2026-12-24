@@ -1,0 +1,48 @@
+// Everything the club holds about one person, for them to download.
+import { db } from "./firestore.ts";
+
+// Secrets, and fields that only mean something to the server.
+const HIDE = new Set(["passwordHash", "sessionVersion", "firebaseUid", "code"]);
+
+function plain(v: unknown): unknown {
+  if (v && typeof v === "object") {
+    if ("toDate" in v) return (v as { toDate(): Date }).toDate().toISOString();
+    if (Array.isArray(v)) return v.map(plain);
+    return Object.fromEntries(Object.entries(v).filter(([k]) => !HIDE.has(k)).map(([k, x]) => [k, plain(x)]));
+  }
+  return v;
+}
+
+const BY_FIELD = {
+  signUps: ["rsvps", "userId"],
+  payments: ["payments", "userId"],
+  storeOrders: ["swagOrders", "userId"],
+  projects: ["projects", "ownerId"],
+  talkProposals: ["proposals", "userId"],
+  pollVotes: ["pollVotes", "userId"],
+  questions: ["questions", "userId"],
+  studyProgress: ["trackProgress", "userId"],
+  certificates: ["roleCerts", "userId"],
+  signupAlerts: ["signupWatchers", "userId"],
+  tasks: ["tasks", "assignee"],
+  borrowedEquipment: ["equipment", "loan.userId"],
+} as const;
+
+export async function collectMyData(userId: string) {
+  const col = (name: string) => db().collection(name);
+  const one = async (name: string) => plain((await col(name).doc(userId).get()).data() ?? null);
+  const lists = await Promise.all(
+    Object.entries(BY_FIELD).map(async ([label, [name, field]]) => [label, (await col(name).where(field, "==", userId).get()).docs.map((d) => plain(d.data()))] as const)
+  );
+  // Only which shifts, not who else is on them.
+  const shifts = (await col("shifts").where("userIds", "array-contains", userId).get()).docs.map((d) => ({ title: d.data().title, time: d.data().time }));
+  return {
+    profile: await one("users"),
+    teamApplication: await one("applications"),
+    lookingForTeam: await one("teamPosts"),
+    volunteerShifts: shifts,
+    ...Object.fromEntries(lists),
+  };
+}
+
+export const hasBorrowedEquipment = async (userId: string) => !(await db().collection("equipment").where("loan.userId", "==", userId).limit(1).get()).empty;

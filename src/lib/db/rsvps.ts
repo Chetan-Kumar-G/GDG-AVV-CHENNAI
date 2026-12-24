@@ -26,6 +26,7 @@ export type RsvpRecord = {
   teamName?: string;
   seat?: string;
   premium?: boolean; // paid the extra for a front row
+  noPhotos?: boolean; // asked not to have photos of them posted
   mailed?: "going" | "waitlist"; // which ticket email they have had
 };
 
@@ -80,6 +81,14 @@ export async function waitlistPlace(eventId: string, userId: string) {
   const found = await rsvps().where("eventId", "==", eventId).where("status", "==", "waitlist").get();
   const queue = found.docs.sort((a, b) => a.data().createdAt.toMillis() - b.data().createdAt.toMillis());
   return queue.findIndex((d) => d.data().userId === userId) + 1;
+}
+
+/** False if they have no place at this event. */
+export async function setNoPhotos(eventId: string, userId: string, noPhotos: boolean) {
+  const ref = rsvpRef(eventId, userId);
+  if (!(await ref.get()).exists) return false;
+  await ref.update({ noPhotos });
+  return true;
 }
 
 export async function getRsvpById(id: string) {

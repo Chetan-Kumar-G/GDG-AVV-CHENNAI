@@ -22,7 +22,7 @@ export async function GET(_req: Request, { params }: RouteContext<"/events/[slug
   const questions = [...new Set([...event.questions, ...rows.flatMap((r) => r.answers?.map((a) => a.q) ?? [])])];
 
   const table = [
-    ["Name", ...(admin ? ["Email", "Phone", "Roll number", "Branch", "Year"] : []), "Status", "Paid", "Checked in", "Seat", "Team", "Team code", ...questions],
+    ["Name", ...(admin ? ["Email", "Phone", "Roll number", "Branch", "Year"] : []), "Status", "Paid", "Checked in", "Seat", "Team", "Team code", "Photos", ...questions],
     ...rows.map((r) => {
       const u = people.get(r.userId);
       return [
@@ -34,6 +34,7 @@ export async function GET(_req: Request, { params }: RouteContext<"/events/[slug
         r.seat ?? "",
         r.teamName ?? "",
         r.teamId?.split("_")[1] ?? "",
+        r.noPhotos ? "do not post" : "",
         ...questions.map((q) => r.answers?.find((a) => a.q === q)?.a ?? ""),
       ];
     }),

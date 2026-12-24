@@ -19,6 +19,7 @@ import SeatCount from "./SeatCount";
 import { seatPlan } from "@/lib/venues";
 import FeedbackForm from "./FeedbackForm";
 import NotifyButton from "./NotifyButton";
+import PhotoChoice from "./PhotoChoice";
 import { isWatching } from "@/lib/db/watchers";
 import { isEmailConfigured } from "@/lib/email";
 import { ForgetTicket, SaveTicket } from "./OfflineTickets";
@@ -67,7 +68,7 @@ export default async function RsvpPanel({ event }: { event: ClubEvent }) {
   const fields = (
     <>
       {user && booking && plan && (left !== 0 || mine) && <SeatChooser eventId={event.id} plan={plan} first={seats} {...bands} />}
-      <SignupFields questions={event.questions} teamSize={event.teamSize} answers={mine?.answers} team={mine?.teamName} together={Boolean(plan) && event.price === 0} />
+      <SignupFields questions={event.questions} teamSize={event.teamSize} answers={mine?.answers} team={mine?.teamName} together={Boolean(plan) && event.price === 0} noPhotos={mine?.noPhotos} />
     </>
   );
 
@@ -164,6 +165,7 @@ export default async function RsvpPanel({ event }: { event: ClubEvent }) {
                   .
                 </p>
               )}
+              <PhotoChoice eventId={event.id} noPhotos={Boolean(mine.noPhotos)} />
               {!mine.checkedInAt && !mine.paid && (
                 <ActionButton action={cancelRsvp.bind(null, event.id)} variant="light" confirmText="Give up your place?">
                   Cancel my place

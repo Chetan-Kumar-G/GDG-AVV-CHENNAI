@@ -103,3 +103,17 @@ test("nobody gets a place before sign-up opens, and the waitlist keeps order", {
   assert.equal(await rsvps.waitlistPlace(id, "third"), 2);
   assert.equal(await rsvps.waitlistPlace(id, "first"), 0);
 });
+
+test("the photo choice is kept, and a data download leaves secrets out", { skip }, async () => {
+  const { collectMyData } = await import("../src/lib/db/my-data.ts");
+  const id = "sixphotoevent0000000";
+  await event(id, { capacity: 5, venueType: "", seatRows: 0, seatsPerRow: 0 });
+  await rsvps.joinEvent(id, "shy");
+  assert.equal(await rsvps.setNoPhotos(id, "shy", true), true);
+  assert.equal(await rsvps.setNoPhotos(id, "nobody", true), false);
+  await db().collection("users").doc("shy").set({ name: "Shy", passwordHash: "secret-hash", createdAt: new Date() });
+  const data = await collectMyData("shy");
+  const text = JSON.stringify(data);
+  assert.match(text, /"noPhotos":true/);
+  assert.doesNotMatch(text, /secret-hash|passwordHash|"code"/);
+});

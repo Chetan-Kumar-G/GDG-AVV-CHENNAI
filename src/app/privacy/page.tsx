@@ -30,7 +30,7 @@ export default function PrivacyPage() {
           <li>Your password, stored only as a one-way hash. Nobody, including admins, can read it.</li>
           <li>When you last signed in, and tasks you are assigned on event boards.</li>
           <li>Events you sign up for, whether you checked in, and any rating or comment you leave.</li>
-          <li>Your answers to an event&apos;s sign-up questions, and your team for team events.</li>
+          <li>Your answers to an event&apos;s sign-up questions, your team for team events, and whether you asked not to have photos of you posted.</li>
           <li>Projects you share.</li>
           <li>If you apply to join a team: the team and what you wrote.</li>
           <li>A record of changes admins make, which can include your name.</li>
@@ -116,7 +116,7 @@ export default function PrivacyPage() {
         <h2>How long we keep it</h2>
         <p>
           We keep your account while you are part of the club. When you leave, an admin removes you from the website and can
-          delete your account completely on request.
+          delete your account completely on request. You can also delete it yourself from your profile page.
         </p>
       </section>
 
@@ -124,7 +124,8 @@ export default function PrivacyPage() {
         <h2>Your choices</h2>
         <ul>
           <li>Edit or remove your own profile details at any time from your profile page.</li>
-          <li>Ask us for a copy of your data, to correct it, or to delete your account: email {mail}.</li>
+          <li>Download a copy of your data, or delete your account, from your profile page.</li>
+          <li>Ask us to correct something, or for help with either: email {mail}.</li>
         </ul>
       </section>
 

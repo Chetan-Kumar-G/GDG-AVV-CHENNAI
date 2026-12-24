@@ -10,6 +10,8 @@ export const site = {
   discordUrl: "https://discord.gg/Hsq2AXx8yp", // an invite link like https://discord.gg/abc123
   telegramBot: "gdg_avv_chennai_bot", // the bot's username from @BotFather, without the @
   tagline: "Build, learn and ship with the student developer community on campus.",
+  // Set to true to show the "Book ticket" buttons on the landing page.
+  ticketsOpen: false,
   nextEvent: {
     name: "DevFest on Campus 2027",
     date: "14 Feb 2027",

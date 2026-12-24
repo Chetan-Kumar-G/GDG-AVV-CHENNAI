@@ -69,9 +69,11 @@ export default function Hero({ entered }: { entered: boolean }) {
         <p className="hero-fade mt-6 max-w-md text-base text-ink/70 sm:text-lg">{site.tagline}</p>
 
         <div className="hero-fade pointer-events-auto mt-8 flex flex-wrap items-center justify-center gap-3">
-          <Link href="/book" className="btn-glass btn-glass--dark">
-            Book ticket <span aria-hidden>→</span>
-          </Link>
+          {site.ticketsOpen && (
+            <Link href="/book" className="btn-glass btn-glass--dark">
+              Book ticket <span aria-hidden>→</span>
+            </Link>
+          )}
           <a href="#events" className="btn-glass">
             See events <span aria-hidden>→</span>
           </a>

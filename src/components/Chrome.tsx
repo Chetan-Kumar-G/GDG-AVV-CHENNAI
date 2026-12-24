@@ -64,9 +64,11 @@ export function Nav({ visible }: { visible: boolean }) {
           <Link href="/login" className="btn-glass hidden md:inline-flex">
             Sign in
           </Link>
-          <Link href="/book" className="btn-glass btn-glass--dark">
-            Book ticket
-          </Link>
+          {site.ticketsOpen && (
+            <Link href="/book" className="btn-glass btn-glass--dark">
+              Book ticket
+            </Link>
+          )}
         </div>
       </nav>
     </header>

@@ -5,6 +5,7 @@ import SmoothScroll from "./SmoothScroll";
 import Preloader from "./Preloader";
 import Hero from "./Hero";
 import Statement from "./Statement";
+import IntroVideo from "./IntroVideo";
 import Stats from "./Stats";
 import Marquee from "./Marquee";
 import Events from "./Events";
@@ -33,6 +34,10 @@ export default function Landing({ live, community, account, off }: { live?: Reac
         <Hero entered={entered} />
         {live}
         <Statement />
+        <section aria-label="What is GDG on Campus?" className="mx-auto max-w-4xl px-5 py-16">
+          <h2 className="mb-6 text-center text-3xl font-semibold tracking-tight sm:text-4xl">What is GDG on Campus?</h2>
+          <IntroVideo />
+        </section>
         <Stats />
         <Marquee />
         <Events />

@@ -3,6 +3,7 @@ import { getEvent } from "@/lib/db/events";
 import { isDbConfigured } from "@/lib/db/firestore";
 import { isId } from "@/lib/db/ids";
 import { sharedLookup } from "@/lib/shared-lookup";
+import { teamHeld } from "@/lib/venues";
 
 const SHARE_SECONDS = 5;
 
@@ -10,7 +11,13 @@ const SHARE_SECONDS = 5;
 const snapshot = sharedLookup(async (id) => {
   const event = await getEvent(id);
   if (!event || event.status !== "published") return null;
-  return { going: event.goingCount ?? 0, capacity: event.capacity ?? null, taken: Object.keys(event.seatMap ?? {}) };
+  const held = Object.keys(event.price ? {} : teamHeld(event.teamSeats, event.startsAt.getTime()));
+  return {
+    going: event.goingCount ?? 0,
+    held: held.length,
+    capacity: event.capacity ?? null,
+    taken: [...Object.keys(event.seatMap ?? {}), ...(event.reservedSeats ?? []), ...held],
+  };
 }, SHARE_SECONDS * 1000);
 
 // Polled while someone books. Says which seats are gone, never who has them.

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-export type LiveSeats = { going: number; capacity: number | null; taken: string[]; mine: string };
+export type LiveSeats = { going: number; held: number; capacity: number | null; taken: string[]; mine: string };
 const EVERY = 6_000;
 
 /** Seat numbers that keep up with other people booking. Waits while the tab is hidden. */

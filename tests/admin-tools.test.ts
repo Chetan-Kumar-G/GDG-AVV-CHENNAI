@@ -21,7 +21,7 @@ test("stored errors carry no addresses, ids or numbers", () => {
 });
 
 test("the checklist says what is missing", () => {
-  const items = checklist({ CRON_SECRET: "x" }, { contactEmail: "gdg@yourcollege.edu", teamSize: 1, upcoming: 0, lastBackup: undefined, alerts: false });
+  const items = checklist({ CRON_SECRET: "x" }, { contactEmail: "gdg@yourcollege.edu", teamSize: 1, upcoming: 0, lastBackup: undefined, alerts: false, autoBackup: false });
   const done = items.filter((i) => i.done).map((i) => i.title);
   assert.deepEqual(done, ["Daily reminders", "Team page"]);
 });

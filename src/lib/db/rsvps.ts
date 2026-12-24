@@ -4,7 +4,7 @@
 import { randomBytes, randomInt } from "node:crypto";
 import type { DocumentReference, Transaction } from "firebase-admin/firestore";
 import type { Answer, Signup, TeamChoice } from "../registration.ts";
-import { isSeat, seatPlan } from "../venues.ts";
+import { blockAround, isPremium, isSeat, seatPlan, teamHeld } from "../venues.ts";
 import { db, fromDoc, fromDocs } from "./firestore.ts";
 
 export type RsvpRecord = {
@@ -24,6 +24,7 @@ export type RsvpRecord = {
   teamId?: string;
   teamName?: string;
   seat?: string;
+  premium?: boolean; // paid the extra for a front row
   mailed?: "going" | "waitlist"; // which ticket email they have had
 };
 
@@ -31,14 +32,20 @@ type SeatMap = Record<string, string>; // seat -> user id
 type EventSeats = {
   status?: string; capacity?: number | null; goingCount?: number; price?: number; teamSize?: number;
   venueType?: string; seatRows?: number; seatsPerRow?: number; seatMap?: SeatMap;
+  reservedSeats?: string[]; teamSeats?: SeatMap; premiumRows?: number; startsAt?: { toMillis(): number };
 };
+
+// Team seats are only kept at free events, so nobody can hold paid seats without paying.
+const heldNow = (e: EventSeats): SeatMap => (e.price ? {} : teamHeld(e.teamSeats, e.startsAt?.toMillis() ?? 0));
 
 const without = (map: SeatMap, users: string[]) => Object.fromEntries(Object.entries(map).filter(([, id]) => !users.includes(id)));
 
 /** Puts someone in a seat, giving up any they had. Says why not, if they can't. */
-function sit(event: EventSeats, map: SeatMap, userId: string, seat: string) {
+function sit(event: EventSeats, map: SeatMap, userId: string, seat: string, teamId = "") {
   if (!isSeat(seat, seatPlan(event))) return "no-seat" as const;
   if (map[seat] && map[seat] !== userId) return "seat-taken" as const;
+  const keptFor = heldNow(event)[seat];
+  if (event.reservedSeats?.includes(seat) || (keptFor && keptFor !== teamId)) return "seat-taken" as const;
   return { ...without(map, [userId]), [seat]: userId };
 }
 
@@ -48,7 +55,14 @@ const rsvps = () => db().collection("rsvps");
 const rsvpRef = (eventId: string, userId: string) => rsvps().doc(`${eventId}_${userId}`);
 const eventRef = (id: string) => db().collection("events").doc(id);
 const secret = () => randomBytes(16).toString("base64url");
-const hasRoom = (e: EventSeats, going: number) => !e.capacity || going < e.capacity;
+const hasRoom = (e: EventSeats, going: number) => !e.capacity || going + Object.keys(heldNow(e)).length < e.capacity;
+
+/** Team seats after one of a team takes `seat`: theirs is used up, or one fewer is needed. */
+function useTeamSeat(held: SeatMap, teamId: string | undefined, seat: string) {
+  const theirs = Object.keys(held).filter((s) => held[s] === teamId);
+  const used = theirs.includes(seat) ? seat : theirs.at(-1);
+  return Object.fromEntries(Object.entries(held).filter(([s]) => s !== used && s !== seat));
+}
 const newTicket = (eventId: string, userId: string) => ({
   eventId, userId, code: secret(), certificateId: secret(),
   createdAt: new Date(), checkedInAt: null, rating: null, comment: "",
@@ -104,24 +118,43 @@ async function placeInTeam(tx: Transaction, eventId: string, userId: string, siz
 }
 
 /** Takes a seat, or a waitlist place if full. Null if the event isn't open. Safe to repeat. */
-export async function joinEvent(eventId: string, userId: string, signup: Signup = { answers: [] }, seat = "") {
+export async function joinEvent(eventId: string, userId: string, signup: Signup = { answers: [] }, seat = "", together = false) {
   return db().runTransaction(async (tx) => {
     const event = (await tx.get(eventRef(eventId))).data() as EventSeats | undefined;
     const existing = (await tx.get(rsvpRef(eventId, userId))).data() as RsvpRecord | undefined;
     if (!event || event.status !== "published" || event.price) return null; // paid events go through payment
     if (existing) return existing.status;
 
-    const going = event.goingCount ?? 0;
-    const status = hasRoom(event, going) ? ("going" as const) : ("waitlist" as const);
-    // Someone joining the waitlist picks a seat once they have a place.
-    const choosing = status === "going" && seatPlan(event) !== null;
-    const seatMap = choosing ? sit(event, event.seatMap ?? {}, userId, seat) : null;
-    if (typeof seatMap === "string") return seatMap;
     const team = await placeInTeam(tx, eventId, userId, event.teamSize ?? 0, signup.team);
     if (typeof team === "string") return team;
+    const teamId = "teamId" in team.fields ? team.fields.teamId : undefined;
+    const held = heldNow(event);
+    const forTeam = teamId ? Object.keys(held).filter((s) => held[s] === teamId) : [];
+    const going = event.goingCount ?? 0;
+    const status = forTeam.length || hasRoom(event, going) ? ("going" as const) : ("waitlist" as const);
+    // Someone joining the waitlist picks a seat once they have a place.
+    const plan = seatPlan(event);
+    const choosing = status === "going" && plan !== null;
+    // A teammate who picks nothing gets one of the seats their team kept.
+    const chosen = choosing ? seat || forTeam[0] || "" : "";
+    const seatMap = choosing ? sit(event, event.seatMap ?? {}, userId, chosen, teamId) : null;
+    if (typeof seatMap === "string") return seatMap;
+
+    let teamSeats = choosing && forTeam.length ? useTeamSeat(held, teamId, chosen) : null;
+    if (together && choosing && !event.price && signup.team?.mode === "create") {
+      const size = event.teamSize ?? 0;
+      const unavailable = new Set([...Object.keys(event.seatMap ?? {}), ...(event.reservedSeats ?? []), ...Object.keys(held)]);
+      const block = blockAround(chosen, size, plan, unavailable);
+      const fits = !event.capacity || going + Object.keys(held).length + size <= event.capacity;
+      if (!block || !fits) return "no-block";
+      teamSeats = { ...held, ...Object.fromEntries(block.filter((s) => s !== chosen).map((s) => [s, teamId!])) };
+    }
+
     team.save();
-    tx.create(rsvpRef(eventId, userId), { ...newTicket(eventId, userId), ...team.fields, answers: signup.answers, status, ...(seatMap ? { seat } : {}) });
-    if (status === "going") tx.update(eventRef(eventId), { goingCount: going + 1, ...(seatMap ? { seatMap } : {}) });
+    tx.create(rsvpRef(eventId, userId), { ...newTicket(eventId, userId), ...team.fields, answers: signup.answers, status, ...(seatMap ? { seat: chosen } : {}) });
+    if (status === "going") {
+      tx.update(eventRef(eventId), { goingCount: going + 1, ...(seatMap ? { seatMap } : {}), ...(teamSeats ? { teamSeats } : {}) });
+    }
     return status;
   });
 }
@@ -153,7 +186,7 @@ export async function holdSeat(eventId: string, userId: string, signup: Signup =
       if (typeof next === "string") return next;
       seatMap = next;
     }
-    const chosen = choosing ? { seat } : {};
+    const chosen = choosing ? { seat, premium: isPremium(seat, event.premiumRows) } : {};
 
     expired.forEach((d) => tx.delete(d.ref));
     team.save();
@@ -182,8 +215,15 @@ export async function grantPaidSeat(eventId: string, userId: string, paymentRef:
     tx.update(paymentRef, { status: "paid", paymentId, paidAt: new Date() });
     if (!event) return true; // event gone: the payment record is there for the refund
     if (mine) {
-      tx.update(rsvpRef(eventId, userId), { status: "going", paid: true, holdUntil: null });
-      if (mine.status === "waitlist") tx.update(eventRef(eventId), { goingCount: (event.goingCount ?? 0) + 1 });
+      // An order made for an ordinary seat must not end up in a front row picked afterwards.
+      const premium = Boolean(payment.signup?.premium);
+      const unpaidFront = !premium && isPremium(mine.seat ?? "", event.premiumRows);
+      tx.update(rsvpRef(eventId, userId), { status: "going", paid: true, holdUntil: null, premium, ...(unpaidFront ? { seat: "" } : {}) });
+      const changes = {
+        ...(mine.status === "waitlist" ? { goingCount: (event.goingCount ?? 0) + 1 } : {}),
+        ...(unpaidFront ? { seatMap: without(event.seatMap ?? {}, [userId]) } : {}),
+      };
+      if (Object.keys(changes).length) tx.update(eventRef(eventId), changes);
     } else {
       // The hold was released, so restore the answers and team saved with the order.
       const { seat, ...signup } = payment.signup ?? {};
@@ -215,17 +255,23 @@ export async function cancelRsvp(eventId: string, userId: string, { force = fals
     if (!mine || ((mine.checkedInAt || mine.paid) && !force)) return false;
     const counted = mine.status !== "waitlist"; // going or held
     const queue = counted && event && !event.price ? await waiting(tx, eventId) : [];
+    // A team with nobody left gives its kept seats back.
+    let teamSeats: SeatMap | null = null;
+    if (mine.teamId && event?.teamSeats) {
+      const others = (await tx.get(rsvps().where("teamId", "==", mine.teamId))).docs.some((d) => d.data().userId !== userId);
+      if (!others) teamSeats = Object.fromEntries(Object.entries(event.teamSeats).filter(([, id]) => id !== mine.teamId));
+    }
 
     tx.delete(rsvpRef(eventId, userId));
     if (counted && event) {
       let going = Math.max(0, (event.goingCount ?? 0) - 1);
       // Nobody is promoted into an event that has already happened for this person.
-      const next = !mine.checkedInAt && hasRoom(event, going) ? queue[0] : undefined;
+      const next = !mine.checkedInAt && hasRoom({ ...event, ...(teamSeats ? { teamSeats } : {}) }, going) ? queue[0] : undefined;
       if (next) {
         tx.update(next.ref, { status: "going" });
         going += 1;
       }
-      tx.update(eventRef(eventId), { goingCount: going, seatMap: without(event.seatMap ?? {}, [userId]) });
+      tx.update(eventRef(eventId), { goingCount: going, seatMap: without(event.seatMap ?? {}, [userId]), ...(teamSeats ? { teamSeats } : {}) });
     }
     return true;
   });
@@ -237,10 +283,14 @@ export async function chooseSeat(eventId: string, userId: string, seat: string) 
     const event = (await tx.get(eventRef(eventId))).data() as EventSeats | undefined;
     const mine = (await tx.get(rsvpRef(eventId, userId))).data();
     if (!event || event.status !== "published" || !mine || mine.status !== "going" || mine.checkedInAt) return "closed" as const;
-    const seatMap = sit(event, event.seatMap ?? {}, userId, seat);
+    const seatMap = sit(event, event.seatMap ?? {}, userId, seat, mine.teamId);
     if (typeof seatMap === "string") return seatMap;
+    // Paid places stay in their price band: no free upgrade, and no silent loss of the extra.
+    const front = isPremium(seat, event.premiumRows);
+    if (mine.paid && ((front && !mine.premium) || (!front && isPremium(mine.seat ?? "", event.premiumRows)))) return "seat-tier" as const;
+    const held = heldNow(event);
     tx.update(rsvpRef(eventId, userId), { seat });
-    tx.update(eventRef(eventId), { seatMap });
+    tx.update(eventRef(eventId), { seatMap, ...(held[seat] ? { teamSeats: useTeamSeat(held, mine.teamId, seat) } : {}) });
     return "done" as const;
   });
 }
@@ -252,7 +302,7 @@ export async function fillFromWaitlist(eventId: string) {
     if (!event || event.price) return 0; // nobody gets a paid seat for free
     const queue = await waiting(tx, eventId);
     const going = event.goingCount ?? 0;
-    const free = event.capacity ? Math.max(0, event.capacity - going) : queue.length;
+    const free = event.capacity ? Math.max(0, event.capacity - going - Object.keys(heldNow(event)).length) : queue.length;
     const promoted = queue.slice(0, Math.min(free, 400));
     promoted.forEach((d) => tx.update(d.ref, { status: "going" }));
     if (promoted.length) tx.update(eventRef(eventId), { goingCount: going + promoted.length });

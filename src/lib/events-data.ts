@@ -5,6 +5,7 @@ import { listAssignedTasks, listEventTasks, listTasksForEvents, type TaskRecord 
 import { getUsersByIds, listByRole, type UserRecord } from "@/lib/db/users";
 import type { Member } from "@/lib/members";
 import { splitByTime } from "@/lib/events";
+import { teamHeld } from "@/lib/venues";
 import type { ClubEvent, Person, Task as TaskDTO, TaskWithEvent } from "@/lib/events";
 
 // All event and task reads go through here. Lists are sorted in code, so Firestore needs no
@@ -16,6 +17,7 @@ const toPerson = (u: UserRecord | undefined): Person | null =>
   u ? { id: u.id, name: u.name, avatarUrl: u.avatarUrl, removed: u.status === "removed" } : null;
 
 function toEvent(d: EventRecord, people?: Map<string, UserRecord>): ClubEvent {
+  const held = Object.keys(d.price ? {} : teamHeld(d.teamSeats, d.startsAt.getTime()));
   return {
     id: d.id,
     title: d.title,
@@ -39,7 +41,11 @@ function toEvent(d: EventRecord, people?: Map<string, UserRecord>): ClubEvent {
     venueType: d.venueType ?? "",
     seatRows: d.seatRows ?? 0,
     seatsPerRow: d.seatsPerRow ?? 0,
-    takenSeats: Object.keys(d.seatMap ?? {}),
+    takenSeats: [...Object.keys(d.seatMap ?? {}), ...(d.reservedSeats ?? []), ...held],
+    reservedSeats: d.reservedSeats ?? [],
+    held: held.length,
+    premiumRows: d.premiumRows ?? 0,
+    premiumExtra: d.premiumExtra ?? 0,
     recap: d.recap ?? "",
     slidesUrl: d.slidesUrl ?? "",
     recordingUrl: d.recordingUrl ?? "",

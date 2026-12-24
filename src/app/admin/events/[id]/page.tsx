@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth/dal";
-import { getEventById, listActiveMembers } from "@/lib/events-data";
+import { getEventById, listActiveMembers, listAllEvents } from "@/lib/events-data";
+import { findClashes } from "@/lib/clash";
+import { formatDateTime } from "@/lib/time";
 import PortalHeader from "@/components/portal/PortalHeader";
 import AdminTabs from "@/components/portal/AdminTabs";
 import StatusBadge from "@/components/portal/StatusBadge";
@@ -32,8 +34,9 @@ async function Content({
   const me = await requireAdmin();
   const { id } = await params;
   const sp = await searchParams;
-  const [event, members] = await Promise.all([getEventById(id), listActiveMembers()]);
+  const [event, members, all] = await Promise.all([getEventById(id), listActiveMembers(), listAllEvents()]);
   if (!event) notFound();
+  const clashes = findClashes(event, all);
 
   // Keep a removed lead visible in the dropdown so saving doesn't silently clear it.
   const leadOptions = event.lead && !members.some((m) => m.id === event.lead!.id) ? [event.lead, ...members] : members;
@@ -50,6 +53,22 @@ async function Content({
           <p className="mt-4 rounded-xl bg-g-green/10 px-4 py-3 text-sm text-success">
             Event created. Next, open the task board and add the jobs that need doing.
           </p>
+        )}
+
+        {clashes.length > 0 && (
+          <div role="alert" className="mt-4 rounded-xl bg-g-yellow/15 px-4 py-3 text-sm">
+            <p className="font-medium">{event.venue} is also booked at this time:</p>
+            <ul className="mt-1 list-disc pl-5">
+              {clashes.map((c) => (
+                <li key={c.id}>
+                  <Link href={`/admin/events/${c.id}`} className="text-g-blue hover:underline">
+                    {c.title}
+                  </Link>{" "}
+                  · {formatDateTime(c.startsAt)}
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
 
         <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

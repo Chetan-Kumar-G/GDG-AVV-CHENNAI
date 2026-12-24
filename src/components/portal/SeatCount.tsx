@@ -2,11 +2,11 @@
 
 import { useLiveSeats, type LiveSeats } from "./useLiveSeats";
 
-export function SeatsLeft({ going, capacity }: Pick<LiveSeats, "going" | "capacity">) {
-  const left = capacity ? Math.max(0, capacity - going) : null;
+export function SeatsLeft({ going, held, capacity }: Pick<LiveSeats, "going" | "held" | "capacity">) {
+  const left = capacity ? Math.max(0, capacity - going - held) : null;
   return (
     <p className="text-sm text-ink/60" aria-live="polite">
-      {going} going
+      {going} going{held > 0 && ` · ${held} kept for teams`}
       {left !== null && (
         <>
           {" · "}

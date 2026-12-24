@@ -1,5 +1,5 @@
 // What a new club still has to set up. Pure, so it can be tested; it only says set or not set.
-type Facts = { contactEmail: string; teamSize: number; upcoming: number; lastBackup: Date | undefined; alerts: boolean };
+type Facts = { contactEmail: string; teamSize: number; upcoming: number; lastBackup: Date | undefined; alerts: boolean; autoBackup: boolean };
 
 export function checklist(env: Record<string, string | undefined>, f: Facts, now = new Date()) {
   const has = (...names: string[]) => names.every((n) => Boolean(env[n]));
@@ -16,6 +16,7 @@ export function checklist(env: Record<string, string | undefined>, f: Facts, now
     { title: "Error alerts", done: f.alerts, fix: `${add}ALERT_WEBHOOK_URL (a private Discord or Slack channel), or ALERT_EMAIL.` },
     { title: "Team page", done: f.teamSize > 0, fix: "Turn on “Show on team page” for members under Admin > Members." },
     { title: "An upcoming event", done: f.upcoming > 0, fix: "Publish one under Admin > Events." },
+    { title: "Weekly backup by email", done: f.autoBackup, fix: `${add}BACKUP_EMAIL and BACKUP_PASSWORD (12 characters or more). Needs email and daily reminders set up.` },
     { title: "Backup in the last 30 days", done: Boolean(f.lastBackup && now.getTime() - f.lastBackup.getTime() < 30 * 86_400_000), fix: "Download one below." },
   ];
 }

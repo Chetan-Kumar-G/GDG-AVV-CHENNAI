@@ -3,7 +3,7 @@ import type { Answer } from "@/lib/registration";
 const input = "mt-1 w-full rounded-xl border border-ink/10 bg-surface px-3.5 py-2.5 text-[15px]";
 
 /** The organisers' questions and the team choice, inside whichever sign-up form is used. */
-export default function SignupFields({ questions, teamSize, answers = [], team, together }: { questions: string[]; teamSize: number; answers?: Answer[]; team?: string; together?: boolean }) {
+export default function SignupFields({ questions, teamSize, answers = [], team, together, noPhotos }: { questions: string[]; teamSize: number; answers?: Answer[]; team?: string; together?: boolean; noPhotos?: boolean }) {
   return (
     <>
       {questions.map((q, i) => (
@@ -34,6 +34,9 @@ export default function SignupFields({ questions, teamSize, answers = [], team, 
             {together && <p className="text-xs text-ink/50">If your team kept seats together, leave the seat unpicked to get one of them.</p>}
           </fieldset>
         ))}
+      <label className="flex items-center gap-2 text-sm text-ink/80">
+        <input type="checkbox" name="noPhotos" defaultChecked={noPhotos} /> Please don&apos;t post photos of me from this event
+      </label>
     </>
   );
 }

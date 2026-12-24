@@ -470,6 +470,12 @@ Unpaid orders hold stock for 15 minutes. Refunds are made in the Razorpay dashbo
 - **Sign-up opens:** an optional time on an event. Signed-in people can ask to be emailed; the daily job sends it, so it can arrive up to a day later.
 - People on a waitlist see their position, organisers see who didn't come, and past events can be searched.
 
+## Accounts and photos
+
+- **Admin > Setup > Send test email** checks that Brevo works.
+- Members can download their data or delete their own account from their profile. Payment and store records are kept.
+- Sign-up has a "don't post photos of me" tick. Organisers see it on the attendee list; respecting it is up to whoever takes and posts photos.
+
 ## Seats and festivals
 
 - **Reserved seats** are blocked for everyone. **Front rows** can cost extra on paid events.

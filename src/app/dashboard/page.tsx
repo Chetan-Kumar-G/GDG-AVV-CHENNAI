@@ -9,6 +9,7 @@ import ProfileForm from "./ProfileForm";
 import MyTasks from "./MyTasks";
 import { getMyOpenTasks, listPublicEvents, listUpcomingForTeam } from "@/lib/events-data";
 import PhotoUpload from "./PhotoUpload";
+import YourData from "./YourData";
 import { formatDateTime } from "@/lib/time";
 
 export const metadata = { title: `My profile · ${site.chapter}` };
@@ -107,6 +108,8 @@ async function Content({ searchParams }: { searchParams: PageProps<"/dashboard">
           <PhotoUpload />
           <ProfileForm user={user} />
         </section>
+
+        <YourData usePassword={user.hasPassword} isAdmin={user.role === "admin"} />
       </main>
     </>
   );

@@ -57,6 +57,7 @@ async function Content({ params }: { params: PageProps<"/events/[slug]/attendees
         <h1 className="mt-3 text-3xl font-semibold tracking-tight">{event.title}</h1>
         <p className="mt-2 text-sm text-ink/60">
           {count((r) => r.status === "going")} going · {count((r) => r.status === "waitlist")} waiting · {count((r) => r.checkedInAt)} checked in
+          {count((r) => r.noPhotos) > 0 && ` · ${count((r) => r.noPhotos)} asked for no photos`}
         </p>
 
         <div className="mt-4 flex flex-wrap gap-4 text-sm">
@@ -84,6 +85,7 @@ async function Content({ params }: { params: PageProps<"/events/[slug]/attendees
                 {r.status === "held" && <span className="ml-2 text-xs text-ink/50">Paying</span>}
                 {r.seat && <span className="ml-2 text-xs text-ink/50">Seat {r.seat}</span>}
                 {r.teamName && <span className="ml-2 text-xs text-ink/50">Team {r.teamName}</span>}
+                {r.noPhotos && <span className="ml-2 text-xs font-medium text-g-red">No photos</span>}
                 {r.answers?.map((a) => (
                   <span key={a.q} className="block text-xs text-ink/60">
                     {a.q}: {a.a}

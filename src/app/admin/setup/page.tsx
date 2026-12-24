@@ -1,6 +1,6 @@
 import { isBackupMailSet } from "@/lib/backup-mail";
 import { Suspense } from "react";
-import { dismissErrors } from "@/app/actions/setup";
+import { dismissErrors, sendTestEmail } from "@/app/actions/setup";
 import ActionButton from "@/components/portal/ActionButton";
 import AdminTabs from "@/components/portal/AdminTabs";
 import FeatureForm from "@/components/portal/FeatureForm";
@@ -64,6 +64,14 @@ async function Content() {
               </li>
             ))}
           </ul>
+        </section>
+
+        <section className={card}>
+          <h2 className="text-lg font-semibold">Email</h2>
+          <p className="mb-4 text-sm text-ink/60">Sends one message to your own address.</p>
+          <ActionButton action={sendTestEmail} variant="light">
+            Send test email
+          </ActionButton>
         </section>
 
         <section className={card}>

@@ -14,7 +14,7 @@ import { scrollState } from "@/lib/gsap";
 import { site } from "@/lib/site";
 
 // `live`, `community` and `account` are rendered on the server (they need settings and the database).
-export default function Landing({ live, community, account }: { live?: ReactNode; community?: ReactNode; account?: ReactNode }) {
+export default function Landing({ live, community, account, off }: { live?: ReactNode; community?: ReactNode; account?: ReactNode; off?: string[] }) {
   const [entered, setEntered] = useState(false);
   const [calm, setCalm] = useState(false);
 
@@ -28,7 +28,7 @@ export default function Landing({ live, community, account }: { live?: ReactNode
   return (
     <SmoothScroll locked={!entered} calm={calm}>
       <Preloader onEnter={onEnter} />
-      <Nav visible={entered} account={account} />
+      <Nav visible={entered} account={account} off={off} />
       <main>
         <Hero entered={entered} />
         {live}

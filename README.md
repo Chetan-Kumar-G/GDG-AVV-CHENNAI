@@ -455,3 +455,10 @@ Unpaid orders hold stock for 15 minutes. Refunds are made in the Razorpay dashbo
 - **Yearly report** (Admin > Report) and **equipment lending** (Admin > Equipment).
 - **AI feedback summary:** on the attendees page once there are three comments. Needs the Gemini key.
 - **Assistant:** also answers about announcements, shared resources and study track names.
+
+## Running the site
+
+- **Menu and pages:** **Admin > Setup** turns pages on and off.
+- **Setup checklist:** the same page lists what is still missing.
+- **Backup:** download from the same page, about once a month. Restore with `node --env-file=.env.local scripts/restore.ts <file> --live`. Passwords are not in the file. For automatic backups, Firestore has scheduled backups on its paid plan.
+- **Error alerts:** errors are listed on the same page. To be told about them, set `ALERT_WEBHOOK_URL` (a private Discord or Slack channel), or `ALERT_EMAIL` with the Brevo settings. At most 20 alerts a day.

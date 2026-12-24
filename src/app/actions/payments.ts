@@ -1,5 +1,6 @@
 "use server";
 
+import { reportError } from "@/lib/alerts";
 import { refresh } from "next/cache";
 import { after } from "next/server";
 import { requireUser } from "@/lib/auth/dal";
@@ -52,6 +53,7 @@ export async function startPayment(eventId: string, fields: Record<string, strin
       orderId = await createOrder(amount, `${Date.now().toString(36)}-${me.id}`, { eventId, userId: me.id });
     } catch (err) {
       console.error("[razorpay]", err);
+      await reportError("payments", err);
       await cancelRsvp(eventId, me.id); // give the held seat back
       return { error: "Couldn't reach the payment service. You haven't been charged. Please try again." };
     }

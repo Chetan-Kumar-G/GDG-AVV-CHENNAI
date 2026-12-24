@@ -8,7 +8,7 @@ import Logo from "./Logo";
 import { site } from "@/lib/site";
 
 // Fixed UI around the page: top nav and bottom progress bar.
-export function Nav({ visible, account }: { visible: boolean; account?: React.ReactNode }) {
+export function Nav({ visible, account, off = [] }: { visible: boolean; account?: React.ReactNode; off?: string[] }) {
   const root = useRef<HTMLElement>(null);
 
   useGSAP(
@@ -55,12 +55,16 @@ export function Nav({ visible, account }: { visible: boolean; account?: React.Re
           <a href="#events" onClick={(e) => go(e, "#events")} className="btn-glass hidden sm:inline-flex">
             Events
           </a>
-          <Link href="/ask" className="btn-glass hidden sm:inline-flex">
-            Ask AI
-          </Link>
-          <Link href="/store" className="btn-glass hidden sm:inline-flex">
-            Store
-          </Link>
+          {!off.includes("ask") && (
+            <Link href="/ask" className="btn-glass hidden sm:inline-flex">
+              Ask AI
+            </Link>
+          )}
+          {!off.includes("store") && (
+            <Link href="/store" className="btn-glass hidden sm:inline-flex">
+              Store
+            </Link>
+          )}
           <Link href="/team" className="btn-glass hidden sm:inline-flex">
             Team
           </Link>

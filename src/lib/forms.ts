@@ -29,6 +29,7 @@ export function dbErrorState(err: unknown): FormState {
   }
   if (name === "LastAdminError") return { error: "The club needs at least one admin." };
   console.error("[action]", err);
+  globalThis.clubReport?.("a form", err);
   return { error: "Something went wrong talking to the database. Please try again." };
 }
 

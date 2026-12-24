@@ -2,12 +2,13 @@
 
 import { useActionState } from "react";
 import { submitFeedback } from "@/app/actions/rsvp";
+import { keepValues } from "@/lib/keep-values";
 import { FormMessage, SubmitButton, TextArea } from "./ui";
 
 export default function FeedbackForm({ eventId, rating, comment }: { eventId: string; rating: number | null; comment: string }) {
   const [state, action] = useActionState(submitFeedback.bind(null, eventId), {});
   return (
-    <form action={action} className="space-y-3">
+    <form action={action} onReset={keepValues} className="space-y-3">
       <fieldset>
         <legend className="mb-2 text-sm font-medium">How was it?</legend>
         <div className="flex gap-2">

@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { createEvent, deleteEvent, updateEvent } from "@/app/actions/events";
 import { Field, FormMessage, SubmitButton, TextArea } from "@/components/portal/ui";
+import { keepValues } from "@/lib/keep-values";
 import { EVENT_KINDS, type ClubEvent, type Person } from "@/lib/events";
 import { toDateTimeInput } from "@/lib/time";
 
@@ -12,7 +13,7 @@ export default function EventForm({ event, members }: { event?: ClubEvent; membe
   const [state, action] = useActionState(event ? updateEvent.bind(null, event.id) : createEvent, {});
   const e = state.fieldErrors ?? {};
   return (
-    <form action={action} className="space-y-4">
+    <form action={action} onReset={keepValues} className="space-y-4">
       <Field label="Event name" name="title" defaultValue={event?.title} required error={e.title} placeholder="e.g. DevFest on Campus 2027" />
       <div className="grid gap-4 sm:grid-cols-3">
         <label className="block">

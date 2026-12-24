@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { saveProduct } from "@/app/actions/swag";
 import { Field, FormMessage, SubmitButton, TextArea } from "@/components/portal/ui";
+import { keepValues } from "@/lib/keep-values";
 
 type Product = { id: string; name: string; description: string; imageUrl: string; price: number; sizes: string; stock: number | null; active: boolean };
 
@@ -10,7 +11,7 @@ export default function ProductForm({ product }: { product?: Product }) {
   const [state, action] = useActionState(saveProduct.bind(null, product?.id ?? null), {});
   const e = state.fieldErrors ?? {};
   return (
-    <form action={action} className="space-y-4">
+    <form action={action} onReset={keepValues} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Item name" name="name" defaultValue={product?.name} required error={e.name} placeholder="Club T-shirt" />
         <Field label="Price (₹)" name="price" type="number" min={1} defaultValue={product?.price} required error={e.price} />

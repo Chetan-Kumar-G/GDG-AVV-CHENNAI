@@ -4,12 +4,13 @@ import { useActionState } from "react";
 import { updateProfile } from "@/app/actions/profile";
 import { Field, FormMessage, SubmitButton, TextArea } from "@/components/portal/ui";
 import type { Member } from "@/lib/members";
+import { keepValues } from "@/lib/keep-values";
 
 export default function ProfileForm({ user }: { user: Member }) {
   const [state, action] = useActionState(updateProfile, {});
   const e = state.fieldErrors ?? {};
   return (
-    <form action={action} className="space-y-5">
+    <form action={action} onReset={keepValues} className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Full name" name="name" defaultValue={user.name} required error={e.name} />
         <Field label="Phone" name="phone" type="tel" defaultValue={user.phone} error={e.phone} hint="Only admins see this" />

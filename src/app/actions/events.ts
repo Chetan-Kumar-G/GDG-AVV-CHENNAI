@@ -22,6 +22,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { MAX_QUESTIONS } from "@/lib/registration";
 import { after } from "next/server";
 import { mailPromoted } from "@/lib/ticket-mail";
+import { sendSignupAlerts } from "@/lib/signup-alerts";
 import { hasPayments } from "@/lib/db/payments";
 import { fillFromWaitlist } from "@/lib/db/rsvps";
 import { isSeat, MAX_PER_ROW, MAX_ROWS, parseSeatList, seatPlan, VENUES } from "@/lib/venues";
@@ -51,6 +52,15 @@ const eventSchema = z
       if (!d) ctx.addIssue({ code: "custom", message: "Invalid end time" });
       return d;
     }),
+    signupOpensAt: z
+      .string()
+      .default("")
+      .transform((v, ctx) => {
+        if (!v) return null;
+        const d = parseDateTimeInput(v);
+        if (!d) ctx.addIssue({ code: "custom", message: "Invalid date and time" });
+        return d;
+      }),
     venue: z.string().trim().max(120),
     venueType: z.enum(["", ...VENUES.map((v) => v.key)]),
     seatChoice: z.string().optional(),
@@ -98,7 +108,8 @@ const eventSchema = z
       .transform((v) => v.split(/\s+/).filter(Boolean))
       .refine((v) => v.length <= 12 && v.every((u) => /^(https:\/\/\S+|\/api\/photo\/[A-Za-z0-9]{20})$/i.test(u)), "Up to 12 photos: uploaded ones, or links starting with https://"),
   })
-  .refine((v) => !v.endsAt || !v.startsAt || v.endsAt > v.startsAt, { path: ["endsAt"], message: "Must be after the start" });
+  .refine((v) => !v.endsAt || !v.startsAt || v.endsAt > v.startsAt, { path: ["endsAt"], message: "Must be after the start" })
+  .refine((v) => !v.signupOpensAt || !v.startsAt || v.signupOpensAt < v.startsAt, { path: ["signupOpensAt"], message: "Must be before the event starts" });
 
 /** Without seat choice the sizes are cleared; with it, there can't be more places than seats. */
 function withSeats({ seatChoice, reservedSeats, ...data }: z.infer<typeof eventSchema>) {
@@ -211,6 +222,8 @@ export async function updateEvent(id: string, _prev: FormState, fd: FormData): P
     await prunePhotos(id, parsed.data.photoUrls);
     await fillFromWaitlist(id);
     after(() => mailPromoted(id));
+    // Opening sign-up early tells the people waiting straight away.
+    after(() => sendSignupAlerts().catch(logAs("[signup alerts]")));
     await publish(id);
     await logAction(me, `Edited event ${parsed.data.title} (${parsed.data.status})`);
   } catch (err) {

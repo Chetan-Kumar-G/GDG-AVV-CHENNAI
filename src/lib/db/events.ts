@@ -25,6 +25,7 @@ export type EventRecord = {
   questions?: string[]; // asked at sign-up
   goingCount?: number;
   venueType?: string; // a key from lib/venues
+  signupOpensAt?: Date | null; // empty = open as soon as published
   reservedSeats?: string[]; // blocked by organisers
   teamSeats?: Record<string, string>; // seat -> team id, kept for teammates
   premiumRows?: number; // front rows that cost premiumExtra more
@@ -96,6 +97,7 @@ export async function deleteEvent(id: string) {
     ...(await db().collection("tasks").where("eventId", "==", id).get()).docs,
     ...(await db().collection("rsvps").where("eventId", "==", id).get()).docs,
     ...(await db().collection("teams").where("eventId", "==", id).get()).docs,
+    ...(await db().collection("signupWatchers").where("eventId", "==", id).get()).docs,
   ];
   // A batch holds at most 500 writes.
   for (let i = 0; i < tasks.length; i += 450) {

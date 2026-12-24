@@ -42,6 +42,7 @@ function toEvent(d: EventRecord, people?: Map<string, UserRecord>): ClubEvent {
     seatRows: d.seatRows ?? 0,
     seatsPerRow: d.seatsPerRow ?? 0,
     takenSeats: [...Object.keys(d.seatMap ?? {}), ...(d.reservedSeats ?? []), ...held],
+    signupOpensAt: iso(d.signupOpensAt),
     reservedSeats: d.reservedSeats ?? [],
     held: held.length,
     premiumRows: d.premiumRows ?? 0,

@@ -464,6 +464,12 @@ Unpaid orders hold stock for 15 minutes. Refunds are made in the Razorpay dashbo
 - **Weekly backup by email:** set `BACKUP_EMAIL` and `BACKUP_PASSWORD` (12+ characters) with the Brevo settings and `CRON_SECRET`. The file is encrypted and leaves out uploaded pictures. Restore it the same way, with `BACKUP_PASSWORD` set. Without the password it cannot be opened.
 - **Error alerts:** errors are listed on the same page. To be told about them, set `ALERT_WEBHOOK_URL` (a private Discord or Slack channel), or `ALERT_EMAIL` with the Brevo settings. At most 20 alerts a day.
 
+## Sharing and sign-up
+
+- Shared event links show a preview (poster, date, place). Event pages have **Share** and **Copy invite**.
+- **Sign-up opens:** an optional time on an event. Signed-in people can ask to be emailed; the daily job sends it, so it can arrive up to a day later.
+- People on a waitlist see their position, organisers see who didn't come, and past events can be searched.
+
 ## Seats and festivals
 
 - **Reserved seats** are blocked for everyone. **Front rows** can cost extra on paid events.

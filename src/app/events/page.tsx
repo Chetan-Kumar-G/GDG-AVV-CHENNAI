@@ -11,6 +11,7 @@ import { site } from "@/lib/site";
 import AddToCalendar from "@/components/portal/AddToCalendar";
 import HappeningNow from "@/components/portal/HappeningNow";
 import Community from "@/components/Community";
+import EventSearch from "@/components/portal/EventSearch";
 import LatestAnnouncement from "@/components/portal/LatestAnnouncement";
 
 export const metadata = { title: `Events · ${site.chapter}`, description: `Workshops, hackathons and talks by ${site.chapter}.` };
@@ -69,11 +70,7 @@ async function List() {
       {data.past.length > 0 && (
         <>
           <h2 className="mt-14 text-sm font-semibold uppercase tracking-wide text-ink/50">Past events</h2>
-          <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {data.past.map((e) => (
-              <EventCard key={e.id} e={e} />
-            ))}
-          </ul>
+          <EventSearch items={data.past.map((e) => ({ id: e.id, text: `${e.title} ${e.kind} ${e.venue}`, card: <EventCard key={e.id} e={e} /> }))} />
         </>
       )}
     </>

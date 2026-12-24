@@ -6,6 +6,7 @@ import type { DocumentReference, Transaction } from "firebase-admin/firestore";
 import type { Answer, Signup, TeamChoice } from "../registration.ts";
 import { blockAround, isPremium, isSeat, seatPlan, teamHeld } from "../venues.ts";
 import { db, fromDoc, fromDocs } from "./firestore.ts";
+import { removeUserWatches } from "./watchers.ts";
 
 export type RsvpRecord = {
   id: string;
@@ -32,8 +33,10 @@ type SeatMap = Record<string, string>; // seat -> user id
 type EventSeats = {
   status?: string; capacity?: number | null; goingCount?: number; price?: number; teamSize?: number;
   venueType?: string; seatRows?: number; seatsPerRow?: number; seatMap?: SeatMap;
-  reservedSeats?: string[]; teamSeats?: SeatMap; premiumRows?: number; startsAt?: { toMillis(): number };
+  reservedSeats?: string[]; teamSeats?: SeatMap; premiumRows?: number; startsAt?: { toMillis(): number }; signupOpensAt?: { toMillis(): number } | null;
 };
+
+const notYet = (e: EventSeats) => (e.signupOpensAt?.toMillis() ?? 0) > Date.now();
 
 // Team seats are only kept at free events, so nobody can hold paid seats without paying.
 const heldNow = (e: EventSeats): SeatMap => (e.price ? {} : teamHeld(e.teamSeats, e.startsAt?.toMillis() ?? 0));
@@ -70,6 +73,13 @@ const newTicket = (eventId: string, userId: string) => ({
 
 export async function getRsvp(eventId: string, userId: string) {
   return fromDoc<RsvpRecord>(await rsvpRef(eventId, userId).get());
+}
+
+/** 1 for the person who gets the next free place. 0 if they aren't waiting. */
+export async function waitlistPlace(eventId: string, userId: string) {
+  const found = await rsvps().where("eventId", "==", eventId).where("status", "==", "waitlist").get();
+  const queue = found.docs.sort((a, b) => a.data().createdAt.toMillis() - b.data().createdAt.toMillis());
+  return queue.findIndex((d) => d.data().userId === userId) + 1;
 }
 
 export async function getRsvpById(id: string) {
@@ -124,6 +134,7 @@ export async function joinEvent(eventId: string, userId: string, signup: Signup 
     const existing = (await tx.get(rsvpRef(eventId, userId))).data() as RsvpRecord | undefined;
     if (!event || event.status !== "published" || event.price) return null; // paid events go through payment
     if (existing) return existing.status;
+    if (notYet(event)) return null;
 
     const team = await placeInTeam(tx, eventId, userId, event.teamSize ?? 0, signup.team);
     if (typeof team === "string") return team;
@@ -169,6 +180,7 @@ export async function holdSeat(eventId: string, userId: string, signup: Signup =
     const mine = (await tx.get(rsvpRef(eventId, userId))).data();
     if (!event || event.status !== "published" || !event.price) return "closed" as const;
     if (mine && mine.status !== "held") return "have" as const;
+    if (notYet(event)) return "closed" as const;
     const held = await tx.get(rsvps().where("eventId", "==", eventId).where("status", "==", "held"));
     const expired = held.docs.filter((d) => d.data().userId !== userId && d.data().holdUntil.toMillis() < Date.now());
     let going = Math.max(0, (event.goingCount ?? 0) - expired.length);
@@ -347,5 +359,6 @@ export async function saveFeedback(eventId: string, userId: string, rating: numb
 
 /** When an account is deleted, their places and feedback go with it. */
 export async function removeUserRsvps(userId: string) {
+  await removeUserWatches(userId);
   for (const r of await listUserRsvps(userId)) await cancelRsvp(r.eventId, userId, { force: true });
 }

@@ -31,6 +31,7 @@ export type ClubEvent = {
   questions: string[];
   going: number;
   venueType: string;
+  signupOpensAt: string | null;
   reservedSeats: string[];
   held: number; // seats kept for teammates who haven't booked yet
   premiumRows: number;

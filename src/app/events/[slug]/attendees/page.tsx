@@ -61,6 +61,9 @@ async function Content({ params }: { params: PageProps<"/events/[slug]/attendees
         </p>
 
         <div className="mt-4 flex flex-wrap gap-4 text-sm">
+          <a href={`/events/${event.slug}/stage`} className="text-g-blue hover:underline">
+            Stage screen
+          </a>
           <Link href={`/events/${event.slug}/scan`} className="text-g-blue hover:underline">
             Scan tickets with camera
           </Link>

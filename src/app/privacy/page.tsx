@@ -88,6 +88,15 @@ export default function PrivacyPage() {
       </section>
 
       <section>
+        <h2>Stage screen</h2>
+        <p>
+          The big-screen page for events can show players from Spotify, YouTube, Apple Music, SoundCloud or Google Slides when an
+          organiser pastes a link. Those services then receive what they normally would from a visitor. Names and scores typed
+          there stay in that browser.
+        </p>
+      </section>
+
+      <section>
         <h2>Email and camera</h2>
         <p>
           If the club has turned on email, we send confirmations and reminders for events you sign up for through Brevo, which

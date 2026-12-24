@@ -13,6 +13,9 @@ const razorpay = "https://checkout.razorpay.com https://api.razorpay.com";
 
 const paymentPolicy = pay ? `payment=(self ${razorpay.split(" ").map((u) => `"${u}"`).join(" ")})` : "payment=()";
 
+// The stage screen also shows the music and slide players. Only that page may.
+const stagePlayers = "https://open.spotify.com https://www.youtube-nocookie.com https://embed.music.apple.com https://w.soundcloud.com https://docs.google.com";
+
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${authDomain ? " https://apis.google.com" : ""}${pay ? " https://checkout.razorpay.com" : ""}`,
@@ -38,6 +41,8 @@ const securityHeaders = [
   ...(isDev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" }]),
 ];
 
+const stageCsp = csp.replace("frame-src ", `frame-src ${stagePlayers} `);
+
 // Pages behind login should never show up in search results.
 const privatePaths = ["/login", "/change-password", "/dashboard/:path*", "/admin/:path*", "/events/:slug/board", "/events/:slug/attendees", "/events/:slug/scan", "/events/:slug/attendance", "/admin/money", "/checkin/:path*", "/certificate/:path*", "/leaderboard"];
 
@@ -56,6 +61,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // Listed after, so it replaces the policy above for this one page.
+      { source: "/events/:slug/stage", headers: [{ key: "Content-Security-Policy", value: stageCsp }] },
       ...privatePaths.map((source) => ({ source, headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] })),
     ];
   },

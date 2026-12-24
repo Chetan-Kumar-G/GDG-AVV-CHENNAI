@@ -454,3 +454,4 @@ Unpaid orders hold stock for 15 minutes. Refunds are made in the Razorpay dashbo
 - **Message attendees:** on the attendees page. Needs the email settings.
 - **Yearly report** (Admin > Report) and **equipment lending** (Admin > Equipment).
 - **AI feedback summary:** on the attendees page once there are three comments. Needs the Gemini key.
+- **Assistant:** also answers about announcements, shared resources and study track names.

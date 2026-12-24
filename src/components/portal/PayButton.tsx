@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import type { Checkout } from "@/app/actions/payments";
 import type { FormState } from "@/lib/forms";
+import { useReady } from "@/components/portal/useReady";
 import { FormMessage } from "./ui";
 
 type Reply = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
@@ -42,6 +43,7 @@ type Props = {
 export default function PayButton({ start: open, confirm, label, cancelled, children }: Props) {
   const [state, setState] = useState<FormState>({});
   const [busy, run] = useTransition();
+  const ready = useReady();
 
   const pay = (fields: Record<string, string>) =>
     run(async () => {
@@ -76,7 +78,7 @@ export default function PayButton({ start: open, confirm, label, cancelled, chil
       }}
     >
       {children}
-      <button type="submit" disabled={busy} className="rounded-full bg-ink px-6 py-3 text-sm font-medium text-surface disabled:opacity-60">
+      <button type="submit" disabled={busy || !ready} className="rounded-full bg-ink px-6 py-3 text-sm font-medium text-surface disabled:opacity-60">
         {busy ? "Working…" : label}
       </button>
       <FormMessage state={state} />

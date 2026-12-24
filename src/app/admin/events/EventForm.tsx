@@ -1,5 +1,6 @@
 "use client";
 
+import { useReady } from "@/components/portal/useReady";
 import { useActionState } from "react";
 import { createEvent, deleteEvent, updateEvent } from "@/app/actions/events";
 import { Field, FormMessage, SubmitButton, TextArea } from "@/components/portal/ui";
@@ -184,6 +185,7 @@ export default function EventForm({ event, members }: { event?: ClubEvent; membe
 
 export function DeleteEventForm({ id, title }: { id: string; title: string }) {
   const [state, action] = useActionState(deleteEvent.bind(null, id), {});
+  const ready = useReady();
   return (
     <form
       action={action}
@@ -192,7 +194,7 @@ export function DeleteEventForm({ id, title }: { id: string; title: string }) {
       }}
       className="space-y-3"
     >
-      <SubmitButton variant="danger" pending="Deleting…">
+      <SubmitButton variant="danger" pending="Deleting…" disabled={!ready}>
         Delete event
       </SubmitButton>
       <FormMessage state={state} />

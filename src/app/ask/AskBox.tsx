@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { askAssistant } from "@/app/actions/ask";
+import { useReady } from "@/components/portal/useReady";
 
 const EXAMPLES = ["What events are coming up?", "Is there anything about AI?", "Who runs the club?"];
 
@@ -12,6 +13,7 @@ export default function AskBox() {
   const [text, setText] = useState("");
   const [asking, setAsking] = useState("");
   const [busy, start] = useTransition();
+  const ready = useReady();
 
   const send = (q: string) => {
     if (busy || q.trim().length < 2) return;
@@ -59,7 +61,7 @@ export default function AskBox() {
           placeholder="Ask about events or the club…"
           className="w-full rounded-full border border-ink/10 bg-surface px-4 py-2.5 text-[15px] outline-none focus:border-g-blue"
         />
-        <button disabled={busy} className="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-surface disabled:opacity-60">
+        <button disabled={busy || !ready} className="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-surface disabled:opacity-60">
           Ask
         </button>
       </form>

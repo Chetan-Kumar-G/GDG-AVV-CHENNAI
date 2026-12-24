@@ -3,6 +3,9 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { checkInAttendee } from "@/app/actions/rsvp";
 import ActionButton from "@/components/portal/ActionButton";
+import { MessageForm, SummaryButton } from "@/components/portal/OpsForms";
+import { isAiConfigured } from "@/lib/ai/gemini";
+import { isEmailConfigured } from "@/lib/email";
 import PortalHeader from "@/components/portal/PortalHeader";
 import { requireMember } from "@/lib/auth/dal";
 import { listEventPayments } from "@/lib/db/payments";
@@ -59,6 +62,9 @@ async function Content({ params }: { params: PageProps<"/events/[slug]/attendees
           <Link href={`/events/${event.slug}/attendance`} className="text-g-blue hover:underline">
             On-duty list
           </Link>
+          <Link href={`/events/${event.slug}/volunteers`} className="text-g-blue hover:underline">
+            Volunteers and certificates
+          </Link>
           <a href={`/events/${event.slug}/attendees/export`} download className="text-g-blue hover:underline">
             Download CSV
           </a>
@@ -89,6 +95,11 @@ async function Content({ params }: { params: PageProps<"/events/[slug]/attendees
             </li>
           ))}
         </ul>
+
+        <section className="mt-8 rounded-3xl bg-surface p-6 ring-1 ring-ink/5">
+          <h2 className="mb-3 text-lg font-semibold">Message attendees</h2>
+          {isEmailConfigured() ? <MessageForm eventId={event.id} /> : <p className="text-sm text-ink/60">Set up email (see the README) to send messages from here.</p>}
+        </section>
 
         {me.role === "admin" && payments.length > 0 && (
           <section className="mt-8 rounded-3xl bg-surface p-6 ring-1 ring-ink/5">
@@ -122,6 +133,7 @@ async function Content({ params }: { params: PageProps<"/events/[slug]/attendees
                   </li>
                 ))}
               </ul>
+              {isAiConfigured() && comments.length >= 3 && <SummaryButton eventId={event.id} />}
               {comments.map((c, i) => (
                 <p key={i} className="mt-3 whitespace-pre-line rounded-2xl p-3 text-sm ring-1 ring-ink/5">
                   {c}

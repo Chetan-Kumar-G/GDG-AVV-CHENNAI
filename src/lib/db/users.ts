@@ -3,6 +3,7 @@ import { removeUserProjects } from "./projects.ts";
 import { removeUserRsvps } from "./rsvps.ts";
 import { removeUserCommunity } from "./community.ts";
 import { removeUserActivities } from "./activities.ts";
+import { removeUserOps } from "./ops.ts";
 
 // "guest" = signed up with Google. Not part of the club until an admin makes them a member.
 export type Role = "member" | "admin" | "guest";
@@ -143,6 +144,7 @@ export async function deleteUser(id: string) {
   await removeUserProjects(id);
   await removeUserCommunity(id);
   await removeUserActivities(id);
+  await removeUserOps(id);
   const batch = db().batch();
   batch.delete(users().doc(id));
   batch.delete(emailLock(user.email));

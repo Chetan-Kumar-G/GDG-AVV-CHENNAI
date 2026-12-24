@@ -448,3 +448,9 @@ Unpaid orders hold stock for 15 minutes. Refunds are made in the Razorpay dashbo
 - **Photo upload:** on an event's admin page. Photos are shrunk in the browser and stored in Firestore.
 - **Find a team** (`/teams`), **study tracks** (`/learn`, managed under Admin > Community) and **live questions** (linked from an event around the day it runs).
 - **Money** (Admin > Money): spending and sponsor money, recorded by hand.
+
+- **Team certificates:** on an event's volunteers page, after it ends.
+- **Duplicate event:** on an event's admin page. Makes a draft a week later.
+- **Message attendees:** on the attendees page. Needs the email settings.
+- **Yearly report** (Admin > Report) and **equipment lending** (Admin > Equipment).
+- **AI feedback summary:** on the attendees page once there are three comments. Needs the Gemini key.

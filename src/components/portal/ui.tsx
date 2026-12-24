@@ -20,9 +20,9 @@ export function SubmitButton({
   return (
     <button
       type="submit"
-      disabled={busy || rest.disabled}
       className={`inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium transition disabled:opacity-60 ${styles} ${className}`}
       {...rest}
+      disabled={busy || rest.disabled}
     >
       {busy ? (pending ?? "Working…") : children}
     </button>

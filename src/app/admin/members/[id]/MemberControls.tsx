@@ -1,5 +1,6 @@
 "use client";
 
+import { useReady } from "@/components/portal/useReady";
 import { useActionState } from "react";
 import { deleteMember, promoteToMember, resetMemberPassword, setMemberStatus, updateMember } from "@/app/actions/admin";
 import { Field, FormMessage, SubmitButton, TempPassword } from "@/components/portal/ui";
@@ -53,6 +54,7 @@ export function EditMemberForm({ member, isSelf }: { member: Member; isSelf: boo
 
 export function ResetPasswordForm({ id }: { id: string }) {
   const [state, action] = useActionState(resetMemberPassword.bind(null, id), {});
+  const ready = useReady();
   return (
     <form
       action={action}
@@ -61,7 +63,7 @@ export function ResetPasswordForm({ id }: { id: string }) {
       }}
       className="space-y-3"
     >
-      <SubmitButton variant="light" pending="Resetting…">
+      <SubmitButton variant="light" pending="Resetting…" disabled={!ready}>
         Reset password
       </SubmitButton>
       <FormMessage state={state} />
@@ -73,6 +75,7 @@ export function ResetPasswordForm({ id }: { id: string }) {
 export function StatusForm({ member, isSelf }: { member: Member; isSelf: boolean }) {
   const next = member.status === "active" ? "removed" : "active";
   const [state, action] = useActionState(setMemberStatus.bind(null, member.id, next), {});
+  const ready = useReady();
   return (
     <form
       action={action}
@@ -82,7 +85,7 @@ export function StatusForm({ member, isSelf }: { member: Member; isSelf: boolean
       }}
       className="space-y-3"
     >
-      <SubmitButton variant={next === "removed" ? "danger" : "dark"} disabled={isSelf} pending="Saving…">
+      <SubmitButton variant={next === "removed" ? "danger" : "dark"} disabled={isSelf || !ready} pending="Saving…">
         {next === "removed" ? "Remove from website" : "Restore member"}
       </SubmitButton>
       <FormMessage state={state} />
@@ -92,6 +95,7 @@ export function StatusForm({ member, isSelf }: { member: Member; isSelf: boolean
 
 export function DeleteForm({ member }: { member: Member }) {
   const [state, action] = useActionState(deleteMember.bind(null, member.id), {});
+  const ready = useReady();
   return (
     <form
       action={action}
@@ -100,7 +104,7 @@ export function DeleteForm({ member }: { member: Member }) {
       }}
       className="space-y-3"
     >
-      <SubmitButton variant="danger" pending="Deleting…">
+      <SubmitButton variant="danger" pending="Deleting…" disabled={!ready}>
         Delete permanently
       </SubmitButton>
       <FormMessage state={state} />

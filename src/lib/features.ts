@@ -27,6 +27,7 @@ export const GROUPS = [
       { key: "leaderboard", path: "/leaderboard", label: "Leaderboard" },
       { key: "sponsors", path: "/sponsors", label: "Sponsors" },
       { key: "store", path: "/store", label: "Store" },
+      { key: "cli", path: "/cli", label: "Terminal app" },
     ],
   },
 ] as const;

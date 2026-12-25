@@ -151,3 +151,8 @@ html[data-theme-switch]::view-transition-new(root) {
 @keyframes clap-up {
   to { opacity: 0; transform: translateY(-48px) scale(1.6); }
 }
+
+/* The contest area (app/ctf) has no festival decorations. */
+body:has([data-ctf]) .festive-root {
+  display: none;
+}

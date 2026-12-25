@@ -1,5 +1,6 @@
 "use server";
 
+import { removeUserCtf } from "@/lib/db/ctf";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { getAuth } from "firebase-admin/auth";
@@ -33,6 +34,7 @@ export async function deleteMyAccount(_prev: FormState, fd: FormData): Promise<F
     if (await hasBorrowedEquipment(me.id)) return { error: "Return the club equipment you've borrowed first." };
 
     const events = (await listUserRsvps(me.id)).map((r) => r.eventId);
+    await removeUserCtf(me.id);
     await deleteUser(me.id);
     await logAction(me, `${me.name} deleted their own account`);
     // Google sign-in keeps its own record. Failing to remove it doesn't undo the deletion.

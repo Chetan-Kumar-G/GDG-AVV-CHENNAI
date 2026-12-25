@@ -1,9 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useId, type ReactNode } from "react";
 import { isCurrent, type Group } from "@/lib/nav";
+import NavLink from "./NavLink";
+import Link from "next/link";
 
 type Props = { primary: Group["items"]; more: Group[]; account: ReactNode };
 
@@ -65,14 +66,14 @@ function Menu({ id, groups, path }: { id: string; groups: Group[]; path: string 
           <ul>
             {g.items.map((i) => (
               <li key={i.path}>
-                <Link
+                <NavLink
                   href={i.path}
                   onClick={() => document.getElementById(id)?.hidePopover()}
                   aria-current={isCurrent(path, i.path) ? "page" : undefined}
                   className={`block rounded-xl px-2 py-1.5 ${isCurrent(path, i.path) ? "bg-ink/10 font-semibold" : "hover:bg-ink/5"}`}
                 >
                   {i.label}
-                </Link>
+                </NavLink>
               </li>
             ))}
           </ul>

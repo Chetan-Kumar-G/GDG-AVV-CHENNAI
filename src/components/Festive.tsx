@@ -419,7 +419,7 @@ export default function Festive() {
   if (!season) return null;
   const theme = THEMES[season];
   return (
-    <div className="print:hidden">
+    <div className="festive-root print:hidden">
       {on && (
         <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-40 overflow-hidden">
           {theme.scene}

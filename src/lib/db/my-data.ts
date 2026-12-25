@@ -26,6 +26,8 @@ const BY_FIELD = {
   signupAlerts: ["signupWatchers", "userId"],
   tasks: ["tasks", "assignee"],
   borrowedEquipment: ["equipment", "loan.userId"],
+  captureTheFlagTeams: ["ctfMembers", "userId"],
+  captureTheFlagGuesses: ["ctfLog", "userId"],
 } as const;
 
 export async function collectMyData(userId: string) {

@@ -5,6 +5,7 @@ export const GROUPS = [
     items: [
       { key: "apply", path: "/apply", label: "Join a team" },
       { key: "teams", path: "/teams", label: "Find a team" },
+      { key: "ctf", path: "/ctf", label: "Capture the flag" },
       { key: "propose", path: "/propose", label: "Propose a talk" },
       { key: "polls", path: "/polls", label: "Polls" },
     ],

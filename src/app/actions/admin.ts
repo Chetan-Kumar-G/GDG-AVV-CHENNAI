@@ -1,5 +1,6 @@
 "use server";
 
+import { removeUserCtf } from "@/lib/db/ctf";
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
 import { isId } from "@/lib/db/ids";
@@ -135,6 +136,7 @@ export async function deleteMember(id: string): Promise<FormState> {
     const target = await getUser(id);
     if (!target) return { error: "Member not found." };
     if (target.status !== "removed") return { error: "Remove the member first, then delete." };
+    await removeUserCtf(id);
     await deleteUser(id);
     await logAction(me, `Permanently deleted ${target.name}`);
   } catch (err) {

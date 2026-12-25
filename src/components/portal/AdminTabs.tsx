@@ -24,6 +24,11 @@ export default function AdminTabs({ active }: { active: "members" | "accounts" |
       {tab("report", "/admin/report", "Report")}
       {tab("log", "/admin/log", "Activity")}
       {tab("setup", "/admin/setup", "Setup")}
+      {/* A full page load: the contest area has its own security policy. */}
+      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+      <a href="/ctf/admin" className="rounded-full px-4 py-2 text-sm font-medium text-ink/70 hover:bg-ink/5">
+        CTF
+      </a>
     </nav>
   );
 }

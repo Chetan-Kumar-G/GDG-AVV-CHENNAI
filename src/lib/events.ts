@@ -18,6 +18,9 @@ export type ClubEvent = {
   snacksOn: boolean;
   snackMenu: string;
   helpOn: boolean;
+  room: string;
+  floor: string;
+  coordinatorIds: string[];
   id: string;
   title: string;
   slug: string;

@@ -49,12 +49,14 @@ export async function claimHelp(id: string, eventId: string, mentorId: string, m
 export const closeHelp = async (id: string) => void (await help().doc(id).update({ status: "done" }));
 
 export async function removeUserLive(userId: string) {
-  const [asked, mentored, posted] = await Promise.all([
+  const [asked, mentored, posted, coordinating] = await Promise.all([
     help().where("userId", "==", userId).get(),
     help().where("mentorId", "==", userId).get(),
     news().where("userId", "==", userId).get(),
+    db().collection("events").where("coordinatorIds", "array-contains", userId).get(),
   ]);
   await Promise.all(asked.docs.map((d) => d.ref.delete()));
   await Promise.all(mentored.docs.filter((d) => d.data().userId !== userId).map((d) => d.ref.update({ mentorId: "", mentorName: "" })));
   await Promise.all(posted.docs.map((d) => d.ref.update({ userId: "" })));
+  await Promise.all(coordinating.docs.map((d) => d.ref.update({ coordinatorIds: (d.data().coordinatorIds as string[]).filter((c) => c !== userId) })));
 }

@@ -27,6 +27,9 @@ export type EventRecord = {
   busLeaves?: string;
   schedule?: string; // one item a line, see parseSchedule
   snacksOn?: boolean; // the creator switched snack sales on
+  room?: string;
+  floor?: string;
+  coordinatorIds?: string[]; // on the ground: hand out snacks, answer help requests
   helpOn?: boolean; // teams can ask for a mentor
   snackMenu?: string; // "Samosa:20, Tea:10", see parseMenu
   questions?: string[]; // asked at sign-up
@@ -127,5 +130,6 @@ export async function deleteEvent(id: string) {
   batch.delete(slugLock(event.slug));
   batch.delete(eventVector(id));
   batch.delete(db().collection("eventExtras").doc(id));
+  batch.delete(db().collection("eventAccess").doc(id));
   await batch.commit();
 }

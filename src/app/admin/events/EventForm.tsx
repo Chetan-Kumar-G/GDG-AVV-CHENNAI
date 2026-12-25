@@ -12,7 +12,7 @@ import { MAX_PER_ROW, MAX_ROWS, VENUES } from "@/lib/venues";
 
 const selectClass = "w-full rounded-xl border border-ink/10 bg-surface px-3.5 py-2.5 text-[15px]";
 
-export default function EventForm({ event, members, results }: { event?: ClubEvent; members: Person[]; results?: string }) {
+export default function EventForm({ event, members, results, wifi }: { event?: ClubEvent; members: Person[]; results?: string; wifi?: { name: string; password: string } }) {
   const [state, action] = useActionState(event ? updateEvent.bind(null, event.id) : createEvent, {});
   const e = state.fieldErrors ?? {};
   return (
@@ -98,6 +98,16 @@ export default function EventForm({ event, members, results }: { event?: ClubEve
         </label>
         <Field label="Snacks and prices" name="snackMenu" defaultValue={event?.snackMenu} placeholder="Samosa:20:50, Tea:10" error={e.snackMenu} />
         <p className="text-xs text-ink/50">Name:price, and a third number to limit how many. Until the box is ticked, the Buy snacks button stays greyed out.</p>
+      </fieldset>
+      <fieldset className="space-y-3 rounded-2xl p-4 ring-1 ring-ink/10">
+        <legend className="px-1 text-sm font-semibold">Finding the room, and Wi-Fi</legend>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Classroom or room number (optional)" name="room" defaultValue={event?.room} error={e.room} placeholder="AB1 204" />
+          <Field label="Floor (optional)" name="floor" defaultValue={event?.floor} error={e.floor} placeholder="Second" />
+          <Field label="Wi-Fi name (optional)" name="wifiName" defaultValue={wifi?.name} error={e.wifiName} />
+          <Field label="Wi-Fi password (optional)" name="wifiPassword" defaultValue={wifi?.password} error={e.wifiPassword} />
+        </div>
+        <p className="text-xs text-ink/50">The Wi-Fi details are shown only to people signed up for the event and to those running it.</p>
       </fieldset>
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" name="helpOn" defaultChecked={event?.helpOn} /> Mentor help queue (for hackathons)

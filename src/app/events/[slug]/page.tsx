@@ -97,6 +97,7 @@ async function Content({ params }: { params: PageProps<"/events/[slug]">["params
         <div className="rounded-2xl bg-surface p-4 ring-1 ring-ink/5">
           <dt className="text-ink/50">Where</dt>
           <dd className="mt-1 font-medium">{e.venue || "To be announced"}</dd>
+          {(e.room || e.floor) && <dd className="text-ink/70">{[e.room && `Room ${e.room}`, e.floor && `Floor: ${e.floor}`].filter(Boolean).join(" · ")}</dd>}
         </div>
       </dl>
       {isDayPlan(e.dayPlan) && (

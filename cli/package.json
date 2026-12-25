@@ -1,0 +1,9 @@
+{
+  "name": "gdg-campus-cli",
+  "version": "1.0.0",
+  "description": "Your GDG on Campus events and contests, in the terminal.",
+  "type": "module",
+  "bin": { "gdg": "gdg.mjs" },
+  "files": ["gdg.mjs"],
+  "engines": { "node": ">=18" }
+}

@@ -72,6 +72,10 @@ export default function PrivacyPage() {
             (shown without names). They also see sign-up answers and team names.
           </li>
           <li>
+            <strong>Others signed up to the same event:</strong> how many are going and, for team events, each team&apos;s name
+            and size. Never your own name or details.
+          </li>
+          <li>
             <strong>Anyone with the link:</strong> your attendance certificate, showing your name and the event.
           </li>
           <li>

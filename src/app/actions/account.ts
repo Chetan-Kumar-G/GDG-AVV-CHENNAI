@@ -1,5 +1,6 @@
 "use server";
 
+import { removeUserCli } from "@/lib/db/cli";
 import { removeUserCtf } from "@/lib/db/ctf";
 import { removeReader } from "@/lib/db/newsletter";
 import { redirect } from "next/navigation";
@@ -36,6 +37,7 @@ export async function deleteMyAccount(_prev: FormState, fd: FormData): Promise<F
 
     const events = (await listUserRsvps(me.id)).map((r) => r.eventId);
     await removeUserCtf(me.id);
+    await removeUserCli(me.id);
     await removeReader(me.email);
     await deleteUser(me.id);
     await logAction(me, `${me.name} deleted their own account`);

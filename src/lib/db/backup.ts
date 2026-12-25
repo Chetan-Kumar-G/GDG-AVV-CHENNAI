@@ -2,7 +2,7 @@ import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { db } from "./firestore.ts";
 
 // Left out: one-time reset links and counters, and what the site can rebuild by itself.
-const SKIP = new Set(["passwordResets", "rateLimits", "eventVectors", "errors"]);
+const SKIP = new Set(["passwordResets", "rateLimits", "eventVectors", "errors", "cliLogins", "cliTokens"]);
 const SECRET_FIELDS = ["passwordHash"];
 
 /** Turns Firestore's own types into plain JSON, and back. */

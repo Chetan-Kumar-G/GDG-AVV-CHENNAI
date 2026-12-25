@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { checkInByCode } from "@/app/actions/rsvp";
 import PortalHeader from "@/components/portal/PortalHeader";
+import SiteFooter from "@/components/SiteFooter";
 import TicketScanner from "@/components/portal/TicketScanner";
 import { requireMember } from "@/lib/auth/dal";
 import { canManageBoard, getEventBySlug } from "@/lib/events-data";
@@ -35,6 +36,7 @@ async function Content({ params }: { params: PageProps<"/events/[slug]/scan">["p
         <h1 className="mb-5 mt-3 text-2xl font-semibold tracking-tight">Scan tickets: {event.title}</h1>
         <TicketScanner check={checkInByCode.bind(null, event.id)} kind="ticket" />
       </main>
+      <SiteFooter />
     </>
   );
 }

@@ -3,6 +3,7 @@ import { decideApplication } from "@/app/actions/apply";
 import ActionButton from "@/components/portal/ActionButton";
 import AdminTabs from "@/components/portal/AdminTabs";
 import PortalHeader from "@/components/portal/PortalHeader";
+import SiteFooter from "@/components/SiteFooter";
 import { requireAdmin } from "@/lib/auth/dal";
 import { listApplications } from "@/lib/db/applications";
 import { getUsersByIds } from "@/lib/db/users";
@@ -53,6 +54,7 @@ async function Content() {
           ))}
         </ul>
       </main>
+      <SiteFooter />
     </>
   );
 }

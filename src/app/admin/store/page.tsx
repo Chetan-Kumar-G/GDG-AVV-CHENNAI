@@ -4,6 +4,7 @@ import { collectOrder } from "@/app/actions/swag";
 import ActionButton from "@/components/portal/ActionButton";
 import AdminTabs from "@/components/portal/AdminTabs";
 import PortalHeader from "@/components/portal/PortalHeader";
+import SiteFooter from "@/components/SiteFooter";
 import { requireAdmin } from "@/lib/auth/dal";
 import { listOrders, listProducts } from "@/lib/db/swag";
 import { getUsersByIds } from "@/lib/db/users";
@@ -95,6 +96,7 @@ async function Content() {
           </div>
         </section>
       </main>
+      <SiteFooter />
     </>
   );
 }

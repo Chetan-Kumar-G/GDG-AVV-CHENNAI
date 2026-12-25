@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import AdminTabs from "@/components/portal/AdminTabs";
 import PortalHeader from "@/components/portal/PortalHeader";
+import SiteFooter from "@/components/SiteFooter";
 import { requireAdmin } from "@/lib/auth/dal";
 import { listAudit } from "@/lib/db/audit";
 import { site } from "@/lib/site";
@@ -35,6 +36,7 @@ async function Content() {
           ))}
         </ul>
       </main>
+      <SiteFooter />
     </>
   );
 }

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth/dal";
 import PortalHeader from "@/components/portal/PortalHeader";
+import SiteFooter from "@/components/SiteFooter";
 import { site } from "@/lib/site";
 import ChangePasswordForm from "./ChangePasswordForm";
 
@@ -35,6 +36,7 @@ async function Content() {
           <ChangePasswordForm firstTime={firstTime} />
         </div>
       </main>
+      <SiteFooter />
     </>
   );
 }

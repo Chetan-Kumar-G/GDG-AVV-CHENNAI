@@ -1,10 +1,14 @@
 import Link from "next/link";
+import PortalHeader from "@/components/portal/PortalHeader";
+import SiteFooter from "@/components/SiteFooter";
 import { site } from "@/lib/site";
 
 export const metadata = { title: `Page not found · ${site.chapter}` };
 
 export default function NotFound() {
   return (
+    <>
+    <PortalHeader />
     <main className="mx-auto max-w-md px-4 py-24 text-center">
       <p className="font-mono text-sm text-g-red">404</p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight">We can&apos;t find that page</h1>
@@ -18,5 +22,7 @@ export default function NotFound() {
         </Link>
       </div>
     </main>
+    <SiteFooter />
+    </>
   );
 }

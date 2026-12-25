@@ -10,12 +10,12 @@ import Stats from "./Stats";
 import Marquee from "./Marquee";
 import Events from "./Events";
 import CTA from "./CTA";
-import { Nav, ProgressBar, Footer } from "./Chrome";
+import { Nav, ProgressBar } from "./Chrome";
 import { scrollState } from "@/lib/gsap";
 import { site } from "@/lib/site";
 
-// `live`, `community` and `account` are rendered on the server (they need settings and the database).
-export default function Landing({ live, community, account, off }: { live?: ReactNode; community?: ReactNode; account?: ReactNode; off?: string[] }) {
+// `header`, `footer`, `live` and `community` are rendered on the server (they need settings and the database).
+export default function Landing({ header, footer, live, community }: { header?: ReactNode; footer?: ReactNode; live?: ReactNode; community?: ReactNode }) {
   const [entered, setEntered] = useState(false);
   const [calm, setCalm] = useState(false);
 
@@ -29,7 +29,7 @@ export default function Landing({ live, community, account, off }: { live?: Reac
   return (
     <SmoothScroll locked={!entered} calm={calm}>
       <Preloader onEnter={onEnter} />
-      <Nav visible={entered} account={account} off={off} />
+      <Nav visible={entered}>{header}</Nav>
       <main>
         <Hero entered={entered} />
         {live}
@@ -44,7 +44,7 @@ export default function Landing({ live, community, account, off }: { live?: Reac
         {community}
         {site.ticketsOpen && <CTA />}
       </main>
-      <Footer />
+      {footer}
       <ProgressBar />
     </SmoothScroll>
   );

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import Logo from "@/components/Logo";
+import PortalHeader from "@/components/portal/PortalHeader";
+import SiteFooter from "@/components/SiteFooter";
 import { site } from "@/lib/site";
 import LoginForm from "./LoginForm";
 import GoogleButton from "./GoogleButton";
@@ -11,12 +12,10 @@ export const metadata = { title: `Sign in · ${site.chapter}` };
 
 export default function LoginPage() {
   return (
-    <main className="flex min-h-dvh items-center justify-center px-4 py-12">
+    <>
+    <PortalHeader />
+    <main className="flex min-h-[70vh] items-center justify-center px-4 py-12">
       <div className="w-full max-w-sm">
-        <Link href="/" className="mb-8 flex flex-col items-center gap-3 text-center">
-          <Logo className="w-16" />
-          <span className="text-sm font-semibold">{site.chapter}</span>
-        </Link>
         <div className="rounded-3xl bg-surface p-6 shadow-[0_20px_60px_-30px_rgb(66_133_244/0.5)] ring-1 ring-ink/5 sm:p-8">
           <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
           <p className="mb-6 mt-1 text-sm text-ink/60">
@@ -51,5 +50,7 @@ export default function LoginPage() {
         </p>
       </div>
     </main>
+    <SiteFooter />
+    </>
   );
 }

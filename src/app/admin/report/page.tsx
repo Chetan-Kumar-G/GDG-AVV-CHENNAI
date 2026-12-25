@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import AdminTabs from "@/components/portal/AdminTabs";
 import PortalHeader from "@/components/portal/PortalHeader";
+import SiteFooter from "@/components/SiteFooter";
 import PrintButton from "@/components/portal/PrintButton";
 import { requireAdmin } from "@/lib/auth/dal";
 import { listEntries, totals } from "@/lib/db/activities";
@@ -118,6 +119,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/repor
           <PrintButton />
         </div>
       </main>
+      <SiteFooter />
     </>
   );
 }

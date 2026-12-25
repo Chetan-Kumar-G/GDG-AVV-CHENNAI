@@ -4,6 +4,7 @@ import ActionButton from "@/components/portal/ActionButton";
 import AdminTabs from "@/components/portal/AdminTabs";
 import { EquipmentForm, LendForm } from "@/components/portal/OpsForms";
 import PortalHeader from "@/components/portal/PortalHeader";
+import SiteFooter from "@/components/SiteFooter";
 import { requireAdmin } from "@/lib/auth/dal";
 import { listItems } from "@/lib/db/ops";
 import { listActiveMembers } from "@/lib/events-data";
@@ -60,6 +61,7 @@ async function Content() {
           </section>
         ))}
       </main>
+      <SiteFooter />
     </>
   );
 }

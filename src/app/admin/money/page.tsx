@@ -4,6 +4,7 @@ import ActionButton from "@/components/portal/ActionButton";
 import { MoneyForm } from "@/components/portal/ActivityForms";
 import AdminTabs from "@/components/portal/AdminTabs";
 import PortalHeader from "@/components/portal/PortalHeader";
+import SiteFooter from "@/components/SiteFooter";
 import { requireAdmin } from "@/lib/auth/dal";
 import { listEntries, totals } from "@/lib/db/activities";
 import { listEvents } from "@/lib/db/events";
@@ -94,6 +95,7 @@ async function Content() {
           </ul>
         </section>
       </main>
+      <SiteFooter />
     </>
   );
 }

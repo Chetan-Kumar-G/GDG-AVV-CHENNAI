@@ -7,6 +7,7 @@ import { MessageForm, SummaryButton } from "@/components/portal/OpsForms";
 import { isAiConfigured } from "@/lib/ai/gemini";
 import { isEmailConfigured } from "@/lib/email";
 import PortalHeader from "@/components/portal/PortalHeader";
+import SiteFooter from "@/components/SiteFooter";
 import { requireMember } from "@/lib/auth/dal";
 import { listEventPayments } from "@/lib/db/payments";
 import { listEventRsvps } from "@/lib/db/rsvps";
@@ -167,6 +168,7 @@ async function Content({ params }: { params: PageProps<"/events/[slug]/attendees
           )}
         </section>
       </main>
+      <SiteFooter />
     </>
   );
 }

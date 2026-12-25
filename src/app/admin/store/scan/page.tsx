@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { handOverOrder } from "@/app/actions/swag";
 import PortalHeader from "@/components/portal/PortalHeader";
+import SiteFooter from "@/components/SiteFooter";
 import TicketScanner from "@/components/portal/TicketScanner";
 import { requireAdmin } from "@/lib/auth/dal";
 import { site } from "@/lib/site";
@@ -29,6 +30,7 @@ async function Content() {
         <p className="mb-5 text-sm text-ink/60">Scanning a buyer&apos;s code marks the order collected, so have the items ready.</p>
         <TicketScanner check={handOverOrder} kind="pickup" />
       </main>
+      <SiteFooter />
     </>
   );
 }

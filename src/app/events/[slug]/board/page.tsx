@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { requireMember } from "@/lib/auth/dal";
 import { canManageBoard, getEventBySlug, getEventTasks, listActiveMembers } from "@/lib/events-data";
 import PortalHeader from "@/components/portal/PortalHeader";
+import SiteFooter from "@/components/SiteFooter";
 import StatusBadge from "@/components/portal/StatusBadge";
 import { formatDateTime } from "@/lib/time";
 import { site } from "@/lib/site";
@@ -72,6 +73,7 @@ async function Content({ params }: { params: PageProps<"/events/[slug]/board">["
 
         <TaskBoard eventId={event.id} tasks={tasks} members={members} canManage={canManage} meId={me.id} />
       </main>
+      <SiteFooter />
     </>
   );
 }

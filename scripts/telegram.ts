@@ -26,6 +26,13 @@ const commands = [
   { command: "ask", description: "Ask about the club" },
   { command: "subscribe", description: "Get event announcements" },
   { command: "unsubscribe", description: "Stop announcements" },
+  { command: "myevents", description: "Your events" },
+  { command: "sos", description: "Call for help at an event" },
+  { command: "done", description: "Close your help request" },
+  { command: "wifi", description: "Wi-Fi for your event" },
+  { command: "requests", description: "Open help requests (organisers)" },
+  { command: "link", description: "Connect your website account" },
+  { command: "unlink", description: "Disconnect your account" },
 ];
 
 if (mode === "local" || mode === "connect") await api("setMyCommands", { commands }); // the menu in Telegram

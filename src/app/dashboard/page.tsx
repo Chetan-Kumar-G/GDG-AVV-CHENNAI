@@ -8,6 +8,7 @@ import Avatar from "@/components/portal/Avatar";
 import { site } from "@/lib/site";
 import MyEvents from "./MyEvents";
 import Running from "./Running";
+import TelegramCard from "./TelegramCard";
 import ProfileForm from "./ProfileForm";
 import MyTasks from "./MyTasks";
 import { getMyOpenTasks, listPublicEvents, listUpcomingForTeam } from "@/lib/events-data";
@@ -120,6 +121,10 @@ async function Content({ searchParams }: { searchParams: PageProps<"/dashboard">
 
         <Suspense fallback={null}>
           <PortfolioCard userId={user.id} />
+        </Suspense>
+
+        <Suspense fallback={null}>
+          <TelegramCard userId={user.id} />
         </Suspense>
 
         <YourData usePassword={user.hasPassword} isAdmin={user.role === "admin"} />

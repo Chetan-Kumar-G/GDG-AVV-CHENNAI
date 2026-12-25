@@ -17,7 +17,7 @@ export const fullLinks = (text: string, siteUrl: string) =>
   siteUrl ? text.replace(/(^|[\s(])(\/(?:events|team|calendar)\b[\w/-]*)/g, `$1${siteUrl}$2`) : text;
 
 export const HELP =
-  "Hi! I can tell you about our events.\n\n/events - what's coming up\n/now - what's happening right now\n/subscribe - get event announcements here\n/unsubscribe - stop them\n/ask your question - ask anything about the club\n\nIn a private chat you can just type your question. Please don't send personal details.";
+  "Hi! I can tell you about our events.\n\n/events - what's coming up\n/now - what's happening right now\n/subscribe - get event announcements here\n/unsubscribe - stop them\n/ask your question - ask anything about the club\n\nWith your account linked (get a code on your profile page):\n/link CODE - connect this chat\n/myevents - your events\n/sos - call for help at an event, e.g. /sos wifi back row\n/done - close your help request\n/wifi - the event Wi-Fi\n/requests - open help requests, for those running an event\n/unlink - disconnect\n\nIn a private chat you can just type your question. Please don't send personal details.";
 
 /** Sends plain text (no formatting to escape). Returns the HTTP status. */
 export async function sendMessage(token: string, chatId: number, text: string) {

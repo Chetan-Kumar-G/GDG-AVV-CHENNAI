@@ -1,0 +1,125 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { z } from "zod";
+import { requireAdmin, requireMember } from "@/lib/auth/dal";
+import { logAction } from "@/lib/db/audit";
+import * as eventsDb from "@/lib/db/events";
+import { isId } from "@/lib/db/ids";
+import * as stock from "@/lib/db/snack-stock";
+import { getUser } from "@/lib/db/users";
+import { canManageBoard, getEventById } from "@/lib/events-data";
+import { dbErrorState, formObject, fromZod, type FormState } from "@/lib/forms";
+import { validSnackName } from "@/lib/snacks-stock";
+
+const money = z.coerce.number("Enter a price").int("Whole rupees").min(1, "At least ₹1").max(9999);
+const count = z.coerce.number("Enter a number").int("Whole numbers").min(0, "Can't be negative").max(9999);
+
+/** Admins and the event's lead. Coordinators hand out and help, but don't change stock. */
+async function organiser(eventId: string) {
+  const me = await requireMember();
+  const event = isId(eventId) ? await getEventById(eventId) : null;
+  return event && canManageBoard(me, event) ? { me, event } : null;
+}
+const denied = { error: "Only admins and the event lead can change this." };
+
+async function save(work: () => Promise<FormState>): Promise<FormState> {
+  try {
+    const result = await work();
+    if (result.ok) refresh();
+    return result;
+  } catch (err) {
+    return dbErrorState(err);
+  }
+}
+
+export async function addCoordinator(eventId: string, _prev: FormState, fd: FormData): Promise<FormState> {
+  return save(async () => {
+    const who = await organiser(eventId);
+    if (!who) return denied;
+    const id = String(fd.get("member") ?? "");
+    const user = isId(id) ? await getUser(id) : null;
+    if (user?.status !== "active" || user.role === "guest") return { error: "Pick an active member." };
+    const ids = [...new Set([...who.event.coordinatorIds, id])];
+    if (ids.length > 20) return { error: "Up to 20 coordinators." };
+    await eventsDb.updateEvent(eventId, { coordinatorIds: ids });
+    await logAction(who.me, `Made ${user.name} a coordinator of ${who.event.title}`);
+    return { ok: `${user.name} is a coordinator.` };
+  });
+}
+
+export async function removeCoordinator(eventId: string, userId: string): Promise<FormState> {
+  return save(async () => {
+    const who = await organiser(eventId);
+    if (!who) return denied;
+    await eventsDb.updateEvent(eventId, { coordinatorIds: who.event.coordinatorIds.filter((c) => c !== userId) });
+    await logAction(who.me, `Removed a coordinator from ${who.event.title}`);
+    return { ok: "Removed." };
+  });
+}
+
+export async function setSnackSales(eventId: string, on: boolean): Promise<FormState> {
+  return save(async () => {
+    const who = await organiser(eventId);
+    if (!who) return denied;
+    if (on && !who.event.snackMenu) return { error: "Add a snack first." };
+    await eventsDb.updateEvent(eventId, { snacksOn: on === true });
+    await logAction(who.me, `Turned snack sales ${on ? "on" : "off"} for ${who.event.title}`);
+    return { ok: on ? "Snacks are on sale." : "Snack sales are off." };
+  });
+}
+
+/** Draws `amount` from the club's shelf, or with `back` returns unsold ones to it. */
+export async function moveSnacks(eventId: string, _prev: FormState, fd: FormData): Promise<FormState> {
+  const parsed = z.object({ item: z.string().max(30), amount: count.min(1, "At least 1"), back: z.string().optional() }).safeParse(formObject(fd));
+  if (!parsed.success) return fromZod(parsed.error);
+  const { item, amount, back } = parsed.data;
+  return save(async () => {
+    const who = await organiser(eventId);
+    if (!who) return denied;
+    if (!validSnackName(item)) return { error: "Pick a snack." };
+    const result = await stock.moveStock(eventId, item, back ? -amount : amount);
+    const problems = { gone: "That snack isn't in stock any more.", short: "The club doesn't have that many.", sold: "Only unsold ones can go back.", full: "This event's menu is full." };
+    if (result !== "moved") return { error: problems[result] };
+    await logAction(who.me, `${back ? "Returned" : "Drew"} ${amount} × ${item} ${back ? "from" : "for"} ${who.event.title}`);
+    return { ok: back ? "Returned to stock." : "Added to this event." };
+  });
+}
+
+/** For a snack that isn't on the shelf. */
+export async function editSnack(eventId: string, name: string, _prev: FormState, fd: FormData): Promise<FormState> {
+  const parsed = z.object({ price: money, stock: z.string().trim().regex(/^\d{0,4}$/, "A number, or empty for no limit") }).safeParse(formObject(fd));
+  if (!parsed.success) return fromZod(parsed.error);
+  return save(async () => {
+    const who = await organiser(eventId);
+    if (!who) return denied;
+    const limit = parsed.data.stock === "" ? null : Number(parsed.data.stock);
+    if (!(await stock.setMenuItem(eventId, name, parsed.data.price, limit))) return { error: "That snack isn't on the menu." };
+    await logAction(who.me, `Changed ${name} for ${who.event.title}`);
+    return { ok: "Saved." };
+  });
+}
+
+/* ---------- the club's shelf (admins) ---------- */
+
+export async function saveSnackStock(_prev: FormState, fd: FormData): Promise<FormState> {
+  const me = await requireAdmin();
+  const parsed = z.object({ name: z.string().trim().refine(validSnackName, "Up to 30 characters, without : or ,"), price: money, qty: count }).safeParse(formObject(fd));
+  if (!parsed.success) return fromZod(parsed.error);
+  const { name, price, qty } = parsed.data;
+  return save(async () => {
+    await stock.saveStock(name, price, qty);
+    await logAction(me, `Set snack stock: ${qty} × ${name} at ₹${price}`);
+    return { ok: "Saved." };
+  });
+}
+
+export async function deleteSnackStock(name: string): Promise<FormState> {
+  const me = await requireAdmin();
+  return save(async () => {
+    if (!validSnackName(name)) return { error: "Unknown snack." };
+    await stock.removeStock(name);
+    await logAction(me, `Removed ${name} from snack stock`);
+    return { ok: "Removed." };
+  });
+}

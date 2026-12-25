@@ -15,6 +15,7 @@ import { indexEvent, rebuildIndex } from "@/lib/ai/event-index";
 import { isAiConfigured } from "@/lib/ai/gemini";
 import { DAY_PLAN_KEYS, isTime } from "@/lib/dayplan";
 import { parseMenu } from "@/lib/snacks";
+import { saveWifi } from "@/lib/db/access";
 import { dbErrorState, formObject, fromZod, optionalUrl, type FormState } from "@/lib/forms";
 import { parseDateInput, parseDateTimeInput } from "@/lib/time";
 import { announceEvent } from "@/lib/notify";
@@ -72,6 +73,10 @@ const eventSchema = z
     helpOn: z.string().optional().transform((v) => v === "on"),
     snackMenu: z.string().trim().max(500).default("").refine((v) => parseMenu(v) !== "bad", "Write them like Samosa:20, Tea:10"),
     venue: z.string().trim().max(120),
+    room: z.string().trim().max(40).default(""),
+    floor: z.string().trim().max(40).default(""),
+    wifiName: z.string().trim().max(60).default(""),
+    wifiPassword: z.string().trim().max(63).default(""),
     venueType: z.enum(["", ...VENUES.map((v) => v.key)]),
     seatChoice: z.string().optional(),
     seatRows: z.coerce.number().int().min(0).max(MAX_ROWS, `Up to ${MAX_ROWS} rows`),
@@ -141,7 +146,7 @@ const eventSchema = z
   .refine((v) => !v.signupOpensAt || !v.startsAt || v.signupOpensAt < v.startsAt, { path: ["signupOpensAt"], message: "Must be before the event starts" });
 
 /** Without seat choice the sizes are cleared; with it, there can't be more places than seats. */
-function withSeats({ seatChoice, reservedSeats, ...data }: z.infer<typeof eventSchema>) {
+function withSeats({ seatChoice, reservedSeats, ...data }: Omit<z.infer<typeof eventSchema>, "wifiName" | "wifiPassword">) {
   const venue = VENUES.find((v) => v.key === data.venueType);
   const none = { ...data, seatRows: 0, seatsPerRow: 0, reservedSeats: [] as string[], premiumRows: 0, premiumExtra: 0 };
   if (!seatChoice || !venue || venue.layout === "none") return { data: none };
@@ -220,9 +225,11 @@ export async function createEvent(_prev: FormState, fd: FormData): Promise<FormS
   let id: string;
   try {
     if (!(await assertActiveMember(parsed.data.lead))) return { error: "Pick an active member as lead.", fieldErrors: { lead: "Not an active member" } };
-    const seats = withSeats(parsed.data);
+    const { wifiName, wifiPassword, ...fields } = parsed.data;
+    const seats = withSeats(fields);
     if (!seats.data) return { error: seats.error, fieldErrors: { reservedSeats: seats.error } };
     id = await eventsDb.createEvent({ ...seats.data, createdBy: me.id }, slugify(parsed.data.title));
+    await saveWifi(id, wifiName, wifiPassword);
     await publish(id);
     await logAction(me, `Created event ${parsed.data.title} (${parsed.data.status})`);
   } catch (err) {
@@ -238,7 +245,8 @@ export async function updateEvent(id: string, _prev: FormState, fd: FormData): P
   if (!parsed.success) return fromZod(parsed.error);
   try {
     if (!(await assertActiveMember(parsed.data.lead))) return { error: "Pick an active member as lead.", fieldErrors: { lead: "Not an active member" } };
-    const { data, error } = withSeats(parsed.data);
+    const { wifiName, wifiPassword, ...fields } = parsed.data;
+    const { data, error } = withSeats(fields);
     if (!data) return { error, fieldErrors: { reservedSeats: error } };
     const current = await eventsDb.getEvent(id);
     const taken = [...Object.keys(current?.seatMap ?? {}), ...Object.keys(current?.teamSeats ?? {})];
@@ -248,6 +256,7 @@ export async function updateEvent(id: string, _prev: FormState, fd: FormData): P
       return { error: "People have already chosen seats that this change would remove. Keep the seats at least as big." };
     }
     if (!(await eventsDb.updateEvent(id, data))) return { error: "Event not found." };
+    await saveWifi(id, wifiName, wifiPassword);
     await prunePhotos(id, parsed.data.photoUrls);
     await fillFromWaitlist(id);
     after(() => mailPromoted(id));

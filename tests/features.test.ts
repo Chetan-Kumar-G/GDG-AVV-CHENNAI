@@ -5,7 +5,7 @@ import { happeningNow, type ClubEvent } from "../src/lib/events.ts";
 import { fullLinks, parseUpdate } from "../src/lib/telegram.ts";
 
 const event: ClubEvent = {
-  dayPlan: "", busArrives: "", busLeaves: "", schedule: "", snacksOn: false, snackMenu: "", helpOn: false,
+  dayPlan: "", busArrives: "", busLeaves: "", schedule: "", snacksOn: false, snackMenu: "", helpOn: false, room: "", floor: "", coordinatorIds: [],
   id: "abc", title: "AI, Night; live", slug: "ai-night", kind: "Talk", status: "published",
   summary: "Line one\nEND:VEVENT", description: "é".repeat(200), venue: "Hall",
   startsAt: "2027-02-14T04:30:00.000Z", endsAt: null, posterUrl: "", registrationUrl: "", lead: null,

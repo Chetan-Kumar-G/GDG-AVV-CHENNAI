@@ -21,6 +21,7 @@ import { saveEventExtras } from "@/app/actions/judging";
 import SimpleForm from "@/components/portal/SimpleForm";
 import { Field, TextArea } from "@/components/portal/ui";
 import { getExtras } from "@/lib/db/extras";
+import { getWifi } from "@/lib/db/access";
 import { getUsersByIds } from "@/lib/db/users";
 
 export const metadata = { title: `Edit event · ${site.chapter}` };
@@ -125,7 +126,7 @@ async function Content({
 
         <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5 sm:p-8">
           <h2 className="mb-5 text-lg font-semibold">Event details</h2>
-          <EventForm event={event} members={leadOptions} results={results} />
+          <EventForm event={event} members={leadOptions} results={results} wifi={await getWifi(event.id)} />
         </section>
 
         <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5 sm:p-8">

@@ -2,6 +2,9 @@ import Link from "next/link";
 import { deleteNews, postNews } from "@/app/actions/live";
 import { optionalUser } from "@/lib/auth/dal";
 import { listNews } from "@/lib/db/live";
+import { getWifi } from "@/lib/db/access";
+import { getRsvp } from "@/lib/db/rsvps";
+import { getUsersByIds } from "@/lib/db/users";
 import type { ClubEvent } from "@/lib/events";
 import { canManageBoard } from "@/lib/events-data";
 import { isHelper } from "@/lib/helpers";
@@ -14,7 +17,11 @@ import SimpleForm from "./SimpleForm";
 export default async function EventLive({ event, started, over }: { event: ClubEvent; started: boolean; over: boolean }) {
   const [user, news] = await Promise.all([optionalUser(), listNews(event.id)]);
   const organiser = user ? canManageBoard(user, event) : false;
-  const helper = user && event.snacksOn && !over ? await isHelper(user, event) : false;
+  const helper = user && !over ? await isHelper(user, event) : false;
+  // Who to find, and the Wi-Fi: only for people who are coming or running it.
+  const inside = helper || (user && !over ? (await getRsvp(event.id, user.id))?.status === "going" : false);
+  const wifi = inside ? await getWifi(event.id) : null;
+  const coordinators = inside ? [...(await getUsersByIds(event.coordinatorIds)).values()].map((u) => u.name) : [];
 
   return (
     <>
@@ -46,14 +53,36 @@ export default async function EventLive({ event, started, over }: { event: ClubE
           )}
         </section>
       )}
-      {!over && (event.helpOn || helper) && (
+      {inside && (wifi?.name || wifi?.password || coordinators.length > 0) && (
+        <dl className="mt-6 grid gap-3 rounded-3xl bg-surface p-6 text-sm ring-1 ring-ink/5 sm:grid-cols-2">
+          {(wifi?.name || wifi?.password) && (
+            <div>
+              <dt className="text-ink/50">Wi-Fi</dt>
+              <dd className="font-medium">{wifi.name || "Ask at the venue"}</dd>
+              {wifi.password && <dd className="font-mono">{wifi.password}</dd>}
+            </div>
+          )}
+          {coordinators.length > 0 && (
+            <div>
+              <dt className="text-ink/50">Your coordinators</dt>
+              <dd className="font-medium">{coordinators.join(", ")}</dd>
+            </div>
+          )}
+        </dl>
+      )}
+      {!over && (event.helpOn || helper || organiser) && (
         <p className="mt-6 flex flex-wrap gap-4 text-sm">
           {event.helpOn && (
             <Link href={`/events/${event.slug}/help`} className="rounded-full bg-ink px-5 py-2.5 font-medium text-surface">
               Ask a mentor for help
             </Link>
           )}
-          {helper && (
+          {organiser && (
+            <Link href={`/events/${event.slug}/manage`} className="rounded-full px-5 py-2.5 font-medium ring-1 ring-ink/10">
+              Run this event
+            </Link>
+          )}
+          {helper && event.snacksOn && (
             <Link href={`/events/${event.slug}/pickup`} className="rounded-full px-5 py-2.5 font-medium ring-1 ring-ink/10">
               Hand out snacks
             </Link>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export default function AdminTabs({ active }: { active: "members" | "accounts" | "events" | "insights" | "store" | "applications" | "content" | "log" | "community" | "money" | "equipment" | "report" | "setup" | "newsletter" }) {
+export default function AdminTabs({ active }: { active: "members" | "accounts" | "events" | "insights" | "store" | "applications" | "content" | "log" | "community" | "money" | "equipment" | "report" | "setup" | "newsletter" | "snacks" }) {
   const tab = (key: typeof active, href: string, label: string) => (
     <Link
       href={href}
@@ -16,6 +16,7 @@ export default function AdminTabs({ active }: { active: "members" | "accounts" |
       {tab("events", "/admin/events", "Events")}
       {tab("insights", "/admin/insights", "Insights")}
       {tab("store", "/admin/store", "Store")}
+      {tab("snacks", "/admin/snacks", "Snacks")}
       {tab("applications", "/admin/applications", "Applications")}
       {tab("content", "/admin/content", "Content")}
       {tab("community", "/admin/community", "Community")}

@@ -143,3 +143,11 @@ html[data-theme-switch]::view-transition-new(root) {
 @keyframes festive-flame { to { transform: scaleY(1.35); } }
 @keyframes festive-spin { to { transform: rotate(360deg); } }
 @keyframes festive-oar { from { transform: rotate(-18deg); } to { transform: rotate(18deg); } }
+
+/* ---------- Games on the home page's cards (components/play) ---------- */
+@keyframes game-in {
+  from { opacity: 0; transform: scale(0.96); }
+}
+@keyframes clap-up {
+  to { opacity: 0; transform: translateY(-48px) scale(1.6); }
+}

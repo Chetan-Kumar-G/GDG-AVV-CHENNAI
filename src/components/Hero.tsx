@@ -55,12 +55,12 @@ export default function Hero({ entered }: { entered: boolean }) {
         <HeroScene />
       </div>
 
-      <div className="hero-content pointer-events-none relative z-10 flex h-full flex-col items-center justify-center px-4 text-center">
+      <div className="hero-content pointer-events-none relative z-10 flex h-full flex-col items-center justify-center px-4 pb-10 pt-24 text-center">
         <p className="hero-fade mb-5 rounded-full border border-ink/10 bg-surface/50 px-4 py-1.5 text-xs font-medium uppercase tracking-[0.2em] text-ink/70 backdrop-blur">
           {site.college} · {site.city}
         </p>
 
-        <h1 className="hero-title text-[clamp(3.4rem,13vw,11rem)] font-bold leading-[0.9] tracking-tight text-ink">
+        <h1 className="hero-title text-[clamp(3.4rem,min(13vw,21svh),11rem)] font-bold leading-[0.9] tracking-tight text-ink">
           GDG on
           <br />
           Camp<span className="text-g-red">us</span>

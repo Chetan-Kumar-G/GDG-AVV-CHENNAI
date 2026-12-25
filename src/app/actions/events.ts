@@ -108,6 +108,16 @@ const eventSchema = z
       .transform((v) => v.split(/\s+/).filter(Boolean))
       .refine((v) => v.length <= 4 && v.every((u) => youtubeEmbed(u)), "Up to 4 YouTube video or playlist links, one a line"),
     recap: z.string().trim().max(3000),
+    resultsAt: z
+      .string()
+      .default("")
+      .transform((v, ctx) => {
+        if (!v) return null;
+        const d = parseDateTimeInput(v);
+        if (!d) ctx.addIssue({ code: "custom", message: "Invalid date and time" });
+        return d;
+      }),
+    results: z.string().trim().max(3000).default(""),
     slidesUrl: optionalUrl,
     recordingUrl: optionalUrl,
     photoUrls: z
@@ -117,6 +127,7 @@ const eventSchema = z
       .refine((v) => v.length <= 12 && v.every((u) => /^(https:\/\/\S+|\/api\/photo\/[A-Za-z0-9]{20})$/i.test(u)), "Up to 12 photos: uploaded ones, or links starting with https://"),
   })
   .refine((v) => !v.endsAt || !v.startsAt || v.endsAt > v.startsAt, { path: ["endsAt"], message: "Must be after the start" })
+  .refine((v) => !v.results || v.resultsAt, { path: ["resultsAt"], message: "Say when to reveal the results" })
   .refine((v) => !v.signupOpensAt || !v.startsAt || v.signupOpensAt < v.startsAt, { path: ["signupOpensAt"], message: "Must be before the event starts" });
 
 /** Without seat choice the sizes are cleared; with it, there can't be more places than seats. */

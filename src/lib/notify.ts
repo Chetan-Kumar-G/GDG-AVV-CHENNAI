@@ -7,10 +7,14 @@ import { noticeText, startsTomorrow } from "@/lib/reminders";
 import { sendMessage } from "@/lib/telegram";
 import { isEmailConfigured } from "@/lib/email";
 import { mailReminders } from "@/lib/ticket-mail";
+import { resultsOut } from "@/lib/countdown";
+import { sendNewsletter } from "@/lib/newsletter";
+import { isPushConfigured, notifyBrowsers } from "@/lib/push";
+import { formatDateTime } from "@/lib/time";
 
 // Announcements to Telegram subscribers and a Discord channel. Both are optional.
 
-const isConfigured = () => Boolean(process.env.TELEGRAM_BOT_TOKEN || process.env.DISCORD_WEBHOOK_URL || isEmailConfigured());
+const isConfigured = () => Boolean(process.env.TELEGRAM_BOT_TOKEN || process.env.DISCORD_WEBHOOK_URL || isEmailConfigured() || isPushConfigured());
 
 export async function broadcast(text: string) {
   const webhook = process.env.DISCORD_WEBHOOK_URL;
@@ -42,16 +46,32 @@ export async function announceEvent(id: string) {
   const e = await getEvent(id);
   if (!open(e) || e.startsAt < new Date() || !(await claimNotice(id, "announcedAt"))) return;
   await broadcast(noticeText("new", e, siteUrl));
+  await notifyBrowsers(null, { title: `New event: ${e.title}`, body: when(e), url: `/events/${e.slug}` });
+}
+
+const when = (e: EventRecord) => `${formatDateTime(e.startsAt.toISOString())}${e.venue ? ` · ${e.venue}` : ""}`;
+
+/** Tells followers that an event's results are out, once. */
+export async function announceResults(id: string) {
+  const e = await getEvent(id);
+  if (!e || e.status !== "published" || !resultsOut(e.resultsAt) || !(await claimNotice(id, "resultsNotifiedAt"))) return;
+  await notifyBrowsers(id, { title: `Results are out: ${e.title}`, body: "Tap to see them.", url: `/events/${e.slug}` });
 }
 
 /** Sends the day-before reminders. Run once a day; repeating it sends nothing twice. */
 export async function sendReminders() {
   if (!isConfigured()) return 0;
   let sent = 0;
-  for (const e of await listEvents(["published"])) {
+  const published = await listEvents(["published"]);
+  // Daily catch-up for results nobody has opened yet, and the rest of a long newsletter.
+  const recent = (d?: Date | null) => resultsOut(d) && Date.now() - d!.getTime() < 3 * 86400_000;
+  for (const e of published) if (!e.resultsNotifiedAt && recent(e.resultsAt)) await announceResults(e.id).catch((err) => console.error("[results]", err));
+  await sendNewsletter().catch((err) => console.error("[newsletter]", err));
+  for (const e of published) {
     if (!startsTomorrow(e.startsAt) || !(await claimNotice(e.id, "remindedAt"))) continue;
     await broadcast(noticeText("reminder", e, siteUrl));
     await mailReminders(e);
+    await notifyBrowsers(e.id, { title: `Tomorrow: ${e.title}`, body: when(e), url: `/events/${e.slug}` });
     sent += 1;
   }
   return sent;

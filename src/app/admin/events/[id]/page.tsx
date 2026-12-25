@@ -14,6 +14,8 @@ import EventForm, { DeleteEventForm } from "../EventForm";
 import PhotoUploader from "../PhotoUploader";
 import ActionButton from "@/components/portal/ActionButton";
 import { duplicateEvent } from "@/app/actions/ops";
+import { notifyFollowers } from "@/app/actions/loop";
+import { getEvent } from "@/lib/db/events";
 
 export const metadata = { title: `Edit event · ${site.chapter}` };
 
@@ -36,6 +38,8 @@ async function Content({
   const { id } = await params;
   const sp = await searchParams;
   const [event, members, all] = await Promise.all([getEventById(id), listActiveMembers(), listAllEvents()]);
+  // The public shape hides results before their time; the organiser edits the stored text.
+  const results = (await getEvent(id))?.results ?? "";
   if (!event) notFound();
   const clashes = findClashes(event, all);
 
@@ -96,7 +100,15 @@ async function Content({
 
         <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5 sm:p-8">
           <h2 className="mb-5 text-lg font-semibold">Event details</h2>
-          <EventForm event={event} members={leadOptions} />
+          <EventForm event={event} members={leadOptions} results={results} />
+        </section>
+
+        <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5 sm:p-8">
+          <h2 className="text-lg font-semibold">Notify followers</h2>
+          <p className="mb-4 mt-1 text-sm text-ink/60">Sends a browser notification to people who switched alerts on for this event or for all club news.</p>
+          <ActionButton action={notifyFollowers.bind(null, event.id)} variant="light" confirmText="Send a notification now?">
+            Send notification
+          </ActionButton>
         </section>
 
         <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5 sm:p-8">

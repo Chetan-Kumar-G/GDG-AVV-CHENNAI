@@ -4,6 +4,7 @@
 import { randomBytes, randomInt } from "node:crypto";
 import type { DocumentReference, Transaction } from "firebase-admin/firestore";
 import type { Answer, Signup, TeamChoice } from "../registration.ts";
+import type { Commute } from "../dayplan.ts";
 import { blockAround, isPremium, isSeat, seatPlan, teamHeld } from "../venues.ts";
 import { db, fromDoc, fromDocs } from "./firestore.ts";
 import { removeUserWatches } from "./watchers.ts";
@@ -22,6 +23,7 @@ export type RsvpRecord = {
   rating: number | null;
   comment: string;
   answers?: Answer[];
+  commute?: Commute; // travel details, asked when the event affects getting home
   teamId?: string;
   teamName?: string;
   seat?: string;
@@ -73,6 +75,8 @@ const newTicket = (eventId: string, userId: string) => ({
   createdAt: new Date(), checkedInAt: null, rating: null, comment: "",
   agreedAt: new Date(), // every way in asks for the tick first
 });
+
+export const setCommute = async (eventId: string, userId: string, commute: Commute) => void (await rsvpRef(eventId, userId).update({ commute }));
 
 export async function getRsvp(eventId: string, userId: string) {
   return fromDoc<RsvpRecord>(await rsvpRef(eventId, userId).get());
@@ -173,7 +177,7 @@ export async function joinEvent(eventId: string, userId: string, signup: Signup 
     }
 
     team.save();
-    tx.create(rsvpRef(eventId, userId), { ...newTicket(eventId, userId), ...team.fields, answers: signup.answers, status, ...(seatMap ? { seat: chosen } : {}) });
+    tx.create(rsvpRef(eventId, userId), { ...newTicket(eventId, userId), ...team.fields, answers: signup.answers, commute: signup.commute, status, ...(seatMap ? { seat: chosen } : {}) });
     if (status === "going") {
       tx.update(eventRef(eventId), { goingCount: going + 1, ...(seatMap ? { seatMap } : {}), ...(teamSeats ? { teamSeats } : {}) });
     }
@@ -213,9 +217,9 @@ export async function holdSeat(eventId: string, userId: string, signup: Signup =
 
     expired.forEach((d) => tx.delete(d.ref));
     team.save();
-    if (mine) tx.update(rsvpRef(eventId, userId), { ...team.fields, ...chosen, answers: signup.answers, holdUntil });
+    if (mine) tx.update(rsvpRef(eventId, userId), { ...team.fields, ...chosen, answers: signup.answers, commute: signup.commute, holdUntil });
     else if (room) {
-      tx.create(rsvpRef(eventId, userId), { ...newTicket(eventId, userId), ...team.fields, ...chosen, answers: signup.answers, status: "held", holdUntil });
+      tx.create(rsvpRef(eventId, userId), { ...newTicket(eventId, userId), ...team.fields, ...chosen, answers: signup.answers, commute: signup.commute, status: "held", holdUntil });
       going += 1;
     } else result = "full";
     tx.update(eventRef(eventId), { goingCount: going, seatMap });

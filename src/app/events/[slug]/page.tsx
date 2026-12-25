@@ -10,6 +10,7 @@ import { pushPublicKey } from "@/lib/push";
 import { isDbConfigured } from "@/lib/db/firestore";
 import { getPublicEvent } from "@/lib/events-data";
 import { eventEnd, KIND_COLORS, questionsOpen } from "@/lib/events";
+import { DAY_PLANS, isDayPlan, parseSchedule } from "@/lib/dayplan";
 import RsvpPanel from "@/components/portal/RsvpPanel";
 import EventExtras from "@/components/portal/EventExtras";
 import AddToCalendar from "@/components/portal/AddToCalendar";
@@ -96,6 +97,28 @@ async function Content({ params }: { params: PageProps<"/events/[slug]">["params
           <dd className="mt-1 font-medium">{e.venue || "To be announced"}</dd>
         </div>
       </dl>
+      {isDayPlan(e.dayPlan) && (
+        <div className={`mt-3 rounded-2xl p-4 text-sm ${e.dayPlan === "home" ? "bg-g-green/10" : "bg-g-yellow/15"}`}>
+          <p className="font-medium">🚌 {DAY_PLANS[e.dayPlan]}</p>
+          {(e.busArrives || e.busLeaves) && (
+            <p className="mt-1 text-ink/70">{[e.busArrives && `Buses get in at ${e.busArrives}`, e.busLeaves && `last bus leaves at ${e.busLeaves}`].filter(Boolean).join(" · ")}</p>
+          )}
+        </div>
+      )}
+      {parseSchedule(e.schedule).length > 0 && (
+        <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5">
+          <h2 className="text-2xl font-semibold">Schedule</h2>
+          <ul className="mt-3 divide-y divide-ink/5">
+            {parseSchedule(e.schedule).map((i, n) => (
+              <li key={n} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2">
+                <span className="w-28 shrink-0 text-sm text-ink/60">{i.when}</span>
+                <span className="min-w-0 flex-1 font-medium">{i.what}</span>
+                <span className={`rounded-full px-2.5 py-0.5 text-xs ${i.anywhere ? "bg-g-green/10" : "bg-g-blue/10"}`}>{i.anywhere ? "Join from anywhere" : "On campus"}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {e.status === "published" && !started && (
         <Countdown to={e.startsAt} label="Starts in" spoken={`Starts ${formatDateTime(e.startsAt)}`} color={color} />
       )}

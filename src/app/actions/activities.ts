@@ -33,7 +33,7 @@ async function submit<T>(schema: z.ZodType<T>, fd: FormData, ok: string, write: 
 export async function postTeam(_prev: FormState, fd: FormData) {
   const me = await requireUser();
   if (!(await featureOn("teams"))) return { error: "Team posts are switched off." };
-  const schema = z.object({ looking: text(5, 120), skills: text(2, 300), contact: text(3, 100) });
+  const schema = z.object({ looking: text(5, 120), skills: text(2, 300), contact: text(3, 100), staying: z.string().trim().max(40).default("") });
   return submit(schema, fd, "Posted.", async (d) => {
     if (!(await rateLimit("team-post", me.id, 10, 60 * 60))) return "Too many changes. Try again later.";
     await data.saveTeamPost(me.id, d);

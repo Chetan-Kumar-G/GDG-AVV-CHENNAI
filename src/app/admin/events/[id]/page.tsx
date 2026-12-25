@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth/dal";
 import { getEventById, listActiveMembers, listAllEvents } from "@/lib/events-data";
 import { findClashes } from "@/lib/clash";
+import { outsideBus, parseSchedule } from "@/lib/dayplan";
 import { formatDateTime, toDateTimeInput } from "@/lib/time";
 import PortalHeader from "@/components/portal/PortalHeader";
 import SiteFooter from "@/components/SiteFooter";
@@ -48,6 +49,7 @@ async function Content({
   if (!event) notFound();
   const extras = await getExtras(id);
   const judges = [...(await getUsersByIds(extras.judgeIds)).values()].map((u) => u.email).join("\n");
+  const early = outsideBus(parseSchedule(event.schedule), event.busArrives, event.busLeaves);
   const clashes = findClashes(event, all);
 
   // Keep a removed lead visible in the dropdown so saving doesn't silently clear it.
@@ -77,6 +79,19 @@ async function Content({
                     {c.title}
                   </Link>{" "}
                   · {formatDateTime(c.startsAt)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {early.length > 0 && (
+          <div role="alert" className="mt-4 rounded-xl bg-g-yellow/15 px-4 py-3 text-sm">
+            <p className="font-medium">Day scholars can&apos;t make these on-campus items by bus:</p>
+            <ul className="mt-1 list-disc pl-5">
+              {early.map((i) => (
+                <li key={i.when + i.what}>
+                  {i.when} · {i.what}
                 </li>
               ))}
             </ul>

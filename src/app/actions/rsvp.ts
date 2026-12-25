@@ -15,6 +15,7 @@ import { eventEnd, type ClubEvent } from "@/lib/events";
 import { dbErrorState, formObject, fromZod, type FormState } from "@/lib/forms";
 import { rateLimit } from "@/lib/rate-limit";
 import { parseSignup } from "@/lib/registration";
+import { asksCommute, parseCommute } from "@/lib/dayplan";
 import { mailPromoted, mailTicket } from "@/lib/ticket-mail";
 
 const ended = (e: ClubEvent) => eventEnd(e) < new Date();
@@ -50,6 +51,24 @@ export async function joinEvent(eventId: string, _prev: FormState, fd: FormData)
   }
   refresh();
   return {};
+}
+
+/** Plans change, so travel details can be updated without giving up the place. */
+export async function saveCommute(eventId: string, _prev: FormState, fd: FormData): Promise<FormState> {
+  const me = await requireUser();
+  if (!isId(eventId)) return { error: "Unknown event." };
+  try {
+    if (!(await rateLimit("rsvp", me.id, 30, 10 * 60))) return slow;
+    const event = await getEventById(eventId);
+    if (!event || !asksCommute(event.dayPlan) || ended(event) || !(await rsvps.getRsvp(eventId, me.id))) return { error: "There's nothing to update." };
+    const read = parseCommute(formObject(fd), event.dayPlan);
+    if ("error" in read) return { error: read.error };
+    await rsvps.setCommute(eventId, me.id, read.commute);
+  } catch (err) {
+    return dbErrorState(err);
+  }
+  refresh();
+  return { ok: "Saved." };
 }
 
 export async function cancelRsvp(eventId: string): Promise<FormState> {

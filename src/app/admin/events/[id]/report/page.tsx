@@ -52,7 +52,14 @@ async function Content({ params }: { params: PageProps<"/admin/events/[id]/repor
     ["Average rating", rated.length ? `${(rated.reduce((n, r) => n + r.rating!, 0) / rated.length).toFixed(1)} of 5 (${rated.length})` : "-"],
     ["Ticket payments", `₹${money.toLocaleString("en-IN")}`],
     ["Projects judged", ranking.filter((p) => p.place !== null).length || "-"],
-  ] as const;
+    ...(going.some((r) => r.commute)
+      ? ([
+          ["Day scholars", going.filter((r) => r.commute?.kind === "day").length],
+          ["Hostellers", going.filter((r) => r.commute?.kind === "hostel").length],
+          ["Asked for a room", going.filter((r) => r.commute?.room).length],
+        ] as const)
+      : []),
+  ];
   const over = eventEnd(event) < new Date();
 
   return (

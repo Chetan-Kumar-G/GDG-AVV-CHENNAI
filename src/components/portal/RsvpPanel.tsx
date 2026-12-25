@@ -3,11 +3,15 @@ import { headers } from "next/headers";
 import QRCode from "qrcode";
 import { priceFor } from "@/lib/pricing";
 import { confirmPayment, startPayment } from "@/app/actions/payments";
-import { cancelRsvp } from "@/app/actions/rsvp";
+import { cancelRsvp, saveCommute } from "@/app/actions/rsvp";
+import CommuteFields from "./CommuteFields";
+import SimpleForm from "./SimpleForm";
+import { asksCommute, commuteText } from "@/lib/dayplan";
+import { getUsersByIds } from "@/lib/db/users";
 import SignupFields from "./SignupFields";
 import SignupForm from "./SignupForm";
 import { optionalUser } from "@/lib/auth/dal";
-import { getRsvp, waitlistPlace } from "@/lib/db/rsvps";
+import { getRsvp, listEventRsvps, waitlistPlace } from "@/lib/db/rsvps";
 import { eventEnd, type ClubEvent } from "@/lib/events";
 import { razorpayKeys } from "@/lib/razorpay";
 import PayButton from "./PayButton";
@@ -68,7 +72,7 @@ export default async function RsvpPanel({ event }: { event: ClubEvent }) {
   const fields = (
     <>
       {user && booking && plan && (left !== 0 || mine) && <SeatChooser eventId={event.id} plan={plan} first={seats} {...bands} />}
-      <SignupFields questions={event.questions} teamSize={event.teamSize} answers={mine?.answers} team={mine?.teamName} together={Boolean(plan) && event.price === 0} noPhotos={mine?.noPhotos} rules={event.rules} />
+      <SignupFields questions={event.questions} teamSize={event.teamSize} answers={mine?.answers} team={mine?.teamName} together={Boolean(plan) && event.price === 0} noPhotos={mine?.noPhotos} rules={event.rules} dayPlan={event.dayPlan} commute={mine?.commute} />
     </>
   );
 
@@ -165,6 +169,17 @@ export default async function RsvpPanel({ event }: { event: ClubEvent }) {
                   .
                 </p>
               )}
+              {asksCommute(event.dayPlan) && (
+                <details open={!mine.commute}>
+                  <summary className="cursor-pointer text-sm text-g-blue">{mine.commute ? `Travel: ${commuteText(mine.commute)}` : "Add your travel details"}</summary>
+                  <div className="mt-3">
+                    <SimpleForm action={saveCommute.bind(null, event.id)} label="Save travel details">
+                      <CommuteFields dayPlan={event.dayPlan} commute={mine.commute} />
+                    </SimpleForm>
+                  </div>
+                </details>
+              )}
+              {mine.teamId && asksCommute(event.dayPlan) && <TeamTravel eventId={event.id} teamId={mine.teamId} />}
               <PhotoChoice eventId={event.id} noPhotos={Boolean(mine.noPhotos)} />
               {!mine.checkedInAt && !mine.paid && (
                 <ActionButton action={cancelRsvp.bind(null, event.id)} variant="light" confirmText="Give up your place?">
@@ -176,6 +191,21 @@ export default async function RsvpPanel({ event }: { event: ClubEvent }) {
         </div>
       )}
     </section>
+  );
+}
+
+/** When teammates have to leave, so a team can plan around it. Seen by that team only. */
+async function TeamTravel({ eventId, teamId }: { eventId: string; teamId: string }) {
+  const team = (await listEventRsvps(eventId)).filter((r) => r.teamId === teamId);
+  const people = await getUsersByIds(team.map((r) => r.userId));
+  return (
+    <ul className="space-y-1 text-sm text-ink/70">
+      {team.map((r) => (
+        <li key={r.id}>
+          {people.get(r.userId)?.name ?? "Deleted account"}: {r.commute ? commuteText(r.commute) : "no travel details yet"}
+        </li>
+      ))}
+    </ul>
   );
 }
 

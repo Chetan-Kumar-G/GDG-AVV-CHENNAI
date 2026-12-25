@@ -1,5 +1,6 @@
 "use client";
 
+import { DAY_PLAN_KEYS, DAY_PLANS } from "@/lib/dayplan";
 import { useReady } from "@/components/portal/useReady";
 import { useActionState } from "react";
 import { createEvent, deleteEvent, updateEvent } from "@/app/actions/events";
@@ -59,6 +60,37 @@ export default function EventForm({ event, members, results }: { event?: ClubEve
         <Field label="Ends (optional)" name="endsAt" type="datetime-local" defaultValue={toDateTimeInput(event?.endsAt ?? null)} error={e.endsAt} />
         <Field label="Room name" name="venue" defaultValue={event?.venue} placeholder="Main Auditorium" error={e.venue} />
       </div>
+      <fieldset className="space-y-3 rounded-2xl p-4 ring-1 ring-ink/10">
+        <legend className="px-1 text-sm font-semibold">Day scholars</legend>
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-medium text-ink/80">What will day scholars need to do? (required)</span>
+          <select name="dayPlan" required defaultValue={event?.dayPlan ?? ""} className={selectClass} aria-invalid={Boolean(e.dayPlan)}>
+            <option value="" disabled>
+              Choose one
+            </option>
+            {DAY_PLAN_KEYS.map((k) => (
+              <option key={k} value={k}>
+                {DAY_PLANS[k]}
+              </option>
+            ))}
+          </select>
+          {e.dayPlan && <span className="mt-1 block text-xs text-g-red">{e.dayPlan}</span>}
+        </label>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Buses get in at (optional)" name="busArrives" type="time" defaultValue={event?.busArrives} error={e.busArrives} />
+          <Field label="Last bus leaves at (optional)" name="busLeaves" type="time" defaultValue={event?.busLeaves} error={e.busLeaves} />
+        </div>
+        <TextArea
+          label="Schedule (optional, one item a line)"
+          name="schedule"
+          rows={4}
+          maxLength={3000}
+          defaultValue={event?.schedule}
+          error={e.schedule}
+          placeholder={"Day 1 10:00 | Kickoff | campus\nDay 1 20:00 | Mentor hour | anywhere"}
+          hint="Time | what | campus or anywhere. Times use the 24-hour clock."
+        />
+      </fieldset>
       <Field
         label="Sign-up opens (optional)"
         name="signupOpensAt"

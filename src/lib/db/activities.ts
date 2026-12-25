@@ -1,7 +1,7 @@
 // Looking-for-team posts, live questions at talks, study tracks and club expenses.
 import { db, fromDoc, fromDocs } from "./firestore.ts";
 
-export type TeamPost = { id: string; looking: string; skills: string; contact: string; createdAt: Date };
+export type TeamPost = { id: string; looking: string; skills: string; contact: string; staying?: string; createdAt: Date };
 export type Question = { id: string; eventId: string; userId: string; text: string; votes: string[]; answered: boolean; createdAt: Date };
 export type Track = { id: string; title: string; steps: string[]; createdAt: Date };
 export type Entry = { id: string; kind: "spent" | "received"; amount: number; what: string; eventId: string; date: string; by: string; createdAt: Date };
@@ -10,7 +10,7 @@ const col = (name: "teamPosts" | "questions" | "tracks" | "trackProgress" | "mon
 
 /* One post per person, stored under their own id. Posting again replaces it. */
 export const listTeamPosts = async () => fromDocs<TeamPost>((await col("teamPosts").get()).docs).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
-export const saveTeamPost = async (userId: string, post: Pick<TeamPost, "looking" | "skills" | "contact">) =>
+export const saveTeamPost = async (userId: string, post: Pick<TeamPost, "looking" | "skills" | "contact" | "staying">) =>
   void (await col("teamPosts").doc(userId).set({ ...post, createdAt: new Date() }));
 export const removeTeamPost = async (userId: string) => void (await col("teamPosts").doc(userId).delete());
 

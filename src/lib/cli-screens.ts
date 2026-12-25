@@ -1,3 +1,4 @@
+import { asksCommute, DAY_PLANS, isDayPlan, parseSchedule } from "@/lib/dayplan";
 import "server-only";
 import QRCode from "qrcode";
 import { TEAMS, type Member } from "@/lib/members";
@@ -130,6 +131,8 @@ async function event({ user, site, arg }: Ctx) {
     "",
     `${e.going} going${e.capacity ? ` of ${e.capacity} seats` : ""}${e.price ? ` · ₹${priceFor(e, user.role)}` : " · free"}`,
   ];
+  if (isDayPlan(e.dayPlan)) lines.push(warn(DAY_PLANS[e.dayPlan]));
+  for (const i of parseSchedule(e.schedule)) lines.push(`${i.when}  ${i.what}${i.anywhere ? " (join from anywhere)" : " (on campus)"}`);
   const options: Option[] = [];
   if (mine) {
     if (mine.status === "going") lines.push(good("You're going. Your ticket is under “My tickets and certificates”."));
@@ -151,11 +154,19 @@ async function event({ user, site, arg }: Ctx) {
   } else if (open && !mine) {
     const questions: Field[] = e.questions.map((q, i) => ({ name: `q${i}`, label: q }));
     const seat: Field[] = seatPlan(e) && !(e.capacity && e.going + e.held >= e.capacity) ? [{ name: "seat", label: "Seat (see the map)" }] : [];
+    const travel: Field[] = asksCommute(e.dayPlan)
+      ? [
+          { name: "commute", label: "Day scholar or hosteller? (type day or hostel)" },
+          { name: "busRoute", label: "Bus route", optional: true },
+          { name: "leaveAt", label: "Time you must leave, like 16:30", optional: true },
+          ...(e.dayPlan === "hostel" ? [{ name: "needsRoom", label: "Do you need a hostel room?", yes: true, optional: true }] : []),
+        ]
+      : [];
     const last: Field[] = [
       { name: "noPhotos", label: "Ask us not to post photos of you?", yes: true, optional: true },
       { name: "agree", label: `Agree to the event rules and terms (${site}/terms)?`, yes: true },
     ];
-    const join = (label: string, extra: Field[], set?: Record<string, string>): Option => ({ label, do: "joinEvent", args: [e.id], fields: [...extra, ...questions, ...seat, ...last], set });
+    const join = (label: string, extra: Field[], set?: Record<string, string>): Option => ({ label, do: "joinEvent", args: [e.id], fields: [...extra, ...questions, ...travel, ...seat, ...last], set });
     if (e.teamSize > 1) {
       options.push(join("Sign up with a new team", [{ name: "teamName", label: "Team name" }], { teamMode: "create" }));
       options.push(join("Sign up with a team code", [{ name: "teamCode", label: "6-character team code" }], { teamMode: "join" }));
@@ -309,9 +320,9 @@ async function findteam({ user }: Ctx) {
   const people = await getUsersByIds(posts.map((p) => p.id));
   return screen(
     "Find a team",
-    posts.length ? posts.flatMap((p) => [title(`${people.get(p.id)?.name ?? "Someone"}: ${p.looking}`), `Skills: ${p.skills}`, `Reach them: ${p.contact}`, ""]) : [dim("No posts yet.")],
+    posts.length ? posts.flatMap((p) => [title(`${people.get(p.id)?.name ?? "Someone"}: ${p.looking}`), `Skills: ${p.skills}`, ...(p.staying ? [`Staying late: ${p.staying}`] : []), `Reach them: ${p.contact}`, ""]) : [dim("No posts yet.")],
     [
-      { label: "Post that I'm looking", do: "teamPost", fields: [{ name: "looking", label: "What are you looking for?" }, { name: "skills", label: "Your skills" }, { name: "contact", label: "How to reach you" }] },
+      { label: "Post that I'm looking", do: "teamPost", fields: [{ name: "looking", label: "What are you looking for?" }, { name: "skills", label: "Your skills" }, { name: "contact", label: "How to reach you" }, { name: "staying", label: "Can you stay late?", optional: true }] },
       ...(posts.some((p) => p.id === user.id) ? [{ label: "Remove my post", do: "removeTeamPost", args: [user.id], confirm: "Remove your post?" }] : []),
     ]
   );

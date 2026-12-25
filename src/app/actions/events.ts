@@ -14,6 +14,7 @@ import { canManageBoard, getEventById } from "@/lib/events-data";
 import { indexEvent, rebuildIndex } from "@/lib/ai/event-index";
 import { isAiConfigured } from "@/lib/ai/gemini";
 import { DAY_PLAN_KEYS, isTime } from "@/lib/dayplan";
+import { parseMenu } from "@/lib/snacks";
 import { dbErrorState, formObject, fromZod, optionalUrl, type FormState } from "@/lib/forms";
 import { parseDateInput, parseDateTimeInput } from "@/lib/time";
 import { announceEvent } from "@/lib/notify";
@@ -67,6 +68,8 @@ const eventSchema = z
     busArrives: z.string().default("").refine((v) => v === "" || isTime(v), "Invalid time"),
     busLeaves: z.string().default("").refine((v) => v === "" || isTime(v), "Invalid time"),
     schedule: z.string().trim().max(3000, "Keep the schedule under 3000 characters").default(""),
+    snacksOn: z.string().optional().transform((v) => v === "on"),
+    snackMenu: z.string().trim().max(500).default("").refine((v) => parseMenu(v) !== "bad", "Write them like Samosa:20, Tea:10"),
     venue: z.string().trim().max(120),
     venueType: z.enum(["", ...VENUES.map((v) => v.key)]),
     seatChoice: z.string().optional(),
@@ -131,6 +134,7 @@ const eventSchema = z
       .transform((v) => v.split(/\s+/).filter(Boolean))
       .refine((v) => v.length <= 12 && v.every((u) => /^(https:\/\/\S+|\/api\/photo\/[A-Za-z0-9]{20})$/i.test(u)), "Up to 12 photos: uploaded ones, or links starting with https://"),
   })
+  .refine((e) => !e.snacksOn || e.snackMenu, { path: ["snackMenu"], message: "List at least one snack, or untick the box" })
   .refine((v) => !v.endsAt || !v.startsAt || v.endsAt > v.startsAt, { path: ["endsAt"], message: "Must be after the start" })
   .refine((v) => !v.results || v.resultsAt, { path: ["resultsAt"], message: "Say when to reveal the results" })
   .refine((v) => !v.signupOpensAt || !v.startsAt || v.signupOpensAt < v.startsAt, { path: ["signupOpensAt"], message: "Must be before the event starts" });

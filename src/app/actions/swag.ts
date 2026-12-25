@@ -20,6 +20,8 @@ import { MAX_PER_ORDER, parseOptions } from "@/lib/swag";
 import { mailOrder } from "@/lib/swag-mail";
 import type { Checkout } from "./payments";
 import { featureOn } from "@/lib/features-cache";
+import { eventEnd } from "@/lib/events";
+import { getEventById } from "@/lib/events-data";
 
 export async function startSwagPayment(productId: string, fields: Record<string, string>): Promise<{ error: string } | { checkout: Checkout }> {
   const me = await requireUser();
@@ -39,25 +41,53 @@ export async function startSwagPayment(productId: string, fields: Record<string,
     if (held === "closed") return { error: "That item isn't on sale." };
     if (held === "sold-out") return { error: "Sorry, there aren't that many left." };
 
-    let orderId: string;
-    try {
-      orderId = await createOrder(held.amount, held.id, { swagOrderId: held.id, userId: me.id });
-    } catch (err) {
-      console.error("[razorpay]", err);
-      await reportError("payments", err);
-      await swag.dropReservation(held.id);
-      return { error: "Couldn't reach the payment service. You haven't been charged. Please try again." };
-    }
-    await swag.attachRazorpayOrder(held.id, orderId);
-    return {
-      checkout: {
-        key: keys.id, order_id: orderId, amount: held.amount, currency: "INR", name: site.chapter, description: held.name,
-        prefill: { name: me.name, email: me.email },
-      },
-    };
+    return await openCheckout(held, me, keys.id);
   } catch (err) {
     return { error: dbErrorState(err).error! };
   }
+}
+
+export async function startSnackPayment(eventId: string, fields: Record<string, string>): Promise<{ error: string } | { checkout: Checkout }> {
+  const me = await requireUser();
+  const keys = razorpayKeys();
+  if (!keys) return { error: "Online payment isn't set up yet." };
+  if (!isId(eventId)) return { error: "Unknown event." };
+  const qty = Number(fields?.qty ?? 1);
+  if (!Number.isInteger(qty) || qty < 1 || qty > MAX_PER_ORDER) return { error: `Choose between 1 and ${MAX_PER_ORDER}.` };
+  try {
+    if (!(await rateLimit("pay", me.id, 10, 10 * 60))) return { error: "Slow down a little, and try again in a few minutes." };
+    const event = await getEventById(eventId);
+    if (!event || eventEnd(event) < new Date()) return { error: "Snack sales for this event are over." };
+    const held = await swag.reserveSnack(eventId, me.id, String(fields?.item ?? ""), qty);
+    if (held === "closed") return { error: "That snack isn't on sale." };
+    return await openCheckout(held, me, keys.id);
+  } catch (err) {
+    return { error: dbErrorState(err).error! };
+  }
+}
+
+/** Opens the Razorpay order for something already set aside. */
+async function openCheckout(
+  held: { id: string; amount: number; name: string },
+  me: { id: string; name: string; email: string },
+  key: string,
+): Promise<{ error: string } | { checkout: Checkout }> {
+  let orderId: string;
+  try {
+    orderId = await createOrder(held.amount, held.id, { swagOrderId: held.id, userId: me.id });
+  } catch (err) {
+    console.error("[razorpay]", err);
+    await reportError("payments", err);
+    await swag.dropReservation(held.id);
+    return { error: "Couldn't reach the payment service. You haven't been charged. Please try again." };
+  }
+  await swag.attachRazorpayOrder(held.id, orderId);
+  return {
+    checkout: {
+      key, order_id: orderId, amount: held.amount, currency: "INR", name: site.chapter, description: held.name,
+      prefill: { name: me.name, email: me.email },
+    },
+  };
 }
 
 export async function confirmSwagPayment(orderId: string, paymentId: string, signature: string): Promise<FormState> {

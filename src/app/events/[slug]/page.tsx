@@ -12,6 +12,7 @@ import { getPublicEvent } from "@/lib/events-data";
 import { eventEnd, KIND_COLORS, questionsOpen } from "@/lib/events";
 import { DAY_PLANS, isDayPlan, parseSchedule } from "@/lib/dayplan";
 import RsvpPanel from "@/components/portal/RsvpPanel";
+import Snacks from "@/components/portal/Snacks";
 import EventExtras from "@/components/portal/EventExtras";
 import AddToCalendar from "@/components/portal/AddToCalendar";
 import { formatDateTime } from "@/lib/time";
@@ -155,6 +156,7 @@ async function Content({ params }: { params: PageProps<"/events/[slug]">["params
       </Suspense>
       <Suspense fallback={null}>
         <EventExtras event={e} />
+        {e.status === "published" && <Snacks event={e} over={past} />}
       </Suspense>
       {!past && e.status !== "cancelled" && <ShareButton title={e.title} text={`${e.title}\n${formatDateTime(e.startsAt)}${e.venue ? ` · ${e.venue}` : ""}`} />}
       {!past && e.status !== "cancelled" && (

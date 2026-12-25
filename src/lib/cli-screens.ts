@@ -133,6 +133,7 @@ async function event({ user, site, arg }: Ctx) {
   ];
   if (isDayPlan(e.dayPlan)) lines.push(warn(DAY_PLANS[e.dayPlan]));
   for (const i of parseSchedule(e.schedule)) lines.push(`${i.when}  ${i.what}${i.anywhere ? " (join from anywhere)" : " (on campus)"}`);
+  if (e.snacksOn && !past) lines.push(dim(`Snacks are on sale on the website: ${e.snackMenu}`));
   const options: Option[] = [];
   if (mine) {
     if (mine.status === "going") lines.push(good("You're going. Your ticket is under “My tickets and certificates”."));

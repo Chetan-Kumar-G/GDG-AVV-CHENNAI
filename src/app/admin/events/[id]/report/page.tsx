@@ -1,3 +1,5 @@
+import { listProductOrders } from "@/lib/db/swag";
+import { snackProductId } from "@/lib/snacks";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -45,12 +47,17 @@ async function Content({ params }: { params: PageProps<"/admin/events/[id]/repor
   const helpers = certs.filter((c) => !(PLACE_ROLES as readonly string[]).includes(c.role));
   const top = ranking.filter((p) => p.place !== null && p.place <= 3);
   const photos = [...event.photoUrls, ...wall.filter((p) => p.status === "approved").map((p) => wallPath(p.id))].slice(0, 8);
+  const bought = (await listProductOrders(snackProductId(event.id))).filter((o) => o.status === "paid" || o.status === "collected");
+  const totals = new Map<string, number>();
+  for (const o of bought) totals.set(o.productName, (totals.get(o.productName) ?? 0) + o.qty);
+  const snacks = [...totals].map(([name, n]) => `${name.slice(0, name.lastIndexOf(" ("))} × ${n}`);
   const summary = [
     ["Signed up", going.length],
     ["Attended", present.length],
     ["Turnout", going.length && present.length ? `${Math.round((present.length / going.length) * 100)}%` : "-"],
     ["Average rating", rated.length ? `${(rated.reduce((n, r) => n + r.rating!, 0) / rated.length).toFixed(1)} of 5 (${rated.length})` : "-"],
     ["Ticket payments", `₹${money.toLocaleString("en-IN")}`],
+    ...(snacks.length ? ([["Snacks ordered", snacks.join(", ")]] as const) : []),
     ["Projects judged", ranking.filter((p) => p.place !== null).length || "-"],
     ...(going.some((r) => r.commute)
       ? ([

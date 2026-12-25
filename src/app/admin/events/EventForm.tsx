@@ -91,6 +91,14 @@ export default function EventForm({ event, members, results }: { event?: ClubEve
           hint="Time | what | campus or anywhere. Times use the 24-hour clock."
         />
       </fieldset>
+      <fieldset className="space-y-3 rounded-2xl p-4 ring-1 ring-ink/10">
+        <legend className="px-1 text-sm font-semibold">Snacks</legend>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="snacksOn" defaultChecked={event?.snacksOn} /> Sell snacks for this event
+        </label>
+        <Field label="Snacks and prices" name="snackMenu" defaultValue={event?.snackMenu} placeholder="Samosa:20, Tea:10" error={e.snackMenu} />
+        <p className="text-xs text-ink/50">Until the box is ticked, the Buy snacks button on the event page stays greyed out.</p>
+      </fieldset>
       <Field
         label="Sign-up opens (optional)"
         name="signupOpensAt"

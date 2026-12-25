@@ -17,7 +17,9 @@ const card = "mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5";
 const INSTALL = `npm install -g ${siteUrl || "https://gdg-avv-chennai.vercel.app"}/gdg-cli.tgz`;
 const COMMANDS = [
   ["gdg login", "Connect this computer to your account"],
-  ["gdg", "Your events and contests at a glance"],
+  ["gdg", "Your events, then a menu of everything"],
+  ["gdg events", "Sign up, cancel, pick seats"],
+  ["gdg tickets", "Your entry codes and certificates"],
   ["gdg rivals", "Who else is competing"],
   ["gdg ctf --watch", "A live capture-the-flag scoreboard"],
   ["gdg logout", "Disconnect"],
@@ -30,7 +32,7 @@ export default function CliPage() {
       <main className="mx-auto max-w-2xl px-4 py-14 sm:px-6">
         <p className="font-mono text-sm text-g-green">{"$ gdg"}</p>
         <h1 className="mt-2 text-4xl font-semibold tracking-tight">The club in your terminal</h1>
-        <p className="mt-3 text-ink/60">See the events you&apos;re in, your team, your seat and who you&apos;re up against. It needs Node.js 18 or newer.</p>
+        <p className="mt-3 text-ink/60">Sign up for events, show your ticket, play capture the flag and more. It needs Node.js 18 or newer.</p>
 
         <pre className="mt-6 overflow-x-auto rounded-3xl bg-night p-5 text-sm text-white">
           <code className="select-all">{INSTALL}</code>

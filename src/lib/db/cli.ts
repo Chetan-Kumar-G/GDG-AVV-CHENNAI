@@ -43,14 +43,15 @@ export async function claimLogin(deviceCode: string, now = Date.now()): Promise<
     if (!data.userId) return { status: "pending" as const };
     const token = randomBytes(32).toString("base64url");
     tx.delete(ref);
-    tx.set(tokens().doc(hash(token)), { userId: data.userId, sv: data.sv, createdAt: new Date(now), expires: now + TOKEN_DAYS * 86400_000 });
+    tx.set(tokens().doc(hash(token)), { userId: data.userId, sv: data.sv, write: true, createdAt: new Date(now), expires: now + TOKEN_DAYS * 86400_000 });
     return { status: "ok" as const, token };
   });
 }
 
 export async function readToken(token: string, now = Date.now()) {
   const data = token ? (await tokens().doc(hash(token)).get()).data() : undefined;
-  return data && data.expires > now ? { userId: data.userId as string, sv: data.sv as number } : null;
+  // Terminals connected before they could make changes stay read-only until they sign in again.
+  return data && data.expires > now ? { userId: data.userId as string, sv: data.sv as number, write: data.write === true } : null;
 }
 export const revokeToken = async (token: string) => void (await tokens().doc(hash(token)).delete());
 

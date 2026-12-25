@@ -15,5 +15,5 @@ export async function cliUser(req: Request) {
   if (!session) return null;
   const doc = await getUser(session.userId);
   if (!doc || doc.status !== "active" || doc.sessionVersion !== session.sv || doc.mustChangePassword) return null;
-  return toMember(doc);
+  return { user: toMember(doc), write: session.write };
 }

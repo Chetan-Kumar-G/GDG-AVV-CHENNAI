@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { reload as refresh } from "@/lib/acting";
 import { z } from "zod";
 import { requireAdmin, requireUser } from "@/lib/auth/dal";
 import * as data from "@/lib/db/activities";

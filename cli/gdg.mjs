@@ -1,8 +1,10 @@
 #!/usr/bin/env node
-// GDG on Campus in your terminal. No dependencies: it only reads from the club website.
+// GDG on Campus in your terminal. No dependencies. The website decides what every page shows
+// and what may be done; this draws it and asks the questions.
 import { chmodSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
 
 const DEFAULT_SITE = "https://gdg-avv-chennai.vercel.app";
@@ -99,20 +101,107 @@ export function dashboard(data, now = Date.now()) {
     coming.length ? coming.map((e) => eventCard(e, now)).join("\n\n") : dim("  Nothing coming up. Sign up on the website."),
     ...(past.length ? [heading("Recently"), past.map((e) => eventCard(e, now)).join("\n\n")] : []),
     ...data.contests.map((c) => scoreboard(c, now)),
-    `\n  ${dim("gdg rivals · gdg ctf --watch · gdg help")}\n`,
+    `\n  ${dim("gdg events · gdg tickets · gdg help")}\n`,
   ].join("\n");
 }
 
 const HELP = `${banner()}
   ${bold("gdg login")}           connect this computer to your account
-  ${bold("gdg")}                 your events and contests
-  ${bold("gdg events")}          just your events
+  ${bold("gdg")}                 your events, then a menu of everything
+  ${bold("gdg events")}          all events: sign up, cancel, pick a seat
+  ${bold("gdg event")} <name>    one event
+  ${bold("gdg tickets")}         entry codes and certificates
+  ${bold("gdg")} news | polls | learn | ask | projects | resources
+      findteam | leaderboard | store | people | tasks | profile
   ${bold("gdg rivals")} [name]   who else is competing
-  ${bold("gdg ctf")} [--watch]   capture-the-flag scoreboard
+  ${bold("gdg ctf")}             capture the flag (--watch for a live scoreboard)
   ${bold("gdg logout")}          disconnect
 
   ${dim("--site <url>  use another copy of the website (with login)")}
 `;
+
+/** A page as the website describes it. Buttons are numbered. */
+export function page(p) {
+  const tones = { title: bold, dim, good: green, warn: yellow, bad: red };
+  const out = [heading(p.title)];
+  for (const line of p.lines) {
+    if (typeof line === "string") out.push(...markup(line).split("\n").map((l) => `  ${l}`));
+    else if (line.qr) out.push(...line.qr.split("\n").map((l) => `  ${color ? `\x1b[30;47m${l}\x1b[0m` : l}`));
+    else out.push(...markup(line.text).split("\n").map((l) => `  ${(tones[line.tone] ?? String)(l)}`));
+  }
+  if (p.options.length) out.push("", ...p.options.map((o, i) => `  ${cyan(String(i + 1).padStart(2))}  ${o.label}${o.url ? dim(" ↗") : ""}`));
+  return out.join("\n");
+}
+const markup = (text) => text.replace(/\*\*(.+?)\*\*/g, (_, word) => bold(word));
+
+/** One line at a time, so it works the same typed or piped. */
+function prompter() {
+  const rl = createInterface({ input: process.stdin, terminal: false });
+  const lines = rl[Symbol.asyncIterator]();
+  return {
+    async ask(question) {
+      process.stdout.write(`  ${question} ${cyan("›")} `);
+      const next = await lines.next();
+      return next.done ? null : next.value.trim();
+    },
+    close: () => rl.close(),
+  };
+}
+
+/** Asks for what a button needs. Null if they back out. */
+async function fill(option, io) {
+  const fields = { ...option.set };
+  for (const f of option.fields ?? []) {
+    for (;;) {
+      const hint = f.yes ? " (y/n)" : f.value ? dim(` [${f.value}] Enter keeps it, - clears it`) : f.optional ? dim(" (Enter to skip)") : "";
+      const answer = await io.ask(`${f.label}${hint}`);
+      if (answer === null) return null;
+      if (f.yes) {
+        if (/^y(es)?$/i.test(answer)) fields[f.name] = "on";
+        else if (!f.optional) return null;
+      } else if (answer === "" && !f.value && !f.optional) continue;
+      else fields[f.name] = answer === "" ? (f.value ?? "") : answer === "-" && f.value ? "" : answer;
+      break;
+    }
+  }
+  if (option.confirm && !/^y(es)?$/i.test((await io.ask(`${option.confirm} (y/n)`)) ?? "")) return null;
+  return fields;
+}
+
+/** Shows a page, then follows the numbers typed until they quit. */
+async function browse(config, start, io) {
+  const site = siteAddress(config.site);
+  const load = ([name, arg = ""]) => call(site, `/api/cli/view?${new URLSearchParams({ page: name, arg })}`, { token: config.token });
+  const trail = [start];
+  let current = await load(start);
+  console.log(page(current));
+  for (;;) {
+    const answer = await io.ask(dim(`number${trail.length > 1 ? ", b back" : ""}, m menu, q quit`));
+    if (answer === null || answer === "q") return;
+    if (answer === "b" && trail.length > 1) trail.pop();
+    else if (answer === "m") trail.push(["home"]);
+    else {
+      const option = current.options[Number(answer) - 1];
+      if (!option) continue;
+      if (option.url) {
+        console.log(`\n  Open ${bold(cyan(option.url))}\n`);
+        continue;
+      }
+      if (option.go) trail.push(option.go);
+      else {
+        const fields = await fill(option, io);
+        if (!fields) {
+          console.log(dim("  Left as it was."));
+          continue;
+        }
+        const done = await call(site, "/api/cli/do", { token: config.token, body: { action: option.do, args: option.args, fields } }).catch((err) => ({ error: err.message }));
+        console.log(done.error ? `\n  ${red("✖")} ${done.error}` : `\n  ${green("✔")} ${markup(done.ok)}`);
+      }
+    }
+    current = await load(trail.at(-1));
+    console.log(page(current));
+  }
+}
 
 /* ---------- talking to the website ---------- */
 
@@ -126,7 +215,7 @@ export function siteAddress(value) {
 
 async function call(site, path, { token, body } = {}) {
   const res = await fetch(`${site}${path}`, {
-    method: path === "/api/cli/me" ? "GET" : "POST",
+    method: /^\/api\/cli\/(me|view)/.test(path) ? "GET" : "POST",
     headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(body ? { "Content-Type": "application/json" } : {}) },
     body: body && JSON.stringify(body),
     redirect: "error",
@@ -168,6 +257,9 @@ async function login(site) {
   throw new Error("That code expired. Run gdg login again.");
 }
 
+const PAGES = ["menu", "events", "event", "tickets", "news", "polls", "learn", "ask", "findteam", "projects", "resources", "leaderboard", "store", "people", "gallery", "sponsors", "tasks", "apply", "propose", "profile", "more", "rivals", "ctf"];
+const typing = () => process.stdin.isTTY || Boolean(process.env.GDG_INTERACTIVE);
+
 export async function main(argv) {
   const siteAt = argv.indexOf("--site");
   const chosen = siteAt >= 0 ? argv.splice(siteAt, 2)[1] : process.env.GDG_SITE;
@@ -182,12 +274,11 @@ export async function main(argv) {
     rmSync(CONFIG, { force: true });
     return console.log("\n  Disconnected.\n");
   }
-  if (!["", "events", "rivals", "ctf"].includes(command)) throw new Error(`Unknown command "${command}". Try: gdg help`);
+  if (command && !PAGES.includes(command)) throw new Error(`Unknown command "${command}". Try: gdg help`);
   if (!config) throw new Error("You're not connected. Run: gdg login");
 
   const load = () => call(siteAddress(config.site), "/api/cli/me", { token: config.token });
   const show = (data) => {
-    if (command === "events") return data.events.length ? `\n${data.events.map((e) => eventCard(e)).join("\n\n")}\n` : dim("\n  No events yet.\n");
     if (command === "rivals") {
       const word = rest.join(" ").toLowerCase();
       const list = data.events.filter((e) => !e.cancelled && (word ? `${e.title} ${e.slug}`.toLowerCase().includes(word) : Date.parse(e.ends) >= Date.now()));
@@ -197,11 +288,26 @@ export async function main(argv) {
     return dashboard(data);
   };
 
-  if (!watch) return console.log(show(await load()));
-  for (;;) {
-    const screen = show(await load());
-    process.stdout.write(`\x1b[2J\x1b[H${screen}\n  ${dim("Updates every 20 seconds. Ctrl+C to stop.")}\n`);
-    await sleep(20_000);
+  if (watch) {
+    for (;;) {
+      const screen = show(await load());
+      process.stdout.write(`\x1b[2J\x1b[H${screen}\n  ${dim("Updates every 20 seconds. Ctrl+C to stop.")}\n`);
+      await sleep(20_000);
+    }
+  }
+  if (command === "rivals") return console.log(show(await load()));
+  let start = command ? [command === "menu" ? "home" : command, rest.join("-").toLowerCase()] : ["home"];
+  if (command === "event" && !rest.length) start = ["events"];
+  if (!command) {
+    console.log(show(await load()));
+    if (!typing()) return;
+  }
+  const io = prompter();
+  try {
+    if (typing()) await browse(config, start, io);
+    else console.log(page(await call(siteAddress(config.site), `/api/cli/view?${new URLSearchParams({ page: start[0], arg: start[1] ?? "" })}`, { token: config.token })));
+  } finally {
+    io.close();
   }
 }
 

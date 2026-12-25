@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as cli from "../src/lib/db/cli.ts";
-import { clean, dashboard, siteAddress, until } from "../cli/gdg.mjs";
+import { clean, dashboard, page, siteAddress, until } from "../cli/gdg.mjs";
 
 const skip = process.env.FIRESTORE_EMULATOR_HOST ? false : "needs the Firestore emulator";
 
@@ -32,7 +32,7 @@ test("a terminal gets a token only after approval, and only once", { skip }, asy
   const answer = await cli.claimLogin(deviceCode);
   assert.ok(answer.status === "ok");
   assert.equal((await cli.claimLogin(deviceCode)).status, "expired");
-  assert.deepEqual(await cli.readToken(answer.token), { userId: "user1", sv: 3 });
+  assert.deepEqual(await cli.readToken(answer.token), { userId: "user1", sv: 3, write: true });
   assert.equal(await cli.readToken(answer.token, Date.now() + 31 * 86400_000), null);
   await cli.removeUserCli("user1");
   assert.equal(await cli.readToken(answer.token), null);
@@ -43,4 +43,9 @@ test("codes expire", { skip }, async () => {
   const later = Date.now() + 11 * 60_000;
   assert.equal(await cli.approveLogin(userCode, "user1", 0, later), false);
   assert.equal((await cli.claimLogin(deviceCode, later)).status, "expired");
+});
+
+test("a page numbers its buttons and marks bold text", () => {
+  const text = page({ title: "Events", lines: ["**Hi**", { text: "soon", tone: "warn" }], options: [{ label: "Hack Day", go: ["event", "hack-day"] }, { label: "Site", url: "https://x.test" }] }).replace(/\x1b\[[\d;]*m/g, "");
+  for (const part of ["Events", "Hi", "soon", " 1  Hack Day", " 2  Site ↗"]) assert.ok(text.includes(part), part);
 });

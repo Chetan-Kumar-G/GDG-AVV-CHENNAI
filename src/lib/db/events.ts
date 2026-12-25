@@ -31,6 +31,7 @@ export type EventRecord = {
   floor?: string;
   coordinatorIds?: string[]; // on the ground: hand out snacks, answer help requests
   helpOn?: boolean; // teams can ask for a mentor
+  drawn?: Record<string, number>; // snacks taken from the club's stock and not returned
   snackMenu?: string; // "Samosa:20, Tea:10", see parseMenu
   questions?: string[]; // asked at sign-up
   videoUrls?: string[]; // YouTube links shown as players
@@ -118,6 +119,8 @@ export async function deleteEvent(id: string) {
     ...(await db().collection("scores").where("eventId", "==", id).get()).docs,
     ...(await db().collection("eventNews").where("eventId", "==", id).get()).docs,
     ...(await db().collection("eventHelp").where("eventId", "==", id).get()).docs,
+    ...(await db().collection("lostFound").where("eventId", "==", id).get()).docs,
+    ...(await db().collection("eventExpenses").where("eventId", "==", id).get()).docs,
   ];
   // A batch holds at most 500 writes.
   for (let i = 0; i < tasks.length; i += 450) {
@@ -133,3 +136,5 @@ export async function deleteEvent(id: string) {
   batch.delete(db().collection("eventAccess").doc(id));
   await batch.commit();
 }
+
+export const listCoordinating = async (userId: string) => fromDocs<EventRecord>((await events().where("coordinatorIds", "array-contains", userId).get()).docs);

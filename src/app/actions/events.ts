@@ -15,6 +15,7 @@ import { indexEvent, rebuildIndex } from "@/lib/ai/event-index";
 import { isAiConfigured } from "@/lib/ai/gemini";
 import { DAY_PLAN_KEYS, isTime } from "@/lib/dayplan";
 import { parseMenu } from "@/lib/snacks";
+import { returnLeftovers } from "@/lib/db/snack-stock";
 import { saveWifi } from "@/lib/db/access";
 import { dbErrorState, formObject, fromZod, optionalUrl, type FormState } from "@/lib/forms";
 import { parseDateInput, parseDateTimeInput } from "@/lib/time";
@@ -277,6 +278,7 @@ export async function deleteEvent(id: string): Promise<FormState> {
   try {
     if (await hasPayments(id)) return { error: "People have paid for this event. Set it to Cancelled and refund them instead." };
     const title = (await getEventById(id))?.title ?? id;
+    await returnLeftovers(id);
     await eventsDb.deleteEvent(id);
     await prunePhotos(id, []);
     await logAction(me, `Deleted event ${title}`);

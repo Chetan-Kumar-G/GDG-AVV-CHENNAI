@@ -1,4 +1,5 @@
 import "server-only";
+import { returnLeftovers } from "@/lib/db/snack-stock";
 import { claimNotice, getEvent, listEvents, type EventRecord } from "@/lib/db/events";
 import { listSubscribers, unsubscribe } from "@/lib/db/subscribers";
 import { eventEnd } from "@/lib/events";
@@ -60,6 +61,11 @@ export async function announceResults(id: string) {
 
 /** Sends the day-before reminders. Run once a day; repeating it sends nothing twice. */
 export async function sendReminders() {
+  // The daily run also puts finished events' unsold snacks back on the shelf.
+  for (const e of await listEvents(["published", "cancelled"])) {
+    const ended = Date.now() - eventEnd({ startsAt: e.startsAt.toISOString(), endsAt: e.endsAt?.toISOString() ?? null }).getTime() > 3600_000;
+    if (ended && Object.values(e.drawn ?? {}).some((n) => n > 0)) await returnLeftovers(e.id).catch((err) => console.error("[snacks]", err));
+  }
   if (!isConfigured()) return 0;
   let sent = 0;
   const published = await listEvents(["published"]);

@@ -35,6 +35,7 @@ export type SwagOrderRecord = {
   paidAt: Date | null;
   mailed?: boolean;
   snack?: string; // which snack, for counting stock
+  cash?: boolean; // sold over the counter, so there is no buyer account
 };
 
 export const HOLD_MINUTES = 15;
@@ -119,6 +120,38 @@ export async function reserveSnack(eventId: string, userId: string, item: string
       holdUntil: new Date(now + HOLD_MINUTES * 60_000), createdAt: new Date(now), paidAt: null,
     });
     return { id: ref.id, amount, name };
+  });
+}
+
+/** A walk-up sale: paid and handed over in one go. Returns the rupees to collect. */
+export async function sellCash(eventId: string, sellerId: string, item: string, qty: number) {
+  return db().runTransaction(async (tx) => {
+    const event = (await tx.get(db().collection("events").doc(eventId))).data();
+    const menu = event?.status === "published" ? parseMenu(event.snackMenu ?? "") : [];
+    const snack = menu === "bad" ? undefined : menu.find((s) => s.name === item);
+    if (!snack) return "closed" as const;
+    const all = await tx.get(orders().where("productId", "==", snackProductId(eventId)));
+    const others = all.docs.map((d) => ({ option: d.data().snack as string, qty: d.data().qty as number, status: d.data().status as string, holdUntil: d.data().holdUntil.toDate() as Date }));
+    const left = remaining({ label: item, stock: snack.stock }, others);
+    if (left !== null && left < qty) return "sold-out" as const;
+    const now = new Date();
+    tx.create(orders().doc(), {
+      productId: snackProductId(eventId), productName: `${snack.name} (${event!.title})`, snack: snack.name, userId: "", soldBy: sellerId,
+      option: "", qty, amount: snack.price * qty * 100, status: "collected", cash: true,
+      razorpayOrderId: null, paymentId: null, pickupCode: newCode(), holdUntil: now, createdAt: now, paidAt: now,
+    });
+    return snack.price * qty;
+  });
+}
+
+/** For a sale entered by mistake: it stops counting, and the snacks go back into stock. */
+export async function undoCash(id: string, eventId: string) {
+  return db().runTransaction(async (tx) => {
+    const ref = orders().doc(id);
+    const order = (await tx.get(ref)).data();
+    if (!order?.cash || order.productId !== snackProductId(eventId) || order.status !== "collected") return false;
+    tx.update(ref, { status: "refunded" });
+    return true;
   });
 }
 

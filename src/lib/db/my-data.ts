@@ -53,6 +53,7 @@ export async function collectMyData(userId: string) {
     portfolioPage: await one("portfolios"),
     // The pictures themselves are large; the details are enough to find them.
     wallPhotos: (await col("eventWall").where("userId", "==", userId).select("eventId", "status", "createdAt").get()).docs.map((d) => plain(d.data())),
+    lostAndFound: (await col("lostFound").where("userId", "==", userId).select("eventId", "kind", "text", "createdAt").get()).docs.map((d) => plain(d.data())),
     ...Object.fromEntries(lists),
   };
 }

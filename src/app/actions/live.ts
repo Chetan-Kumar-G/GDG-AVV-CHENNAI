@@ -9,7 +9,11 @@ import { isId } from "@/lib/db/ids";
 import * as live from "@/lib/db/live";
 import { getRsvp } from "@/lib/db/rsvps";
 import * as swag from "@/lib/db/swag";
-import { getUser } from "@/lib/db/users";
+import { getUser, getUsersByIds } from "@/lib/db/users";
+import { sendEmail } from "@/lib/email";
+import { SOS, type SosKind } from "@/lib/assign";
+import { siteUrl } from "@/lib/links";
+import { site } from "@/lib/site";
 import { eventEnd } from "@/lib/events";
 import { canManageBoard, getEventById } from "@/lib/events-data";
 import { dbErrorState, formObject, fromZod, type FormState } from "@/lib/forms";
@@ -92,7 +96,7 @@ export async function finishHelp(eventId: string, id: string): Promise<FormState
     const h = event ? await live.getHelp(id) : null;
     if (!event || !h || h.eventId !== eventId) return { error: "That request is gone." };
     const rsvp = await getRsvp(eventId, me.id);
-    const theirs = h.id === live.helpId(eventId, rsvp?.teamId ?? me.id);
+    const theirs = h.userId === me.id || h.id === live.helpId(eventId, rsvp?.teamId ?? me.id);
     if (!theirs && !(await isHelper(me, event))) return { error: "You can't close this." };
     await live.closeHelp(id);
   } catch (err) {
@@ -116,6 +120,85 @@ export async function handOverSnack(eventId: string, orderId: string): Promise<F
     await logAction(me, `Handed ${item} to ${who} at ${event.title}`);
     refresh();
     return { ok: `Give ${who}: ${item}` };
+  } catch (err) {
+    return dbErrorState(err);
+  }
+}
+
+/** The one-press button: assigns a representative straight away and tells them. */
+export async function raiseSos(eventId: string, kind: SosKind): Promise<FormState> {
+  const me = await requireUser();
+  if (!(kind in SOS)) return { error: "Unknown request." };
+  try {
+    const event = isId(eventId) ? await getEventById(eventId) : null;
+    if (!event || event.status !== "published" || eventEnd(event) < new Date()) return { error: "This event is over." };
+    const rsvp = await getRsvp(eventId, me.id);
+    if (rsvp?.status !== "going") return { error: "Sign up for the event first." };
+    if (!(await rateLimit("sos", me.id, 10, 60 * 60))) return slow;
+    // Coordinators take these; with none assigned it falls to the event lead.
+    const ids = event.coordinatorIds.length ? event.coordinatorIds : event.lead ? [event.lead.id] : [];
+    const people = await getUsersByIds(ids);
+    const reps = [...people.values()].filter((u) => u.status === "active").map((u) => ({ id: u.id, name: u.name }));
+    const seat = rsvp.seat ? ` (seat ${rsvp.seat})` : "";
+    const rep = await live.raiseSos(eventId, me.id, `${me.name}${seat}`, SOS[kind], reps);
+    const to = rep && people.get(rep.id);
+    if (to) {
+      after(() =>
+        sendEmail({ email: to.email, name: to.name }, `${SOS[kind]}: ${event.title}`, `${me.name}${seat} needs you at ${event.title}.\n\n${siteUrl}/events/${event.slug}/help`, site.chapter).catch((err) =>
+          console.error("[email]", err)
+        )
+      );
+    }
+  } catch (err) {
+    return dbErrorState(err);
+  }
+  refresh();
+  return {};
+}
+
+export async function sosPlace(eventId: string, _prev: FormState, fd: FormData): Promise<FormState> {
+  const me = await requireUser();
+  const parsed = z.object({ place: z.string().trim().min(1, "Say where you are").max(60) }).safeParse(formObject(fd));
+  if (!parsed.success) return fromZod(parsed.error);
+  try {
+    const id = isId(eventId) ? live.helpId(eventId, `sos-${me.id}`) : "";
+    if (!id || !(await live.getHelp(id))) return { error: "There's no request to update." };
+    await live.setHelpPlace(id, parsed.data.place);
+  } catch (err) {
+    return dbErrorState(err);
+  }
+  refresh();
+  return { ok: "Sent." };
+}
+
+/** A cash sale at the counter, recorded so stock and totals stay right. */
+export async function sellForCash(eventId: string, _prev: FormState, fd: FormData): Promise<FormState> {
+  const me = await requireUser();
+  const parsed = z.object({ item: z.string().max(30), qty: z.coerce.number().int().min(1, "At least 1").max(50) }).safeParse(formObject(fd));
+  if (!parsed.success) return fromZod(parsed.error);
+  try {
+    const event = isId(eventId) ? await getEventById(eventId) : null;
+    if (!event || !(await isHelper(me, event))) return { error: "Only organisers and volunteers can sell snacks." };
+    const sold = await swag.sellCash(eventId, me.id, parsed.data.item, parsed.data.qty);
+    if (sold === "closed") return { error: "That snack isn't on the menu." };
+    if (sold === "sold-out") return { error: "There aren't that many left." };
+    await logAction(me, `Sold ${parsed.data.qty} × ${parsed.data.item} for ₹${sold} cash at ${event.title}`);
+    refresh();
+    return { ok: `Take ₹${sold}.` };
+  } catch (err) {
+    return dbErrorState(err);
+  }
+}
+
+export async function undoCashSale(eventId: string, orderId: string): Promise<FormState> {
+  const me = await requireUser();
+  try {
+    const event = isId(eventId) ? await getEventById(eventId) : null;
+    if (!event || !(await isHelper(me, event))) return { error: "You can't change this." };
+    if (!isId(orderId) || !(await swag.undoCash(orderId, eventId))) return { error: "That sale can't be undone." };
+    await logAction(me, `Undid a cash snack sale at ${event.title}`);
+    refresh();
+    return { ok: "Undone." };
   } catch (err) {
     return dbErrorState(err);
   }

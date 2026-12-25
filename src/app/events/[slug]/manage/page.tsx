@@ -46,6 +46,14 @@ async function Content({ params }: { params: PageProps<"/events/[slug]/manage">[
           ← {event.title}
         </Link>
         <h1 className="mt-3 text-2xl font-semibold tracking-tight">Run this event</h1>
+        <p className="mt-2 flex gap-4 text-sm text-g-blue">
+          <Link href={`/events/${event.slug}/accounts`} className="hover:underline">
+            Accounts →
+          </Link>
+          <Link href={`/events/${event.slug}/lost`} className="hover:underline">
+            Lost and found →
+          </Link>
+        </p>
 
         <section className={card}>
           <h2 className="text-lg font-semibold">Coordinators</h2>

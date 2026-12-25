@@ -62,7 +62,12 @@ async function Content() {
       <main className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
         <AdminTabs active="snacks" />
         <h1 className="text-3xl font-semibold tracking-tight">Snack stock</h1>
-        <p className="mt-1 text-sm text-ink/60">What the club has on the shelf. Events draw from it, and can return what they don&apos;t sell.</p>
+        <p className="mt-1 text-sm text-ink/60">What the club has on the shelf. Events draw from it, and unsold ones come back the day after an event ends.</p>
+        {shelf.some((s) => s.qty < 10) && (
+          <p role="alert" className="mt-4 rounded-xl bg-g-yellow/15 px-4 py-3 text-sm">
+            Running low: {shelf.filter((s) => s.qty < 10).map((s) => `${s.name} (${s.qty})`).join(", ")}
+          </p>
+        )}
 
         <section className="mt-6 space-y-3">
           {shelf.map((s) => (

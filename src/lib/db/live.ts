@@ -1,5 +1,6 @@
 // What happens during an event: organisers' announcements and teams asking for a mentor.
 import { db, fromDoc, fromDocs } from "./firestore.ts";
+import { pickRep, type Rep } from "../assign.ts";
 
 export type News = { id: string; eventId: string; userId: string; text: string; createdAt: Date };
 export type Help = {
@@ -36,6 +37,23 @@ export async function askHelp(eventId: string, teamKey: string, data: { userId: 
   });
 }
 
+/** Raises a request and hands it to the least busy representative in one step. */
+export async function raiseSos(eventId: string, userId: string, name: string, topic: string, reps: Rep[]) {
+  const ref = help().doc(helpId(eventId, `sos-${userId}`));
+  return db().runTransaction(async (tx) => {
+    const old = (await tx.get(ref)).data() as Help | undefined;
+    if (old && old.status !== "done") return null; // already on the way
+    const open = (await tx.get(help().where("eventId", "==", eventId))).docs.map((d) => d.data() as Help);
+    const rep = pickRep(reps, open, userId);
+    tx.set(ref, {
+      eventId, userId, name, topic, place: "", status: rep ? "claimed" : "waiting",
+      mentorId: rep?.id ?? "", mentorName: rep?.name ?? "", createdAt: new Date(),
+    });
+    return rep;
+  });
+}
+export const setHelpPlace = async (id: string, place: string) => void (await help().doc(id).update({ place }));
+
 /** Two mentors can't take the same request. */
 export async function claimHelp(id: string, eventId: string, mentorId: string, mentorName: string) {
   return db().runTransaction(async (tx) => {
@@ -49,13 +67,14 @@ export async function claimHelp(id: string, eventId: string, mentorId: string, m
 export const closeHelp = async (id: string) => void (await help().doc(id).update({ status: "done" }));
 
 export async function removeUserLive(userId: string) {
-  const [asked, mentored, posted, coordinating] = await Promise.all([
+  const [asked, mentored, posted, coordinating, lost] = await Promise.all([
     help().where("userId", "==", userId).get(),
     help().where("mentorId", "==", userId).get(),
     news().where("userId", "==", userId).get(),
     db().collection("events").where("coordinatorIds", "array-contains", userId).get(),
+    db().collection("lostFound").where("userId", "==", userId).get(),
   ]);
-  await Promise.all(asked.docs.map((d) => d.ref.delete()));
+  await Promise.all([...asked.docs, ...lost.docs].map((d) => d.ref.delete()));
   await Promise.all(mentored.docs.filter((d) => d.data().userId !== userId).map((d) => d.ref.update({ mentorId: "", mentorName: "" })));
   await Promise.all(posted.docs.map((d) => d.ref.update({ userId: "" })));
   await Promise.all(coordinating.docs.map((d) => d.ref.update({ coordinatorIds: (d.data().coordinatorIds as string[]).filter((c) => c !== userId) })));

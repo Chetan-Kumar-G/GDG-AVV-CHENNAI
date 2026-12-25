@@ -39,7 +39,8 @@ export async function moveStock(eventId: string, name: string, n: number) {
     if (!next) return "sold" as const;
     const text = formatMenu(next);
     if (parseMenu(text) === "bad" || text.length > 500) return "full" as const;
-    tx.update(events().doc(eventId), { snackMenu: text });
+    const drawn = (event.drawn ?? {}) as Record<string, number>;
+    tx.update(events().doc(eventId), { snackMenu: text, drawn: { ...drawn, [item.name]: Math.max(0, (drawn[item.name] ?? 0) + n) } });
     tx.update(ref(name), { qty: item.qty - n });
     return "moved" as const;
   });
@@ -54,4 +55,18 @@ export async function setMenuItem(eventId: string, name: string, price: number, 
     tx.update(events().doc(eventId), { snackMenu: formatMenu(read.map((s) => (s.name === name ? { name, price, stock } : s))) });
     return true;
   });
+}
+
+/** Puts an event's unsold snacks back, never more than came from the shelf. Safe to run again. */
+export async function returnLeftovers(eventId: string) {
+  const event = (await events().doc(eventId).get()).data();
+  const read = parseMenu(event?.snackMenu ?? "");
+  if (!event || read === "bad") return 0;
+  const sold = await soldCounts(eventId, read);
+  let back = 0;
+  for (const s of read) {
+    const n = Math.min(s.stock === null ? 0 : s.stock - sold.get(s.name)!, (event.drawn?.[s.name] as number | undefined) ?? 0);
+    if (n > 0 && (await moveStock(eventId, s.name, -n)) === "moved") back += n;
+  }
+  return back;
 }

@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { reload as refresh } from "@/lib/acting";
 import { updateUser } from "@/lib/db/users";
 import { saveAvatar } from "@/lib/db/avatars";
 import { sniffImage } from "@/lib/image";

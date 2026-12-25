@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
+import { actingUser } from "@/lib/acting";
 import { isId } from "@/lib/db/ids";
 import { getUser } from "@/lib/db/users";
 import { toMember, type Member } from "@/lib/members";
@@ -10,7 +11,7 @@ import { readSession } from "./session";
 // The cookie only says who you claim to be. The database decides if you are still allowed in,
 // so removing a member or changing their role takes effect on their very next request.
 
-const getCurrentUser = cache(async (): Promise<Member | null> => {
+const fromCookie = cache(async (): Promise<Member | null> => {
   const session = await readSession();
   if (!session || !isId(session.uid)) return null;
 
@@ -18,6 +19,9 @@ const getCurrentUser = cache(async (): Promise<Member | null> => {
   if (!doc || doc.status !== "active" || doc.sessionVersion !== session.sv) return null;
   return toMember(doc);
 });
+
+// A terminal request has been checked already (lib/cli-auth.ts) and says who it is for.
+const getCurrentUser = async () => actingUser() ?? fromCookie();
 
 /** The signed-in person, or null. For public pages that offer more when you're signed in. */
 export async function optionalUser() {

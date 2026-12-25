@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { refresh } from "next/cache";
+import { reload as refresh } from "@/lib/acting";
 import { isId } from "@/lib/db/ids";
 import { logAction } from "@/lib/db/audit";
 import { z } from "zod";

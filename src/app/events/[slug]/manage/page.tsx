@@ -1,6 +1,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { giveGifts, handOverGift, takeBackGift } from "@/app/actions/gifts";
+import { listEventGifts } from "@/lib/db/gifts";
+import { listEventRsvps } from "@/lib/db/rsvps";
 import { addCoordinator, editSnack, moveSnacks, removeCoordinator, setSnackSales } from "@/app/actions/manage";
 import ActionButton from "@/components/portal/ActionButton";
 import PortalHeader from "@/components/portal/PortalHeader";
@@ -36,6 +39,10 @@ async function Content({ params }: { params: PageProps<"/events/[slug]/manage">[
   const read = parseMenu(event.snackMenu);
   const menu = read === "bad" ? [] : read;
   const [members, people, shelf, sold] = await Promise.all([listActiveMembers(), getUsersByIds(event.coordinatorIds), listStock(), soldCounts(event.id, menu)]);
+  const [gifts, signedUp] = await Promise.all([listEventGifts(event.id), listEventRsvps(event.id)]);
+  const has = new Set(gifts.map((g) => g.userId));
+  const going = signedUp.filter((r) => r.status === "going" && !has.has(r.userId));
+  const names = await getUsersByIds([...has, ...going.map((r) => r.userId)]);
   const onShelf = new Map(shelf.map((s) => [s.name, s]));
 
   return (
@@ -54,6 +61,41 @@ async function Content({ params }: { params: PageProps<"/events/[slug]/manage">[
             Lost and found →
           </Link>
         </p>
+
+        <section className={card}>
+          <h2 className="text-lg font-semibold">Gift scratch cards</h2>
+          <p className="mb-4 mt-1 text-sm text-ink/60">The winner sees a scratch card on the event page. Mark it once they have collected the gift.</p>
+          <SimpleForm action={giveGifts.bind(null, event.id)} label="Send scratch card">
+            <input name="prize" required maxLength={80} aria-label="Gift" placeholder="Gift, e.g. Club T-shirt" className={input} />
+            <select name="to" required defaultValue="random" aria-label="Who gets it" className={input}>
+              <option value="random">Random draw from people checked in</option>
+              {going.map((r) => (
+                <option key={r.userId} value={r.userId}>
+                  {names.get(r.userId)?.name ?? "Deleted account"}
+                </option>
+              ))}
+            </select>
+            <label className="block text-sm text-ink/70">
+              Winners in a random draw
+              <input name="count" type="number" min={1} max={50} defaultValue={1} className={input} />
+            </label>
+          </SimpleForm>
+          <ul className="mt-4 divide-y divide-ink/5 text-sm">
+            {gifts.map((g) => (
+              <li key={g.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span>
+                  {names.get(g.userId)?.name ?? "Deleted account"} · {g.prize}
+                  <span className="text-ink/50"> · {g.handedAt ? "handed over" : g.scratchedAt ? "scratched, waiting to collect" : "not scratched yet"}</span>
+                </span>
+                {!g.handedAt && (
+                  <ActionButton action={(g.scratchedAt ? handOverGift : takeBackGift).bind(null, event.id, g.userId)} variant="light">
+                    {g.scratchedAt ? "Mark handed over" : "Take back"}
+                  </ActionButton>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
 
         <section className={card}>
           <h2 className="text-lg font-semibold">Coordinators</h2>

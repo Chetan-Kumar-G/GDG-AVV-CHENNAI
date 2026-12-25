@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import Avatar from "@/components/portal/Avatar";
 import PortalHeader from "@/components/portal/PortalHeader";
 import SiteFooter from "@/components/SiteFooter";
+import { MemberCard } from "@/components/showcase";
 import { isDbConfigured } from "@/lib/db/firestore";
 import { findPortfolio } from "@/lib/db/portfolio";
 import { getUser } from "@/lib/db/users";
@@ -53,8 +54,12 @@ async function Content({ params }: { params: PageProps<"/m/[id]">["params"] }) {
   return (
     <>
       <header className="flex flex-col items-center gap-3 text-center">
-        <Avatar name={user.name} url={user.avatarUrl} size={112} />
-        <h1 className="text-3xl font-semibold tracking-tight">{user.name}</h1>
+        {user.avatarUrl ? (
+          <MemberCard name={user.name} title={user.role === "guest" ? site.chapter : user.designation} photo={user.avatarUrl} />
+        ) : (
+          <Avatar name={user.name} size={112} />
+        )}
+        <h1 className={user.avatarUrl ? "sr-only" : "text-3xl font-semibold tracking-tight"}>{user.name}</h1>
         <p className="text-sm text-ink/60">
           {[user.role === "guest" ? "" : user.designation, user.branch, user.year, site.chapter].filter(Boolean).join(" · ")}
         </p>

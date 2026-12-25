@@ -12,6 +12,7 @@ import { getPublicEvent } from "@/lib/events-data";
 import { eventEnd, KIND_COLORS, questionsOpen } from "@/lib/events";
 import { DAY_PLANS, isDayPlan, parseSchedule } from "@/lib/dayplan";
 import RsvpPanel from "@/components/portal/RsvpPanel";
+import { PhotoCarousel } from "@/components/showcase";
 import Snacks from "@/components/portal/Snacks";
 import EventLive from "@/components/portal/EventLive";
 import EventExtras from "@/components/portal/EventExtras";
@@ -70,7 +71,7 @@ async function Content({ params }: { params: PageProps<"/events/[slug]">["params
   const videos = [...new Set(e.videoUrls.map(youtubeEmbed).filter((v) => v !== null))];
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
+    <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
       <Link href="/events" className="text-sm text-ink/60 hover:text-ink">
         ← All events
       </Link>
@@ -78,157 +79,176 @@ async function Content({ params }: { params: PageProps<"/events/[slug]">["params
         // eslint-disable-next-line @next/next/no-img-element -- admins paste any image URL
         <img src={e.posterUrl} alt="" referrerPolicy="no-referrer" className="mt-6 aspect-[2/1] w-full rounded-3xl object-cover" />
       )}
-      <div className="mt-6 flex flex-wrap items-center gap-2 text-sm">
-        <span className="rounded-full px-3 py-1 font-medium" style={{ background: `${color}1a`, color }}>
-          {e.kind}
-        </span>
-        {e.status === "cancelled" && <span className="rounded-full bg-g-red/10 px-3 py-1 font-medium text-g-red">Cancelled</span>}
-        {past && e.status !== "cancelled" && <span className="rounded-full bg-ink/5 px-3 py-1 text-ink/60">Past event</span>}
-      </div>
-      <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">{e.title}</h1>
-      <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
-        <div className="rounded-2xl bg-surface p-4 ring-1 ring-ink/5">
-          <dt className="text-ink/50">When</dt>
-          <dd className="mt-1 font-medium">
-            {formatDateTime(e.startsAt)}
-            {e.endsAt && <span className="block font-normal text-ink/60">until {formatDateTime(e.endsAt)}</span>}
-          </dd>
+      <header className="relative mt-6 overflow-hidden rounded-[2rem] bg-surface p-6 ring-1 ring-ink/5 sm:p-10">
+        <div className="pointer-events-none absolute inset-0 opacity-25" aria-hidden="true" style={{ background: `radial-gradient(120% 90% at 100% 0%, ${color}, transparent 60%)` }} />
+        <div className="relative">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="rounded-full px-3 py-1 font-medium" style={{ background: `color-mix(in srgb, ${color} 15%, transparent)`, color }}>
+              {e.kind}
+            </span>
+            {e.status === "cancelled" && <span className="rounded-full bg-g-red/10 px-3 py-1 font-medium text-g-red">Cancelled</span>}
+            {past && e.status !== "cancelled" && <span className="rounded-full bg-ink/5 px-3 py-1 text-ink/60">Past event</span>}
+          </div>
+          <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">{e.title}</h1>
+          {e.summary && <p className="mt-4 max-w-2xl text-lg text-ink/75">{e.summary}</p>}
         </div>
-        <div className="rounded-2xl bg-surface p-4 ring-1 ring-ink/5">
-          <dt className="text-ink/50">Where</dt>
-          <dd className="mt-1 font-medium">{e.venue || "To be announced"}</dd>
-          {(e.room || e.floor) && <dd className="text-ink/70">{[e.room && `Room ${e.room}`, e.floor && `Floor: ${e.floor}`].filter(Boolean).join(" · ")}</dd>}
-        </div>
-      </dl>
-      {isDayPlan(e.dayPlan) && (
-        <div className={`mt-3 rounded-2xl p-4 text-sm ${e.dayPlan === "home" ? "bg-g-green/10" : "bg-g-yellow/15"}`}>
-          <p className="font-medium">🚌 {DAY_PLANS[e.dayPlan]}</p>
-          {(e.busArrives || e.busLeaves) && (
-            <p className="mt-1 text-ink/70">{[e.busArrives && `Buses get in at ${e.busArrives}`, e.busLeaves && `last bus leaves at ${e.busLeaves}`].filter(Boolean).join(" · ")}</p>
+      </header>
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
+        <aside className="space-y-3 lg:sticky lg:top-24 lg:order-2" aria-label="Event details">
+          <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-1">
+            <div className="rounded-2xl bg-surface p-4 ring-1 ring-ink/5">
+              <dt className="text-ink/50">When</dt>
+              <dd className="mt-1 font-medium">
+                {formatDateTime(e.startsAt)}
+                {e.endsAt && <span className="block font-normal text-ink/60">until {formatDateTime(e.endsAt)}</span>}
+              </dd>
+            </div>
+            <div className="rounded-2xl bg-surface p-4 ring-1 ring-ink/5">
+              <dt className="text-ink/50">Where</dt>
+              <dd className="mt-1 font-medium">{e.venue || "To be announced"}</dd>
+              {(e.room || e.floor) && <dd className="text-ink/70">{[e.room && `Room ${e.room}`, e.floor && `Floor: ${e.floor}`].filter(Boolean).join(" · ")}</dd>}
+            </div>
+          </dl>
+          {isDayPlan(e.dayPlan) && (
+            <div className={`mt-3 rounded-2xl p-4 text-sm ${e.dayPlan === "home" ? "bg-g-green/10" : "bg-g-yellow/15"}`}>
+              <p className="font-medium">🚌 {DAY_PLANS[e.dayPlan]}</p>
+              {(e.busArrives || e.busLeaves) && (
+                <p className="mt-1 text-ink/70">{[e.busArrives && `Buses get in at ${e.busArrives}`, e.busLeaves && `last bus leaves at ${e.busLeaves}`].filter(Boolean).join(" · ")}</p>
+              )}
+            </div>
           )}
-        </div>
-      )}
-      {parseSchedule(e.schedule).length > 0 && (
-        <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5">
-          <h2 className="text-2xl font-semibold">Schedule</h2>
-          <ul className="mt-3 divide-y divide-ink/5">
-            {parseSchedule(e.schedule).map((i, n) => (
-              <li key={n} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2">
-                <span className="w-28 shrink-0 text-sm text-ink/60">{i.when}</span>
-                <span className="min-w-0 flex-1 font-medium">{i.what}</span>
-                <span className={`rounded-full px-2.5 py-0.5 text-xs ${i.anywhere ? "bg-g-green/10" : "bg-g-blue/10"}`}>{i.anywhere ? "Join from anywhere" : "On campus"}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {e.status === "published" && !started && (
-        <Countdown to={e.startsAt} label="Starts in" spoken={`Starts ${formatDateTime(e.startsAt)}`} color={color} />
-      )}
-      {e.status === "published" && started && !past && (
-        <Countdown to={eventEnd(e).toISOString()} label="Happening now · ends in" spoken={`Ends ${formatDateTime(eventEnd(e).toISOString())}`} color="#34A853" />
-      )}
-      {e.status === "published" && e.resultsAt && !resultsOut(e.resultsAt) && (
-        <Countdown to={e.resultsAt} label="Results announced in" spoken={`Results are announced ${formatDateTime(e.resultsAt)}`} color="#F9AB00" />
-      )}
-      {e.status !== "cancelled" && e.results && (
-        <section className="mt-6 rounded-3xl bg-g-yellow/10 p-6 ring-1 ring-g-yellow/40">
-          <h2 className="mb-3 text-2xl font-semibold">🏆 Results</h2>
-          <Markdown text={e.results} />
-        </section>
-      )}
-      {/* Anyone can follow until there is nothing left to hear about. */}
-      {e.status === "published" && pushPublicKey() && (!past || (e.resultsAt && !resultsOut(e.resultsAt))) && (
-        <div className="mt-4 sm:max-w-md">
-          <NotifyToggle publicKey={pushPublicKey()} eventId={e.id} label="Notify me about this event" />
-        </div>
-      )}
-      {e.registrationUrl && !past && e.status !== "cancelled" && (
-        <a
-          href={e.registrationUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-6 inline-flex rounded-full bg-ink px-6 py-3 text-sm font-medium text-surface hover:bg-ink/90"
-        >
-          Register →
-        </a>
-      )}
-      {e.status === "published" && (
-        <Suspense fallback={null}>
-          <EventLive event={e} started={started} over={past} />
-        </Suspense>
-      )}
-      <Suspense fallback={null}>
-        <RsvpPanel event={e} />
-      </Suspense>
-      <Suspense fallback={null}>
-        <EventExtras event={e} />
-        {e.status === "published" && <Snacks event={e} over={past} />}
-      </Suspense>
-      {!past && e.status !== "cancelled" && <ShareButton title={e.title} text={`${e.title}\n${formatDateTime(e.startsAt)}${e.venue ? ` · ${e.venue}` : ""}`} />}
-      {!past && e.status !== "cancelled" && (
-        <div className="mt-6">
-          <AddToCalendar event={e} />
-          <Link href={`/events/${e.slug}/volunteers`} className="mt-3 inline-block text-sm text-g-blue hover:underline">
-            Club members: volunteer at this event →
-          </Link>
-        </div>
-      )}
-      {e.status !== "cancelled" && !past && (
-        // A full page load, so the stage page's own security settings apply.
-        <a href={`/events/${e.slug}/stage`} className="mt-4 mr-4 inline-block text-sm text-g-blue hover:underline">
-          Stage screen: timer, wheel, slides and music →
-        </a>
-      )}
-      {e.status !== "cancelled" && questionsOpen(e) && (
-        <Link href={`/events/${e.slug}/questions`} className="mt-4 inline-block text-sm text-g-blue hover:underline">
-          Ask or vote on questions for this event →
-        </Link>
-      )}
-      {e.summary && <p className="mt-8 text-lg text-ink/80">{e.summary}</p>}
-      {e.description && <Markdown text={e.description} className="mt-4" />}
-      {videos.length > 0 && (
-        <section className="mt-10 grid gap-4" aria-label="Videos">
-          {videos.map((src, i) => (
-            <iframe
-              key={src}
-              src={src}
-              title={`${e.title}: video ${i + 1}`}
-              loading="lazy"
-              allow="encrypted-media; fullscreen; picture-in-picture"
-              className="aspect-video w-full rounded-3xl bg-black"
-            />
-          ))}
-        </section>
-      )}
-      {past && (e.recap || e.slidesUrl || e.recordingUrl || e.photoUrls.length > 0) && (
-        <section className="mt-12">
-          <h2 className="text-2xl font-semibold">How it went</h2>
-          {e.recap && <Markdown text={e.recap} className="mt-3" />}
-          <div className="mt-4 flex flex-wrap gap-4 text-sm">
-            {e.slidesUrl && (
-              <a href={e.slidesUrl} target="_blank" rel="noopener noreferrer" className="text-g-blue hover:underline">
-                Slides →
+          {/* Anyone can follow until there is nothing left to hear about. */}
+          {e.status === "published" && pushPublicKey() && (!past || (e.resultsAt && !resultsOut(e.resultsAt))) && (
+            <div className="">
+              <NotifyToggle publicKey={pushPublicKey()} eventId={e.id} label="Notify me about this event" />
+            </div>
+          )}
+          {e.registrationUrl && !past && e.status !== "cancelled" && (
+            <a
+              href={e.registrationUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-6 inline-flex rounded-full bg-ink px-6 py-3 text-sm font-medium text-surface hover:bg-ink/90"
+            >
+              Register →
+            </a>
+          )}
+          <div className="[&>*]:mr-4">
+            {!past && e.status !== "cancelled" && <ShareButton title={e.title} text={`${e.title}\n${formatDateTime(e.startsAt)}${e.venue ? ` · ${e.venue}` : ""}`} />}
+            {!past && e.status !== "cancelled" && (
+              <div className="mt-6">
+                <AddToCalendar event={e} />
+                <Link href={`/events/${e.slug}/volunteers`} className="mt-3 inline-block text-sm text-g-blue hover:underline">
+                  Club members: volunteer at this event →
+                </Link>
+              </div>
+            )}
+            {e.status !== "cancelled" && !past && (
+              // A full page load, so the stage page's own security settings apply.
+              <a href={`/events/${e.slug}/stage`} className="mt-4 mr-4 inline-block text-sm text-g-blue hover:underline">
+                Stage screen: timer, wheel, slides and music →
               </a>
             )}
-            {e.recordingUrl && (
-              <a href={e.recordingUrl} target="_blank" rel="noopener noreferrer" className="text-g-blue hover:underline">
-                Recording →
-              </a>
+            {e.status !== "cancelled" && questionsOpen(e) && (
+              <Link href={`/events/${e.slug}/questions`} className="mt-4 inline-block text-sm text-g-blue hover:underline">
+                Ask or vote on questions for this event →
+              </Link>
             )}
           </div>
-          <ul className="mt-4 grid gap-3 sm:grid-cols-3">
-            {e.photoUrls.map((url, i) => (
-              <li key={url}>
-                <a href={url} target="_blank" rel="noopener noreferrer">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- admins paste any image URL */}
-                  <img src={url} alt={`Photo ${i + 1} from ${e.title}`} loading="lazy" referrerPolicy="no-referrer" className="aspect-square w-full rounded-2xl object-cover" />
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+        </aside>
+        <div className="min-w-0 *:first:mt-0 lg:order-1">
+          {parseSchedule(e.schedule).length > 0 && (
+            <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5">
+              <h2 className="text-2xl font-semibold">Schedule</h2>
+              <ul className="mt-3 divide-y divide-ink/5">
+                {parseSchedule(e.schedule).map((i, n) => (
+                  <li key={n} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2">
+                    <span className="w-28 shrink-0 text-sm text-ink/60">{i.when}</span>
+                    <span className="min-w-0 flex-1 font-medium">{i.what}</span>
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs ${i.anywhere ? "bg-g-green/10" : "bg-g-blue/10"}`}>{i.anywhere ? "Join from anywhere" : "On campus"}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {e.status === "published" && !started && (
+            <Countdown to={e.startsAt} label="Starts in" spoken={`Starts ${formatDateTime(e.startsAt)}`} color={color} />
+          )}
+          {e.status === "published" && started && !past && (
+            <Countdown to={eventEnd(e).toISOString()} label="Happening now · ends in" spoken={`Ends ${formatDateTime(eventEnd(e).toISOString())}`} color="#34A853" />
+          )}
+          {e.status === "published" && e.resultsAt && !resultsOut(e.resultsAt) && (
+            <Countdown to={e.resultsAt} label="Results announced in" spoken={`Results are announced ${formatDateTime(e.resultsAt)}`} color="#F9AB00" />
+          )}
+          {e.status !== "cancelled" && e.results && (
+            <section className="mt-6 rounded-3xl bg-g-yellow/10 p-6 ring-1 ring-g-yellow/40">
+              <h2 className="mb-3 text-2xl font-semibold">🏆 Results</h2>
+              <Markdown text={e.results} />
+            </section>
+          )}
+          {e.status === "published" && (
+            <Suspense fallback={null}>
+              <EventLive event={e} started={started} over={past} />
+            </Suspense>
+          )}
+          <Suspense fallback={null}>
+            <RsvpPanel event={e} />
+          </Suspense>
+          <Suspense fallback={null}>
+            <EventExtras event={e} />
+            {e.status === "published" && <Snacks event={e} over={past} />}
+          </Suspense>
+          {e.description && (
+            <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5">
+              <h2 className="mb-3 text-2xl font-semibold">About this event</h2>
+              <Markdown text={e.description} />
+            </section>
+          )}
+          {videos.length > 0 && (
+            <section className="mt-10 grid gap-4" aria-label="Videos">
+              {videos.map((src, i) => (
+                <iframe
+                  key={src}
+                  src={src}
+                  title={`${e.title}: video ${i + 1}`}
+                  loading="lazy"
+                  allow="encrypted-media; fullscreen; picture-in-picture"
+                  className="aspect-video w-full rounded-3xl bg-black"
+                />
+              ))}
+            </section>
+          )}
+          {past && (e.recap || e.slidesUrl || e.recordingUrl || e.photoUrls.length > 0) && (
+            <section className="mt-12">
+              <h2 className="text-2xl font-semibold">How it went</h2>
+              {e.recap && <Markdown text={e.recap} className="mt-3" />}
+              <div className="mt-4 flex flex-wrap gap-4 text-sm">
+                {e.slidesUrl && (
+                  <a href={e.slidesUrl} target="_blank" rel="noopener noreferrer" className="text-g-blue hover:underline">
+                    Slides →
+                  </a>
+                )}
+                {e.recordingUrl && (
+                  <a href={e.recordingUrl} target="_blank" rel="noopener noreferrer" className="text-g-blue hover:underline">
+                    Recording →
+                  </a>
+                )}
+              </div>
+              {e.photoUrls.length >= 3 && <PhotoCarousel photos={e.photoUrls.slice(0, 8).map((src, i) => ({ src, alt: `Photo ${i + 1} from ${e.title}` }))} />}
+              <ul className="mt-4 grid gap-3 sm:grid-cols-3">
+                {e.photoUrls.map((url, i) => (
+                  <li key={url}>
+                    <a href={url} target="_blank" rel="noopener noreferrer">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- admins paste any image URL */}
+                      <img src={url} alt={`Photo ${i + 1} from ${e.title}`} loading="lazy" referrerPolicy="no-referrer" className="aspect-square w-full rounded-2xl object-cover" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      </div>
     </main>
   );
 }

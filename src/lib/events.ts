@@ -17,6 +17,7 @@ export type ClubEvent = {
   schedule: string;
   snacksOn: boolean;
   snackMenu: string;
+  helpOn: boolean;
   id: string;
   title: string;
   slug: string;

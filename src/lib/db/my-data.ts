@@ -31,6 +31,8 @@ const BY_FIELD = {
   captureTheFlagGuesses: ["ctfLog", "userId"],
   hackathonSubmissions: ["submissions", "userId"],
   scoresYouGave: ["scores", "userId"],
+  helpRequests: ["eventHelp", "userId"],
+  announcementsYouPosted: ["eventNews", "userId"],
 } as const;
 
 export async function collectMyData(userId: string) {

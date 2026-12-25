@@ -24,6 +24,9 @@ export default function CommuteFields({ dayPlan, commute }: { dayPlan: string; c
         Time you must leave (optional)
         <input name="leaveAt" type="time" defaultValue={commute?.leaveAt} className={input} />
       </label>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" name="share" defaultChecked={commute?.share} className="mt-1" /> Show my name to others on my bus route for this event, and show me theirs
+      </label>
       {dayPlan === "hostel" && (
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" name="needsRoom" defaultChecked={commute?.room} /> I need a hostel room

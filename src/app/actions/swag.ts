@@ -60,6 +60,7 @@ export async function startSnackPayment(eventId: string, fields: Record<string, 
     if (!event || eventEnd(event) < new Date()) return { error: "Snack sales for this event are over." };
     const held = await swag.reserveSnack(eventId, me.id, String(fields?.item ?? ""), qty);
     if (held === "closed") return { error: "That snack isn't on sale." };
+    if (held === "sold-out") return { error: "Sorry, there aren't that many left." };
     return await openCheckout(held, me, keys.id);
   } catch (err) {
     return { error: dbErrorState(err).error! };

@@ -6,7 +6,7 @@ import { confirmPayment, startPayment } from "@/app/actions/payments";
 import { cancelRsvp, saveCommute } from "@/app/actions/rsvp";
 import CommuteFields from "./CommuteFields";
 import SimpleForm from "./SimpleForm";
-import { asksCommute, commuteText } from "@/lib/dayplan";
+import { asksCommute, busBuddies, commuteText } from "@/lib/dayplan";
 import { getUsersByIds } from "@/lib/db/users";
 import SignupFields from "./SignupFields";
 import SignupForm from "./SignupForm";
@@ -180,6 +180,7 @@ export default async function RsvpPanel({ event }: { event: ClubEvent }) {
                 </details>
               )}
               {mine.teamId && asksCommute(event.dayPlan) && <TeamTravel eventId={event.id} teamId={mine.teamId} />}
+              {asksCommute(event.dayPlan) && mine.commute?.share && <BusBuddies eventId={event.id} userId={mine.userId} />}
               <PhotoChoice eventId={event.id} noPhotos={Boolean(mine.noPhotos)} />
               {!mine.checkedInAt && !mine.paid && (
                 <ActionButton action={cancelRsvp.bind(null, event.id)} variant="light" confirmText="Give up your place?">
@@ -206,6 +207,18 @@ async function TeamTravel({ eventId, teamId }: { eventId: string; teamId: string
         </li>
       ))}
     </ul>
+  );
+}
+
+async function BusBuddies({ eventId, userId }: { eventId: string; userId: string }) {
+  const going = (await listEventRsvps(eventId)).filter((r) => r.status === "going");
+  const mine = going.find((r) => r.userId === userId);
+  const others = mine ? busBuddies(mine, going) : [];
+  const people = await getUsersByIds(others.map((r) => r.userId));
+  return (
+    <p className="text-sm text-ink/70">
+      {others.length ? `On your bus route: ${others.map((r) => people.get(r.userId)?.name ?? "Deleted account").join(", ")}` : "Nobody else on your route is sharing yet."}
+    </p>
   );
 }
 

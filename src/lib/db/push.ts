@@ -24,8 +24,8 @@ export async function setChoice(endpoint: string, eventId: string | null, on: bo
 }
 
 /** Everyone who wants all news, plus followers of the event. */
-export async function listTargets(eventId: string | null) {
-  const found = await Promise.all([subs().where("all", "==", true).get(), ...(eventId ? [subs().where("events", "array-contains", eventId).get()] : [])]);
+export async function listTargets(eventId: string | null, followersOnly = false) {
+  const found = await Promise.all([...(followersOnly ? [] : [subs().where("all", "==", true).get()]), ...(eventId ? [subs().where("events", "array-contains", eventId).get()] : [])]);
   return [...new Map(found.flatMap((s) => fromDocs<PushSub>(s.docs)).map((s) => [s.id, s])).values()];
 }
 export const setPending = async (id: string, pending: Notice) => void (await subs().doc(id).update({ pending }));

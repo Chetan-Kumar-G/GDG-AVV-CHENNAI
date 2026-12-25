@@ -1,3 +1,4 @@
+import { listNews } from "@/lib/db/live";
 import { asksCommute, DAY_PLANS, isDayPlan, parseSchedule } from "@/lib/dayplan";
 import "server-only";
 import QRCode from "qrcode";
@@ -133,6 +134,7 @@ async function event({ user, site, arg }: Ctx) {
   ];
   if (isDayPlan(e.dayPlan)) lines.push(warn(DAY_PLANS[e.dayPlan]));
   for (const i of parseSchedule(e.schedule)) lines.push(`${i.when}  ${i.what}${i.anywhere ? " (join from anywhere)" : " (on campus)"}`);
+  for (const n of (await listNews(e.id)).slice(0, 5)) lines.push(warn(`Announcement: ${n.text}`));
   if (e.snacksOn && !past) lines.push(dim(`Snacks are on sale on the website: ${e.snackMenu}`));
   const options: Option[] = [];
   if (mine) {
@@ -160,6 +162,7 @@ async function event({ user, site, arg }: Ctx) {
           { name: "commute", label: "Day scholar or hosteller? (type day or hostel)" },
           { name: "busRoute", label: "Bus route", optional: true },
           { name: "leaveAt", label: "Time you must leave, like 16:30", optional: true },
+          { name: "share", label: "Show your name to others on your bus route?", yes: true, optional: true },
           ...(e.dayPlan === "hostel" ? [{ name: "needsRoom", label: "Do you need a hostel room?", yes: true, optional: true }] : []),
         ]
       : [];

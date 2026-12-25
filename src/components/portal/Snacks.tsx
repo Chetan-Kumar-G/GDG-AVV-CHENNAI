@@ -2,11 +2,11 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import { confirmSwagPayment, startSnackPayment } from "@/app/actions/swag";
 import { optionalUser } from "@/lib/auth/dal";
-import { listUserOrders } from "@/lib/db/swag";
+import { listProductOrders, listUserOrders } from "@/lib/db/swag";
 import type { ClubEvent } from "@/lib/events";
 import { razorpayKeys } from "@/lib/razorpay";
 import { parseMenu, snackProductId } from "@/lib/snacks";
-import { MAX_PER_ORDER } from "@/lib/swag";
+import { MAX_PER_ORDER, remaining } from "@/lib/swag";
 import PayButton from "./PayButton";
 
 const select = "mt-1 w-full rounded-xl border border-ink/10 bg-surface px-3 py-2 text-[15px]";
@@ -32,7 +32,9 @@ export default async function Snacks({ event, over }: { event: ClubEvent; over: 
   const mine = user ? (await listUserOrders(user.id)).filter((o) => o.productId === snackProductId(event.id) && o.status !== "created") : [];
   if (over && mine.length === 0) return null;
   const read = event.snacksOn ? parseMenu(event.snackMenu) : [];
-  const menu = read === "bad" ? [] : read;
+  const sold = event.snacksOn && !over ? await listProductOrders(snackProductId(event.id)) : [];
+  const counted = sold.map((o) => ({ ...o, option: o.snack ?? "" }));
+  const menu = (read === "bad" ? [] : read).map((s) => ({ ...s, left: remaining({ label: s.name, stock: s.stock }, counted) }));
 
   return (
     <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5">
@@ -69,10 +71,13 @@ export default async function Snacks({ event, over }: { event: ClubEvent; over: 
             {menu.map((s) => (
               <li key={s.name} className="rounded-full px-3 py-1 ring-1 ring-ink/10">
                 {s.name} · ₹{s.price}
+                {s.left !== null && <span className="text-ink/50"> · {s.left === 0 ? "sold out" : `${s.left} left`}</span>}
               </li>
             ))}
           </ul>
-          {!user ? (
+          {menu.every((s) => s.left === 0) ? (
+            <Greyed why="Everything is sold out." />
+          ) : !user ? (
             <Link href="/login" className="inline-flex rounded-full bg-ink px-6 py-3 text-sm font-medium text-surface">
               Sign in to buy
             </Link>
@@ -85,7 +90,7 @@ export default async function Snacks({ event, over }: { event: ClubEvent; over: 
                   Snack
                   <select name="item" className={select}>
                     {menu.map((s) => (
-                      <option key={s.name} value={s.name}>
+                      <option key={s.name} value={s.name} disabled={s.left === 0}>
                         {s.name} (₹{s.price})
                       </option>
                     ))}

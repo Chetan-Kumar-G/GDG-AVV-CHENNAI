@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth/dal";
 import { getEventById, listActiveMembers, listAllEvents } from "@/lib/events-data";
 import { findClashes } from "@/lib/clash";
-import { formatDateTime } from "@/lib/time";
+import { formatDateTime, toDateTimeInput } from "@/lib/time";
 import PortalHeader from "@/components/portal/PortalHeader";
 import SiteFooter from "@/components/SiteFooter";
 import AdminTabs from "@/components/portal/AdminTabs";
@@ -16,6 +16,11 @@ import ActionButton from "@/components/portal/ActionButton";
 import { duplicateEvent } from "@/app/actions/ops";
 import { notifyFollowers } from "@/app/actions/loop";
 import { getEvent } from "@/lib/db/events";
+import { saveEventExtras } from "@/app/actions/judging";
+import SimpleForm from "@/components/portal/SimpleForm";
+import { Field, TextArea } from "@/components/portal/ui";
+import { getExtras } from "@/lib/db/extras";
+import { getUsersByIds } from "@/lib/db/users";
 
 export const metadata = { title: `Edit event · ${site.chapter}` };
 
@@ -41,6 +46,8 @@ async function Content({
   // The public shape hides results before their time; the organiser edits the stored text.
   const results = (await getEvent(id))?.results ?? "";
   if (!event) notFound();
+  const extras = await getExtras(id);
+  const judges = [...(await getUsersByIds(extras.judgeIds)).values()].map((u) => u.email).join("\n");
   const clashes = findClashes(event, all);
 
   // Keep a removed lead visible in the dropdown so saving doesn't silently clear it.
@@ -101,6 +108,22 @@ async function Content({
         <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5 sm:p-8">
           <h2 className="mb-5 text-lg font-semibold">Event details</h2>
           <EventForm event={event} members={leadOptions} results={results} />
+        </section>
+
+        <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5 sm:p-8">
+          <h2 className="text-lg font-semibold">Judging and photo wall</h2>
+          <p className="mb-4 mt-1 text-sm text-ink/60">
+            Fill in the criteria to let teams submit projects. Admins and the event lead can always judge. The ranking appears on the event page at
+            “Results announced at”.
+          </p>
+          <SimpleForm action={saveEventExtras.bind(null, event.id)} label="Save">
+            <TextArea label="Judging criteria, one per line" name="criteria" rows={4} placeholder={"Idea\nExecution\nDemo"} defaultValue={extras.criteria.join("\n")} />
+            <Field label="Submissions close at" name="closesAt" type="datetime-local" defaultValue={toDateTimeInput(extras.closesAt?.toISOString() ?? null)} />
+            <TextArea label="Extra judges' email addresses" name="judges" rows={2} defaultValue={judges} />
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="wall" defaultChecked={extras.wall} /> Photo wall: people at the event can send photos for you to approve
+            </label>
+          </SimpleForm>
         </section>
 
         <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5 sm:p-8">

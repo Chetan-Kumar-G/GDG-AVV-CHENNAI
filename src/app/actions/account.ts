@@ -1,5 +1,8 @@
 "use server";
 
+import { removeUserJudging } from "@/lib/db/extras";
+import { removePortfolio } from "@/lib/db/portfolio";
+import { removeUserWall } from "@/lib/db/wall";
 import { removeUserCli } from "@/lib/db/cli";
 import { removeUserCtf } from "@/lib/db/ctf";
 import { removeReader } from "@/lib/db/newsletter";
@@ -39,6 +42,9 @@ export async function deleteMyAccount(_prev: FormState, fd: FormData): Promise<F
     await removeUserCtf(me.id);
     await removeUserCli(me.id);
     await removeReader(me.email);
+    await removeUserWall(me.id);
+    await removeUserJudging(me.id);
+    await removePortfolio(me.id);
     await deleteUser(me.id);
     await logAction(me, `${me.name} deleted their own account`);
     // Google sign-in keeps its own record. Failing to remove it doesn't undo the deletion.

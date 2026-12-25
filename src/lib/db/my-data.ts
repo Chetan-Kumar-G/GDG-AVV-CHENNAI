@@ -29,6 +29,8 @@ const BY_FIELD = {
   borrowedEquipment: ["equipment", "loan.userId"],
   captureTheFlagTeams: ["ctfMembers", "userId"],
   captureTheFlagGuesses: ["ctfLog", "userId"],
+  hackathonSubmissions: ["submissions", "userId"],
+  scoresYouGave: ["scores", "userId"],
 } as const;
 
 export async function collectMyData(userId: string) {
@@ -46,6 +48,9 @@ export async function collectMyData(userId: string) {
     teamApplication: await one("applications"),
     lookingForTeam: await one("teamPosts"),
     volunteerShifts: shifts,
+    portfolioPage: await one("portfolios"),
+    // The pictures themselves are large; the details are enough to find them.
+    wallPhotos: (await col("eventWall").where("userId", "==", userId).select("eventId", "status", "createdAt").get()).docs.map((d) => plain(d.data())),
     ...Object.fromEntries(lists),
   };
 }

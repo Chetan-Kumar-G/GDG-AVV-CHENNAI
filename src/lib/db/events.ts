@@ -103,6 +103,9 @@ export async function deleteEvent(id: string) {
     ...(await db().collection("rsvps").where("eventId", "==", id).get()).docs,
     ...(await db().collection("teams").where("eventId", "==", id).get()).docs,
     ...(await db().collection("signupWatchers").where("eventId", "==", id).get()).docs,
+    ...(await db().collection("eventWall").where("eventId", "==", id).get()).docs,
+    ...(await db().collection("submissions").where("eventId", "==", id).get()).docs,
+    ...(await db().collection("scores").where("eventId", "==", id).get()).docs,
   ];
   // A batch holds at most 500 writes.
   for (let i = 0; i < tasks.length; i += 450) {
@@ -114,5 +117,6 @@ export async function deleteEvent(id: string) {
   batch.delete(events().doc(id));
   batch.delete(slugLock(event.slug));
   batch.delete(eventVector(id));
+  batch.delete(db().collection("eventExtras").doc(id));
   await batch.commit();
 }

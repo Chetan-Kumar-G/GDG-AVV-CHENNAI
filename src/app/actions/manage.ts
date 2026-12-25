@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { after } from "next/server";
 import { sendEmail } from "@/lib/email";
+import { telegramUsers } from "@/lib/tg-notify";
 import { siteUrl } from "@/lib/links";
 import { site } from "@/lib/site";
 import { formatDateTime } from "@/lib/time";
@@ -51,6 +52,7 @@ export async function addCoordinator(eventId: string, _prev: FormState, fd: Form
     await eventsDb.updateEvent(eventId, { coordinatorIds: ids });
     await logAction(who.me, `Made ${user.name} a coordinator of ${who.event.title}`);
     if (!who.event.coordinatorIds.includes(id)) {
+      after(() => telegramUsers([id], `You're a coordinator for ${who.event.title}.\n${formatDateTime(who.event.startsAt)}\n\n${siteUrl}/events/${who.event.slug}`));
       after(() =>
         sendEmail({ email: user.email, name: user.name }, `You're a coordinator: ${who.event.title}`, `Hi ${user.name},\n\nYou're a coordinator for ${who.event.title} on ${formatDateTime(who.event.startsAt)}.\n\n${siteUrl}/dashboard`, site.chapter).catch((err) =>
           console.error("[email]", err)

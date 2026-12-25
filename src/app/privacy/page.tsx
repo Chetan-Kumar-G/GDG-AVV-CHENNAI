@@ -109,7 +109,7 @@ export default function PrivacyPage() {
           Google. The &quot;Ask AI&quot; page sends your question, together with public event and team information, to Google&apos;s
           Gemini API. Google handles that data under its own terms, so don&apos;t type personal details there. Our Telegram bot works the same way: your
           messages pass through Telegram, and questions are sent to Gemini. We don&apos;t keep them. If you send /subscribe, we keep
-          your chat number so announcements can reach you, until you send /unsubscribe.
+          your chat number so announcements can reach you, until you send /unsubscribe. If you link the bot to your account, we keep that chat&apos;s number with your account until you disconnect, and any Wi-Fi details and alerts it sends you pass through Telegram.
         </p>
       </section>
 

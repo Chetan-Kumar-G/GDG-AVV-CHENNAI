@@ -4,6 +4,7 @@ import { claimNotice, getEvent, listEvents, type EventRecord } from "@/lib/db/ev
 import { listSubscribers, unsubscribe } from "@/lib/db/subscribers";
 import { eventEnd } from "@/lib/events";
 import { siteUrl } from "@/lib/links";
+import { postDiscord } from "@/lib/discord";
 import { noticeText, startsTomorrow } from "@/lib/reminders";
 import { sendMessage } from "@/lib/telegram";
 import { isEmailConfigured } from "@/lib/email";
@@ -18,17 +19,7 @@ import { formatDateTime } from "@/lib/time";
 const isConfigured = () => Boolean(process.env.TELEGRAM_BOT_TOKEN || process.env.DISCORD_WEBHOOK_URL || isEmailConfigured() || isPushConfigured());
 
 export async function broadcast(text: string) {
-  const webhook = process.env.DISCORD_WEBHOOK_URL;
-  if (webhook) {
-    // No mentions: an event title can never ping @everyone.
-    const res = await fetch(webhook, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ content: text.slice(0, 1900), allowed_mentions: { parse: [] } }),
-      signal: AbortSignal.timeout(10_000),
-    }).catch(() => null);
-    if (!res?.ok) console.error("[discord]", res?.status ?? "unreachable"); // the address is a secret
-  }
+  await postDiscord(process.env.DISCORD_WEBHOOK_URL, text);
   const token = process.env.TELEGRAM_BOT_TOKEN;
   if (!token) return;
   for (const chatId of await listSubscribers()) {

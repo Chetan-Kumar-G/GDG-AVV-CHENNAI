@@ -9,11 +9,13 @@ import { isId } from "@/lib/db/ids";
 import * as live from "@/lib/db/live";
 import { getRsvp } from "@/lib/db/rsvps";
 import * as swag from "@/lib/db/swag";
-import { getUser, getUsersByIds } from "@/lib/db/users";
-import { sendEmail } from "@/lib/email";
-import { SOS, type SosKind } from "@/lib/assign";
+import { getUser } from "@/lib/db/users";
 import { siteUrl } from "@/lib/links";
-import { site } from "@/lib/site";
+import { SOS, type SosKind } from "@/lib/assign";
+import { sendSos } from "@/lib/sos";
+import { postDiscord } from "@/lib/discord";
+import { telegramUsers } from "@/lib/tg-notify";
+import { listEventRsvps } from "@/lib/db/rsvps";
 import { eventEnd } from "@/lib/events";
 import { canManageBoard, getEventById } from "@/lib/events-data";
 import { dbErrorState, formObject, fromZod, type FormState } from "@/lib/forms";
@@ -35,6 +37,12 @@ export async function postNews(eventId: string, _prev: FormState, fd: FormData):
     await live.addNews(eventId, me.id, parsed.data.text);
     // Followers of this event only: people who want general club news aren't pinged.
     after(() => notifyBrowsers(eventId, { title: event.title, body: parsed.data.text, url: `/events/${event.slug}` }, true));
+    after(async () => {
+      const text = `📢 ${event.title}\n${parsed.data.text}\n\n${siteUrl}/events/${event.slug}`;
+      await postDiscord(process.env.DISCORD_WEBHOOK_URL, text);
+      // On Telegram only the people coming hear it, and only if they linked their account.
+      await telegramUsers((await listEventRsvps(eventId)).filter((r) => r.status === "going").map((r) => r.userId), text);
+    });
     await logAction(me, `Announced at ${event.title}: ${parsed.data.text}`);
   } catch (err) {
     return dbErrorState(err);
@@ -130,25 +138,11 @@ export async function raiseSos(eventId: string, kind: SosKind): Promise<FormStat
   const me = await requireUser();
   if (!(kind in SOS)) return { error: "Unknown request." };
   try {
-    const event = isId(eventId) ? await getEventById(eventId) : null;
-    if (!event || event.status !== "published" || eventEnd(event) < new Date()) return { error: "This event is over." };
-    const rsvp = await getRsvp(eventId, me.id);
-    if (rsvp?.status !== "going") return { error: "Sign up for the event first." };
+    if (!isId(eventId)) return { error: "This event is over." };
     if (!(await rateLimit("sos", me.id, 10, 60 * 60))) return slow;
-    // Coordinators take these; with none assigned it falls to the event lead.
-    const ids = event.coordinatorIds.length ? event.coordinatorIds : event.lead ? [event.lead.id] : [];
-    const people = await getUsersByIds(ids);
-    const reps = [...people.values()].filter((u) => u.status === "active").map((u) => ({ id: u.id, name: u.name }));
-    const seat = rsvp.seat ? ` (seat ${rsvp.seat})` : "";
-    const rep = await live.raiseSos(eventId, me.id, `${me.name}${seat}`, SOS[kind], reps);
-    const to = rep && people.get(rep.id);
-    if (to) {
-      after(() =>
-        sendEmail({ email: to.email, name: to.name }, `${SOS[kind]}: ${event.title}`, `${me.name}${seat} needs you at ${event.title}.\n\n${siteUrl}/events/${event.slug}/help`, site.chapter).catch((err) =>
-          console.error("[email]", err)
-        )
-      );
-    }
+    const sent = await sendSos(me, eventId, kind);
+    if ("error" in sent) return { error: sent.error };
+    after(sent.notify);
   } catch (err) {
     return dbErrorState(err);
   }

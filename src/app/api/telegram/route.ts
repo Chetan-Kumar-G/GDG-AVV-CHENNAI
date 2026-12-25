@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { after } from "next/server";
+import { ACCOUNT_COMMANDS, accountReply } from "@/lib/bot-account";
 import { limitedAsk } from "@/lib/ai/limited-ask";
 import { isDbConfigured } from "@/lib/db/firestore";
 import { subscribe, unsubscribe } from "@/lib/db/subscribers";
@@ -43,6 +44,8 @@ async function reply({ chatId, command, text }: Incoming) {
   if (command === "start" || command === "help") return HELP;
   if (!isDbConfigured()) return "I'm not set up yet. Please try again later.";
 
+  if (command && ACCOUNT_COMMANDS.includes(command)) return accountReply(chatId, command, text);
+
   if (command === "events" || command === "now") {
     if (!(await rateLimit("telegram", String(chatId), 30, 10 * 60))) return "Slow down a little, and try again in a few minutes.";
     const { upcoming } = await listPublicEvents();
@@ -67,4 +70,4 @@ async function reply({ chatId, command, text }: Incoming) {
 }
 
 const list = (heading: string, events: ClubEvent[], when: (e: ClubEvent) => string) =>
-  [heading, ...events.map((e) => [e.title, `${when(e)}${e.venue ? ` · ${e.venue}` : ""}`, siteUrl && `${siteUrl}/events/${e.slug}`].filter(Boolean).join("\n"))].join("\n\n");
+  [heading, ...events.map((e) => [e.title, `${when(e)}${e.venue ? ` · ${e.venue}` : ""}${e.room ? ` · room ${e.room}` : ""}`, siteUrl && `${siteUrl}/events/${e.slug}`].filter(Boolean).join("\n"))].join("\n\n");

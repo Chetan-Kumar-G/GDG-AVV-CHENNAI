@@ -49,6 +49,9 @@ export default function PrivacyPage() {
           <li>Your roll number, if you add it. It goes on attendance lists for events you attended, which may be given to faculty.</li>
           <li>Looking-for-team posts (signed-in users see your name and the contact you type), questions you ask at events (organisers see your name) and your study track ticks.</li>
           <li>Certificates given to you for volunteering or speaking, and any club equipment lent to you. If an AI summary of event feedback is made, ratings and comments are sent to Google Gemini without your name.</li>
+          <li>Hackathon entries: your project, links and team name, which become public with the results. Judges&apos; marks are seen only by judges and organisers.</li>
+          <li>Photos you add to an event&apos;s photo wall. They are public only once an organiser approves them, and you can remove them. Location and camera details are stripped.</li>
+          <li>If you switch on your portfolio page: anyone with its link sees your name, photo, bio, skills, links, attendance, certificates, projects and results. You can hide it at any time.</li>
           <li>Store orders: the items, sizes, amounts, pickup code and Razorpay reference numbers. Kept even if you delete your account.</li>
           <li>
             For paid events: the amount, date and Razorpay reference numbers. Razorpay takes your card, UPI or bank details

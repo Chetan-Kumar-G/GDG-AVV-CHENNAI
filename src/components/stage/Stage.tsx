@@ -7,10 +7,11 @@ import Music from "./Music";
 import Slides from "./Slides";
 import { btn } from "./styles";
 import Timer from "./Timer";
+import Wall from "./Wall";
 import { Announce, Scan, Scores, SoundBoard, TeamMaker } from "./Tools";
 import Wheel from "./Wheel";
 
-const TABS = ["Timer", "Message", "Slides", "Wheel", "Teams", "Scores", "Sounds", "Music", "QR codes"] as const;
+const TABS = ["Timer", "Message", "Slides", "Photo wall", "Wheel", "Teams", "Scores", "Sounds", "Music", "QR codes"] as const;
 type Tab = (typeof TABS)[number];
 
 type Props = { slug: string; title: string; photos: string[]; attendees: string[] };
@@ -53,6 +54,7 @@ export default function Stage({ slug, title, photos, attendees }: Props) {
         ),
         Message: <Announce slug={slug} />,
         Slides: <Slides slug={slug} photos={photos} active={tab === "Slides"} />,
+        "Photo wall": <Wall slug={slug} active={tab === "Photo wall"} />,
         Wheel: (
           <Wheel
             slug={slug}

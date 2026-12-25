@@ -8,7 +8,7 @@ import type { FormState } from "@/lib/forms";
 const MAX_BYTES = 700 * 1024; // stays under the server's 1 MB limit for one upload
 
 // Shrinks the photo until it fits, so pictures straight from a phone work.
-async function shrink(file: File) {
+export async function shrink(file: File) {
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
   for (const [side, quality] of [[1600, 0.82], [1400, 0.75], [1100, 0.7], [800, 0.65]]) {
     const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height));

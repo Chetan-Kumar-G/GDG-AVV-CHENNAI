@@ -1,3 +1,4 @@
+import { listApproved, wallPath } from "@/lib/db/wall";
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -28,7 +29,10 @@ export default function GalleryPage() {
 async function Photos() {
   await connection();
   const lists = isDbConfigured() ? await listPublicEvents() : { upcoming: [], past: [] };
-  const events = [...lists.upcoming, ...lists.past].filter((e) => e.photoUrls.length > 0);
+  const wall = isDbConfigured() ? await listApproved() : [];
+  const events = [...lists.upcoming, ...lists.past]
+    .map((e) => ({ ...e, photoUrls: [...e.photoUrls, ...wall.filter((p) => p.eventId === e.id).map((p) => wallPath(p.id))] }))
+    .filter((e) => e.photoUrls.length > 0);
   if (!events.length) return <p className="mt-10 text-sm text-ink/50">No photos yet. They appear here when added to an event.</p>;
   return events.map((e) => (
     <section key={e.id} className="mt-10">

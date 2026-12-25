@@ -2,6 +2,9 @@
 
 import { removeUserCli } from "@/lib/db/cli";
 import { removeUserCtf } from "@/lib/db/ctf";
+import { removeUserJudging } from "@/lib/db/extras";
+import { removePortfolio } from "@/lib/db/portfolio";
+import { removeUserWall } from "@/lib/db/wall";
 import { removeReader } from "@/lib/db/newsletter";
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
@@ -140,6 +143,9 @@ export async function deleteMember(id: string): Promise<FormState> {
     if (target.status !== "removed") return { error: "Remove the member first, then delete." };
     await removeUserCtf(id);
     await removeUserCli(id);
+    await removeUserWall(id);
+    await removeUserJudging(id);
+    await removePortfolio(id);
     await removeReader(target.email);
     await deleteUser(id);
     await logAction(me, `Permanently deleted ${target.name}`);

@@ -1,3 +1,4 @@
+import PortfolioCard from "./PortfolioCard";
 import Link from "next/link";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth/dal";
@@ -109,6 +110,10 @@ async function Content({ searchParams }: { searchParams: PageProps<"/dashboard">
           <PhotoUpload />
           <ProfileForm user={user} />
         </section>
+
+        <Suspense fallback={null}>
+          <PortfolioCard userId={user.id} />
+        </Suspense>
 
         <YourData usePassword={user.hasPassword} isAdmin={user.role === "admin"} />
       </main>

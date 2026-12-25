@@ -96,9 +96,12 @@ export default function EventForm({ event, members, results }: { event?: ClubEve
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" name="snacksOn" defaultChecked={event?.snacksOn} /> Sell snacks for this event
         </label>
-        <Field label="Snacks and prices" name="snackMenu" defaultValue={event?.snackMenu} placeholder="Samosa:20, Tea:10" error={e.snackMenu} />
-        <p className="text-xs text-ink/50">Until the box is ticked, the Buy snacks button on the event page stays greyed out.</p>
+        <Field label="Snacks and prices" name="snackMenu" defaultValue={event?.snackMenu} placeholder="Samosa:20:50, Tea:10" error={e.snackMenu} />
+        <p className="text-xs text-ink/50">Name:price, and a third number to limit how many. Until the box is ticked, the Buy snacks button stays greyed out.</p>
       </fieldset>
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" name="helpOn" defaultChecked={event?.helpOn} /> Mentor help queue (for hackathons)
+      </label>
       <Field
         label="Sign-up opens (optional)"
         name="signupOpensAt"

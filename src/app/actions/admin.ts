@@ -3,6 +3,7 @@
 import { removeUserCli } from "@/lib/db/cli";
 import { removeUserCtf } from "@/lib/db/ctf";
 import { removeUserJudging } from "@/lib/db/extras";
+import { removeUserLive } from "@/lib/db/live";
 import { removePortfolio } from "@/lib/db/portfolio";
 import { removeUserWall } from "@/lib/db/wall";
 import { removeReader } from "@/lib/db/newsletter";
@@ -145,6 +146,7 @@ export async function deleteMember(id: string): Promise<FormState> {
     await removeUserCli(id);
     await removeUserWall(id);
     await removeUserJudging(id);
+    await removeUserLive(id);
     await removePortfolio(id);
     await removeReader(target.email);
     await deleteUser(id);

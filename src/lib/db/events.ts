@@ -27,6 +27,7 @@ export type EventRecord = {
   busLeaves?: string;
   schedule?: string; // one item a line, see parseSchedule
   snacksOn?: boolean; // the creator switched snack sales on
+  helpOn?: boolean; // teams can ask for a mentor
   snackMenu?: string; // "Samosa:20, Tea:10", see parseMenu
   questions?: string[]; // asked at sign-up
   videoUrls?: string[]; // YouTube links shown as players
@@ -112,6 +113,8 @@ export async function deleteEvent(id: string) {
     ...(await db().collection("eventWall").where("eventId", "==", id).get()).docs,
     ...(await db().collection("submissions").where("eventId", "==", id).get()).docs,
     ...(await db().collection("scores").where("eventId", "==", id).get()).docs,
+    ...(await db().collection("eventNews").where("eventId", "==", id).get()).docs,
+    ...(await db().collection("eventHelp").where("eventId", "==", id).get()).docs,
   ];
   // A batch holds at most 500 writes.
   for (let i = 0; i < tasks.length; i += 450) {

@@ -13,6 +13,7 @@ import { eventEnd, KIND_COLORS, questionsOpen } from "@/lib/events";
 import { DAY_PLANS, isDayPlan, parseSchedule } from "@/lib/dayplan";
 import RsvpPanel from "@/components/portal/RsvpPanel";
 import Snacks from "@/components/portal/Snacks";
+import EventLive from "@/components/portal/EventLive";
 import EventExtras from "@/components/portal/EventExtras";
 import AddToCalendar from "@/components/portal/AddToCalendar";
 import { formatDateTime } from "@/lib/time";
@@ -150,6 +151,11 @@ async function Content({ params }: { params: PageProps<"/events/[slug]">["params
         >
           Register →
         </a>
+      )}
+      {e.status === "published" && (
+        <Suspense fallback={null}>
+          <EventLive event={e} started={started} over={past} />
+        </Suspense>
       )}
       <Suspense fallback={null}>
         <RsvpPanel event={e} />

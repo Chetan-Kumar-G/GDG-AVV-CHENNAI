@@ -69,6 +69,7 @@ const eventSchema = z
     busLeaves: z.string().default("").refine((v) => v === "" || isTime(v), "Invalid time"),
     schedule: z.string().trim().max(3000, "Keep the schedule under 3000 characters").default(""),
     snacksOn: z.string().optional().transform((v) => v === "on"),
+    helpOn: z.string().optional().transform((v) => v === "on"),
     snackMenu: z.string().trim().max(500).default("").refine((v) => parseMenu(v) !== "bad", "Write them like Samosa:20, Tea:10"),
     venue: z.string().trim().max(120),
     venueType: z.enum(["", ...VENUES.map((v) => v.key)]),

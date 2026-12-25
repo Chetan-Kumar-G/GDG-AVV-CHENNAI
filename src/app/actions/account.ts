@@ -1,6 +1,7 @@
 "use server";
 
 import { removeUserJudging } from "@/lib/db/extras";
+import { removeUserLive } from "@/lib/db/live";
 import { removePortfolio } from "@/lib/db/portfolio";
 import { removeUserWall } from "@/lib/db/wall";
 import { removeUserCli } from "@/lib/db/cli";
@@ -44,6 +45,7 @@ export async function deleteMyAccount(_prev: FormState, fd: FormData): Promise<F
     await removeReader(me.email);
     await removeUserWall(me.id);
     await removeUserJudging(me.id);
+    await removeUserLive(me.id);
     await removePortfolio(me.id);
     await deleteUser(me.id);
     await logAction(me, `${me.name} deleted their own account`);

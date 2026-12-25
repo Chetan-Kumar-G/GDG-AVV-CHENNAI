@@ -34,6 +34,7 @@ export type SwagOrderRecord = {
   createdAt: Date;
   paidAt: Date | null;
   mailed?: boolean;
+  snack?: string; // which snack, for counting stock
 };
 
 export const HOLD_MINUTES = 15;
@@ -99,11 +100,20 @@ export async function reserveSnack(eventId: string, userId: string, item: string
     const menu = event?.status === "published" && event.snacksOn ? parseMenu(event.snackMenu ?? "") : [];
     const snack = menu === "bad" ? undefined : menu.find((s) => s.name === item);
     if (!snack) return "closed" as const;
+    const all = await tx.get(orders().where("productId", "==", snackProductId(eventId)));
+    const now = Date.now();
+    const earlier = all.docs.filter((d) => d.data().userId === userId && d.data().snack === item && d.data().status === "created");
+    const others = all.docs
+      .filter((d) => !earlier.includes(d))
+      .map((d) => ({ option: d.data().snack as string, qty: d.data().qty as number, status: d.data().status as string, holdUntil: d.data().holdUntil.toDate() as Date }));
+    const left = remaining({ label: item, stock: snack.stock }, others, now);
+    if (left !== null && left < qty) return "sold-out" as const;
     const ref = orders().doc();
     const amount = snack.price * qty * 100;
     const name = `${snack.name} (${event!.title})`;
-    const now = Date.now();
+    earlier.forEach((d) => tx.update(d.ref, { holdUntil: new Date(now) }));
     tx.create(ref, {
+      snack: snack.name,
       productId: snackProductId(eventId), productName: name, userId, option: "", qty, amount, status: "created",
       razorpayOrderId: null, paymentId: null, pickupCode: newCode(),
       holdUntil: new Date(now + HOLD_MINUTES * 60_000), createdAt: new Date(now), paidAt: null,

@@ -22,9 +22,9 @@ async function ping(endpoint: string) {
 }
 
 /** Notifies everyone following an event, or everyone who asked for club news. Returns how many. */
-export async function notifyBrowsers(eventId: string | null, notice: Notice) {
+export async function notifyBrowsers(eventId: string | null, notice: Notice, followersOnly = false) {
   if (!isPushConfigured()) return 0;
-  const targets = await listTargets(eventId);
+  const targets = await listTargets(eventId, followersOnly);
   let sent = 0;
   for (let i = 0; i < targets.length; i += 20) {
     await Promise.all(

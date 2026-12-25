@@ -4,7 +4,10 @@ import { db, fromDoc, fromDocs } from "./firestore.ts";
 
 export const CERT_ROLES = ["Volunteer", "Speaker", "Organiser"] as const;
 export type CertRole = (typeof CERT_ROLES)[number];
-export type RoleCert = { id: string; eventId: string; userId: string; role: CertRole; createdAt: Date };
+// Won at judging. Given from the results, never picked by hand.
+export const PLACE_ROLES = ["1st place", "2nd place", "3rd place"] as const;
+export type PlaceRole = (typeof PLACE_ROLES)[number];
+export type RoleCert = { id: string; eventId: string; userId: string; role: CertRole | PlaceRole; createdAt: Date };
 export type Loan = { userId: string; name: string; since: string; due: string };
 export type Item = { id: string; name: string; note: string; loan: Loan | null; createdAt: Date };
 
@@ -16,7 +19,7 @@ export const listUserRoleCerts = async (userId: string) => fromDocs<RoleCert>((a
 export const listEventRoleCerts = async (eventId: string) => fromDocs<RoleCert>((await certs().where("eventId", "==", eventId).get()).docs);
 
 /** Gives each person one certificate for that role. Returns how many are new. */
-export async function giveCerts(eventId: string, userIds: string[], role: CertRole) {
+export async function giveCerts(eventId: string, userIds: string[], role: CertRole | PlaceRole) {
   const have = new Set((await listEventRoleCerts(eventId)).filter((c) => c.role === role).map((c) => c.userId));
   const fresh = [...new Set(userIds)].filter((u) => !have.has(u));
   await Promise.all(

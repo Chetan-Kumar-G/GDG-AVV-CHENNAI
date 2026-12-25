@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { scoreProject } from "@/app/actions/judging";
+import { giveWinnerCerts, scoreProject } from "@/app/actions/judging";
+import ActionButton from "@/components/portal/ActionButton";
+import { eventEnd } from "@/lib/events";
+import { canManageBoard } from "@/lib/events-data";
 import PortalHeader from "@/components/portal/PortalHeader";
 import SimpleForm from "@/components/portal/SimpleForm";
 import { Field } from "@/components/portal/ui";
@@ -46,6 +49,12 @@ async function Content({ params }: { params: PageProps<"/events/[slug]/judge">["
       <p className="mt-2 text-sm text-ink/60">
         Mark each line from 0 to {MAX_MARK}. {role.published ? "Results are out, so scores are locked." : "The standings below are visible to judges only."}
       </p>
+      {role.published && canManageBoard(me, event) && eventEnd(event) <= new Date() && rows.some((p) => p.place) && (
+        <div className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5">
+          <p className="mb-3 text-sm text-ink/60">Give everyone on the top three teams a certificate for their place.</p>
+          <ActionButton action={giveWinnerCerts.bind(null, event.id)}>Give winner certificates</ActionButton>
+        </div>
+      )}
       {!rows.length && <p className="mt-6 text-sm text-ink/50">No projects yet.</p>}
       {rows.map((p) => {
         const mine = scores.find((s) => s.teamKey === p.teamKey && s.userId === me.id);

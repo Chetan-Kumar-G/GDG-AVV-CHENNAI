@@ -7,10 +7,13 @@ import { logAction } from "@/lib/db/audit";
 import { getSubmission, saveExtras, saveScore, saveSubmission } from "@/lib/db/extras";
 import { isId } from "@/lib/db/ids";
 import { findByEmail } from "@/lib/db/users";
-import { getEventById } from "@/lib/events-data";
+import { canManageBoard, getEventById } from "@/lib/events-data";
 import { dbErrorState, formObject, fromZod, optionalUrl, type FormState } from "@/lib/forms";
-import { judgingRole } from "@/lib/judging-access";
-import { parseCriteria, parseMarks } from "@/lib/judging";
+import { judgingRole, publicRanking } from "@/lib/judging-access";
+import { parseCriteria, parseMarks, winners } from "@/lib/judging";
+import { giveCerts, PLACE_ROLES } from "@/lib/db/ops";
+import { listEventRsvps } from "@/lib/db/rsvps";
+import { eventEnd } from "@/lib/events";
 import { rateLimit } from "@/lib/rate-limit";
 import { parseDateTimeInput } from "@/lib/time";
 
@@ -85,4 +88,24 @@ export async function scoreProject(eventId: string, teamKey: string, _prev: Form
   }
   refresh();
   return { ok: "Score saved." };
+}
+
+/** Certificates for the top three teams. Safe to press again: nobody gets a second one. */
+export async function giveWinnerCerts(eventId: string): Promise<FormState> {
+  const me = await requireUser();
+  if (!isId(eventId)) return { error: "Unknown event." };
+  let added = 0;
+  try {
+    const event = await getEventById(eventId);
+    if (!event || !canManageBoard(me, event)) return { error: "Only admins and the event lead can do this." };
+    if (eventEnd(event) > new Date()) return { error: "Certificates can be given once the event is over." };
+    const ranking = await publicRanking(event);
+    if (!ranking.some((p) => p.place)) return { error: "There are no published, scored projects yet." };
+    for (const [i, userIds] of winners(ranking, await listEventRsvps(eventId)).entries()) added += await giveCerts(eventId, userIds, PLACE_ROLES[i]);
+    await logAction(me, `Gave ${added} winner certificate(s) for ${event.title}`);
+  } catch (err) {
+    return dbErrorState(err);
+  }
+  refresh();
+  return { ok: added ? `${added} certificate(s) given. Winners see them on their profile.` : "The winners already have their certificates." };
 }

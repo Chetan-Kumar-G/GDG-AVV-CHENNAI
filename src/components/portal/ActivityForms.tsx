@@ -21,12 +21,13 @@ function Form({ action, label, keep, children }: { action: Action; label: string
   );
 }
 
-export const TeamPostForm = ({ mine }: { mine?: { looking: string; skills: string; contact: string } }) => (
+export const TeamPostForm = ({ mine }: { mine?: { looking: string; skills: string; contact: string; staying?: string } }) => (
   <Form action={postTeam} label={mine ? "Update my post" : "Post"} keep>
     {(e) => (
       <>
         <Field label="Looking for" name="looking" defaultValue={mine?.looking} placeholder="A team for Hack Day" required maxLength={120} error={e.looking} />
         <TextArea label="What you can do" name="skills" rows={2} defaultValue={mine?.skills} required maxLength={300} error={e.skills} />
+        <Field label="Can you stay late? (optional)" name="staying" defaultValue={mine?.staying} placeholder="Staying, or leaving at 16:30" maxLength={40} error={e.staying} />
         <Field label="How to reach you" name="contact" defaultValue={mine?.contact} placeholder="Telegram @name" hint="Signed-in users can see this" required maxLength={100} error={e.contact} />
       </>
     )}

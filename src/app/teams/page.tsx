@@ -31,6 +31,7 @@ async function Content() {
             <h2 className="font-semibold">{p.looking}</h2>
             <p className="text-xs text-ink/50">{people.get(p.id)?.name ?? "Deleted account"}</p>
             <p className="mt-2 text-sm text-ink/80">{p.skills}</p>
+            {p.staying && <p className="mt-1 text-sm text-ink/60">🚌 {p.staying}</p>}
             <p className="mt-2 break-all text-sm font-medium">{p.contact}</p>
             {(p.id === me.id || me.role === "admin") && (
               <div className="mt-3">

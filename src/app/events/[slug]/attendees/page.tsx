@@ -14,6 +14,7 @@ import { listEventRsvps } from "@/lib/db/rsvps";
 import { getUsersByIds } from "@/lib/db/users";
 import { canManageBoard, getEventBySlug } from "@/lib/events-data";
 import { eventEnd } from "@/lib/events";
+import { commuteText } from "@/lib/dayplan";
 import { site } from "@/lib/site";
 
 export const metadata = { title: `Attendees · ${site.chapter}` };
@@ -59,6 +60,8 @@ async function Content({ params }: { params: PageProps<"/events/[slug]/attendees
         <p className="mt-2 text-sm text-ink/60">
           {count((r) => r.status === "going")} going · {count((r) => r.status === "waitlist")} waiting · {count((r) => r.checkedInAt)} checked in
           {count((r) => r.noPhotos) > 0 && ` · ${count((r) => r.noPhotos)} asked for no photos`}
+          {count((r) => r.commute?.kind === "day") > 0 && ` · ${count((r) => r.commute?.kind === "day")} day scholars`}
+          {count((r) => r.commute?.room) > 0 && ` · ${count((r) => r.commute?.room)} need a room`}
         </p>
 
         <div className="mt-4 flex flex-wrap gap-4 text-sm">
@@ -90,6 +93,7 @@ async function Content({ params }: { params: PageProps<"/events/[slug]/attendees
                 {r.seat && <span className="ml-2 text-xs text-ink/50">Seat {r.seat}</span>}
                 {r.teamName && <span className="ml-2 text-xs text-ink/50">Team {r.teamName}</span>}
                 {r.noPhotos && <span className="ml-2 text-xs font-medium text-g-red">No photos</span>}
+                {r.commute && <span className="block text-xs text-ink/60">{commuteText(r.commute)}</span>}
                 {r.answers?.map((a) => (
                   <span key={a.q} className="block text-xs text-ink/60">
                     {a.q}: {a.a}

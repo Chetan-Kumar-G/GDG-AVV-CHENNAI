@@ -1,10 +1,12 @@
 import { EVENT_TERMS } from "@/lib/event-terms";
 import type { Answer } from "@/lib/registration";
+import { asksCommute, type Commute } from "@/lib/dayplan";
+import CommuteFields from "./CommuteFields";
 
 const input = "mt-1 w-full rounded-xl border border-ink/10 bg-surface px-3.5 py-2.5 text-[15px]";
 
 /** The organisers' questions and the team choice, inside whichever sign-up form is used. */
-export default function SignupFields({ questions, teamSize, answers = [], team, together, noPhotos, rules = "" }: { questions: string[]; teamSize: number; answers?: Answer[]; team?: string; together?: boolean; noPhotos?: boolean; rules?: string }) {
+export default function SignupFields({ questions, teamSize, answers = [], team, together, noPhotos, rules = "", dayPlan = "", commute }: { questions: string[]; teamSize: number; answers?: Answer[]; team?: string; together?: boolean; noPhotos?: boolean; rules?: string; dayPlan?: string; commute?: Commute }) {
   return (
     <>
       {questions.map((q, i) => (
@@ -13,6 +15,7 @@ export default function SignupFields({ questions, teamSize, answers = [], team, 
           <input name={`q${i}`} required maxLength={200} defaultValue={answers.find((a) => a.q === q)?.a} className={input} />
         </label>
       ))}
+      {asksCommute(dayPlan) && <CommuteFields dayPlan={dayPlan} commute={commute} />}
       {teamSize > 1 &&
         (team ? (
           <p className="text-sm text-ink/60">Your team: {team}</p>

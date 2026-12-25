@@ -13,6 +13,7 @@ import { requireAdmin, requireMember } from "@/lib/auth/dal";
 import { canManageBoard, getEventById } from "@/lib/events-data";
 import { indexEvent, rebuildIndex } from "@/lib/ai/event-index";
 import { isAiConfigured } from "@/lib/ai/gemini";
+import { DAY_PLAN_KEYS, isTime } from "@/lib/dayplan";
 import { dbErrorState, formObject, fromZod, optionalUrl, type FormState } from "@/lib/forms";
 import { parseDateInput, parseDateTimeInput } from "@/lib/time";
 import { announceEvent } from "@/lib/notify";
@@ -62,6 +63,10 @@ const eventSchema = z
         if (!d) ctx.addIssue({ code: "custom", message: "Invalid date and time" });
         return d;
       }),
+    dayPlan: z.enum(DAY_PLAN_KEYS, "Choose what day scholars need to do"),
+    busArrives: z.string().default("").refine((v) => v === "" || isTime(v), "Invalid time"),
+    busLeaves: z.string().default("").refine((v) => v === "" || isTime(v), "Invalid time"),
+    schedule: z.string().trim().max(3000, "Keep the schedule under 3000 characters").default(""),
     venue: z.string().trim().max(120),
     venueType: z.enum(["", ...VENUES.map((v) => v.key)]),
     seatChoice: z.string().optional(),

@@ -11,6 +11,10 @@ export type EventStatus = (typeof EVENT_STATUSES)[number];
 export type TaskStatus = (typeof TASK_STATUSES)[number];
 
 export type ClubEvent = {
+  dayPlan: string;
+  busArrives: string;
+  busLeaves: string;
+  schedule: string;
   id: string;
   title: string;
   slug: string;

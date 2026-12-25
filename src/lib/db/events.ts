@@ -26,6 +26,8 @@ export type EventRecord = {
   busArrives?: string; // "HH:MM"
   busLeaves?: string;
   schedule?: string; // one item a line, see parseSchedule
+  snacksOn?: boolean; // the creator switched snack sales on
+  snackMenu?: string; // "Samosa:20, Tea:10", see parseMenu
   questions?: string[]; // asked at sign-up
   videoUrls?: string[]; // YouTube links shown as players
   rules?: string; // this event's own rules, one a line, on top of the standard ones

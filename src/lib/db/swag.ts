@@ -3,6 +3,7 @@
 import { randomInt } from "node:crypto";
 import { priceFor } from "../pricing.ts";
 import { remaining, type Option } from "../swag.ts";
+import { parseMenu, snackProductId } from "../snacks.ts";
 import { db, fromDoc, fromDocs } from "./firestore.ts";
 
 export type ProductRecord = {
@@ -88,6 +89,26 @@ export async function reserve(productId: string, userId: string, option: string,
       holdUntil: new Date(now + HOLD_MINUTES * 60_000), createdAt: new Date(now), paidAt: null,
     });
     return { id: ref.id, amount, name: product.name };
+  });
+}
+
+/** The same kind of order for an event's snacks. Price and on/off come from the event itself. */
+export async function reserveSnack(eventId: string, userId: string, item: string, qty: number) {
+  return db().runTransaction(async (tx) => {
+    const event = (await tx.get(db().collection("events").doc(eventId))).data();
+    const menu = event?.status === "published" && event.snacksOn ? parseMenu(event.snackMenu ?? "") : [];
+    const snack = menu === "bad" ? undefined : menu.find((s) => s.name === item);
+    if (!snack) return "closed" as const;
+    const ref = orders().doc();
+    const amount = snack.price * qty * 100;
+    const name = `${snack.name} (${event!.title})`;
+    const now = Date.now();
+    tx.create(ref, {
+      productId: snackProductId(eventId), productName: name, userId, option: "", qty, amount, status: "created",
+      razorpayOrderId: null, paymentId: null, pickupCode: newCode(),
+      holdUntil: new Date(now + HOLD_MINUTES * 60_000), createdAt: new Date(now), paidAt: null,
+    });
+    return { id: ref.id, amount, name };
   });
 }
 

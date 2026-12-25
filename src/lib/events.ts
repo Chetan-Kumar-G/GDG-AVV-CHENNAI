@@ -15,6 +15,8 @@ export type ClubEvent = {
   busArrives: string;
   busLeaves: string;
   schedule: string;
+  snacksOn: boolean;
+  snackMenu: string;
   id: string;
   title: string;
   slug: string;

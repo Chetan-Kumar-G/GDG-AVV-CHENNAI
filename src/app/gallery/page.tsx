@@ -4,6 +4,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import PortalHeader from "@/components/portal/PortalHeader";
 import SiteFooter from "@/components/SiteFooter";
+import { PhotoDome } from "@/components/showcase";
 import { isDbConfigured } from "@/lib/db/firestore";
 import { listPublicEvents } from "@/lib/events-data";
 import { site } from "@/lib/site";
@@ -34,7 +35,10 @@ async function Photos() {
     .map((e) => ({ ...e, photoUrls: [...e.photoUrls, ...wall.filter((p) => p.eventId === e.id).map((p) => wallPath(p.id))] }))
     .filter((e) => e.photoUrls.length > 0);
   if (!events.length) return <p className="mt-10 text-sm text-ink/50">No photos yet. They appear here when added to an event.</p>;
-  return events.map((e) => (
+  const all = events.flatMap((e) => e.photoUrls.map((src, i) => ({ src, alt: `${e.title}, photo ${i + 1}` })));
+  // A globe with only a few pictures is mostly repeats.
+  const dome = all.length >= 5 && <PhotoDome key="dome" photos={all.slice(0, 60)} />;
+  return [dome, ...events.map((e) => (
     <section key={e.id} className="mt-10">
       <h2 className="text-lg font-semibold">
         <Link href={`/events/${e.slug}`} className="hover:underline">
@@ -52,5 +56,5 @@ async function Photos() {
         ))}
       </ul>
     </section>
-  ));
+  ))];
 }

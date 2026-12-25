@@ -7,6 +7,7 @@ import PortalHeader from "@/components/portal/PortalHeader";
 import SiteFooter from "@/components/SiteFooter";
 import Avatar from "@/components/portal/Avatar";
 import IntroVideo from "@/components/IntroVideo";
+import { MemberCard, TeamCard } from "@/components/showcase";
 import { site } from "@/lib/site";
 
 export const metadata = { title: `Team · ${site.chapter}`, description: `The people behind ${site.chapter}.` };
@@ -51,17 +52,25 @@ async function Members() {
   return (
     <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {members.map((m) => (
-        <li key={m.id} className="flex flex-col rounded-3xl bg-surface p-6 ring-1 ring-ink/5">
-          <div className="flex items-center gap-4">
-            <Avatar name={m.name} url={m.avatarUrl} size={60} />
-            <div className="min-w-0">
-              <h2 className="truncate font-semibold">{m.name}</h2>
-              <p className="text-sm text-ink/60">
-                {m.designation}
-                {m.team ? ` · ${m.team}` : ""}
-              </p>
+        <li key={m.id}>
+          <TeamCard>
+          {m.avatarUrl ? (
+            <div className="flex flex-col items-center">
+              <h2 className="sr-only">{m.name}</h2>
+              <MemberCard name={m.name} title={m.team ? `${m.designation} · ${m.team}` : m.designation} photo={m.avatarUrl} />
             </div>
-          </div>
+          ) : (
+            <div className="flex items-center gap-4">
+              <Avatar name={m.name} size={60} />
+              <div className="min-w-0">
+                <h2 className="truncate font-semibold">{m.name}</h2>
+                <p className="text-sm text-ink/60">
+                  {m.designation}
+                  {m.team ? ` · ${m.team}` : ""}
+                </p>
+              </div>
+            </div>
+          )}
           {m.bio && <p className="mt-4 text-sm text-ink/75">{m.bio}</p>}
           {m.skills.length > 0 && (
             <ul className="mt-4 flex flex-wrap gap-1.5">
@@ -77,6 +86,7 @@ async function Members() {
             {m.social.linkedin && <SocialLink href={m.social.linkedin}>LinkedIn</SocialLink>}
             {m.social.website && <SocialLink href={m.social.website}>Website</SocialLink>}
           </div>
+          </TeamCard>
         </li>
       ))}
     </ul>

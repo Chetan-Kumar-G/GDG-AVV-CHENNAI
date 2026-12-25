@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { GlitchBanner } from "@/components/showcase";
 import { requireUser } from "@/lib/auth/dal";
 import { phaseOf } from "@/lib/ctf";
 import { listContests } from "@/lib/db/ctf";
@@ -21,14 +22,16 @@ async function Content() {
   const contests = (await listContests()).filter((c) => c.published || me.role === "admin");
   return (
     <>
+      <GlitchBanner>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-4xl font-semibold tracking-tight">Contests</h1>
         {me.role === "admin" && (
-          <Link href="/ctf/admin" className="rounded-full bg-ink px-4 py-2 text-sm font-medium text-surface">
+          <Link href="/ctf/admin" className="rounded-full bg-white px-4 py-2 text-sm font-medium text-black">
             Organise
           </Link>
         )}
       </div>
+      </GlitchBanner>
       {contests.length === 0 && <p className="mt-6 text-ink/60">No contest is scheduled yet. Check back soon.</p>}
       <ul className="mt-6 space-y-3">
         {contests.map((c) => (

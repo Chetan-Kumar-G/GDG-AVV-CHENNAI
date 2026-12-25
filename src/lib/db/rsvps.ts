@@ -8,6 +8,7 @@ import type { Commute } from "../dayplan.ts";
 import { blockAround, isPremium, isSeat, seatPlan, teamHeld } from "../venues.ts";
 import { db, fromDoc, fromDocs } from "./firestore.ts";
 import { removeUserWatches } from "./watchers.ts";
+import { removeUserGifts } from "./gifts.ts";
 
 export type RsvpRecord = {
   id: string;
@@ -375,5 +376,6 @@ export async function saveFeedback(eventId: string, userId: string, rating: numb
 /** When an account is deleted, their places and feedback go with it. */
 export async function removeUserRsvps(userId: string) {
   await removeUserWatches(userId);
+  await removeUserGifts(userId);
   for (const r of await listUserRsvps(userId)) await cancelRsvp(r.eventId, userId, { force: true });
 }

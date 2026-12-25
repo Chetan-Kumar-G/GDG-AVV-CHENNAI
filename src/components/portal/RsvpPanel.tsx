@@ -20,6 +20,9 @@ import ActionButton from "./ActionButton";
 import ChangeSeatForm from "./ChangeSeatForm";
 import SeatChooser from "./SeatChooser";
 import SeatCount from "./SeatCount";
+import ScratchCard from "./ScratchCard";
+import { getGift } from "@/lib/db/gifts";
+import { EventTicket, NameBadge } from "@/components/EventPass";
 import { seatPlan } from "@/lib/venues";
 import FeedbackForm from "./FeedbackForm";
 import NotifyButton from "./NotifyButton";
@@ -48,6 +51,8 @@ export default async function RsvpPanel({ event }: { event: ClubEvent }) {
   if (past && !mine?.checkedInAt) return null;
   const place = mine?.status === "waitlist" && !past ? await waitlistPlace(event.id, mine.userId) : 0;
   const plan = seatPlan(event);
+  const gift = user && mine ? await getGift(event.id, user.id) : null;
+  const card = gift && <ScratchCard eventId={event.id} prize={gift.prize} scratched={Boolean(gift.scratchedAt)} />;
   const bands = { premiumRows: event.premiumRows, premiumExtra: event.premiumExtra };
   const seats = { going: event.going, held: event.held, capacity: event.capacity, taken: event.takenSeats, mine: mine?.seat ?? "" };
   // Signing up (or still paying): the seat map goes inside whichever form they'll send.
@@ -82,6 +87,7 @@ export default async function RsvpPanel({ event }: { event: ClubEvent }) {
       {past && mine ? (
         <div className="space-y-5">
           <p className="font-medium">You were there.</p>
+          {card}
           <Link href={`/certificate/${mine.certificateId}`} className="inline-flex rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-surface">
             Get your certificate
           </Link>
@@ -130,14 +136,22 @@ export default async function RsvpPanel({ event }: { event: ClubEvent }) {
             </SignupForm>
           ) : (
             <>
+              {card}
               {mine.checkedInAt ? (
-                <p className="font-medium text-success">You&apos;re checked in. Enjoy the event.</p>
+                <>
+                  <p className="font-medium text-success">You&apos;re checked in. Enjoy the event.</p>
+                  <EventTicket title={event.title} when={formatDateTime(event.startsAt)} venue={event.venue} seat={mine.seat ?? ""} holder={user.name} used />
+                  <NameBadge {...badge(user, event)} />
+                </>
               ) : mine.status === "waitlist" ? (
                 <p className="font-medium">
                   {place === 1 ? "You're next on the waitlist." : `You're number ${place} on the waitlist.`} If someone drops out, your ticket appears here.
                 </p>
               ) : (
-                <Ticket code={mine.code} event={event} seat={mine.seat ?? ""} />
+                <>
+                  <Ticket code={mine.code} event={event} seat={mine.seat ?? ""} holder={user.name} />
+                  <NameBadge {...badge(user, event)} />
+                </>
               )}
               {plan && mine.status === "going" && (
                 <>
@@ -222,13 +236,21 @@ async function BusBuddies({ eventId, userId }: { eventId: string; userId: string
   );
 }
 
-async function Ticket({ code, event, seat }: { code: string; event: ClubEvent; seat: string }) {
+/** What goes on the name badge. */
+const badge = (user: { name: string; role: string; designation: string; avatarUrl: string }, event: ClubEvent) => ({
+  name: user.name,
+  role: user.role === "guest" ? "Attendee" : user.designation,
+  event: event.title,
+  when: formatDateTime(event.startsAt),
+  photo: user.avatarUrl,
+});
+
+async function Ticket({ code, event, seat, holder }: { code: string; event: ClubEvent; seat: string; holder: string }) {
   const src = await QRCode.toDataURL(`${await origin()}/checkin/${code}`, { width: 440, margin: 2 });
   return (
     <div>
       <p className="font-medium">You&apos;re going. Show this at the door:</p>
-      {/* eslint-disable-next-line @next/next/no-img-element -- generated on the server */}
-      <img src={src} alt="Your entry QR code" width={220} height={220} className="mt-3 rounded-2xl bg-white" />
+      <EventTicket title={event.title} when={formatDateTime(event.startsAt)} venue={event.venue} seat={seat} holder={holder} qr={src} />
       <SaveTicket
         eventId={event.id}
         title={event.title}

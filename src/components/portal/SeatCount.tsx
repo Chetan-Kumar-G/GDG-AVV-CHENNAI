@@ -1,5 +1,6 @@
 "use client";
 
+import Counter from "@/components/bits/Counter";
 import { useLiveSeats, type LiveSeats } from "./useLiveSeats";
 
 export function SeatsLeft({ going, held, capacity }: Pick<LiveSeats, "going" | "held" | "capacity">) {
@@ -11,7 +12,7 @@ export function SeatsLeft({ going, held, capacity }: Pick<LiveSeats, "going" | "
         <>
           {" · "}
           <strong className={left === 0 ? "text-g-red" : left <= 10 ? "text-g-yellow" : "text-success"}>
-            {left === 0 ? "full" : `${left} seat${left === 1 ? "" : "s"} left`}
+            {left === 0 ? "full" : <><Counter value={left} fontSize="1em" locale="en-IN" intro={false} /> seat{left === 1 ? "" : "s"} left</>}
           </strong>
           <span className="ml-2 text-xs text-ink/40">live</span>
         </>

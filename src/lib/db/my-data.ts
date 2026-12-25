@@ -16,6 +16,7 @@ function plain(v: unknown): unknown {
 
 const BY_FIELD = {
   signUps: ["rsvps", "userId"],
+  giftsWon: ["gifts", "userId"],
   payments: ["payments", "userId"],
   storeOrders: ["swagOrders", "userId"],
   projects: ["projects", "ownerId"],

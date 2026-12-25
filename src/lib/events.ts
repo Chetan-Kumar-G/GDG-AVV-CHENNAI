@@ -42,6 +42,9 @@ export type ClubEvent = {
   seatsPerRow: number;
   takenSeats: string[];
   recap: string;
+  resultsAt: string | null;
+  results: string; // empty until resultsAt has passed
+  resultsNotified: boolean;
   slidesUrl: string;
   recordingUrl: string;
   photoUrls: string[];

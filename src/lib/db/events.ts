@@ -39,6 +39,9 @@ export type EventRecord = {
   slidesUrl?: string;
   recordingUrl?: string;
   photoUrls?: string[];
+  resultsAt?: Date | null; // results stay hidden until then
+  results?: string;
+  resultsNotifiedAt?: Date | null;
   announcedAt?: Date | null;
   remindedAt?: Date | null;
 };
@@ -73,7 +76,7 @@ export async function createEvent(data: Omit<EventRecord, "id" | "slug">, baseSl
 }
 
 /** Marks a notice as sent. Returns false if it already was, so it only goes out once. */
-export async function claimNotice(id: string, field: "announcedAt" | "remindedAt") {
+export async function claimNotice(id: string, field: "announcedAt" | "remindedAt" | "resultsNotifiedAt") {
   const ref = events().doc(id);
   return db().runTransaction(async (tx) => {
     const snap = await tx.get(ref);

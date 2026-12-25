@@ -1,7 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { connection } from "next/server";
+import { after, connection } from "next/server";
+import Countdown from "@/components/Countdown";
+import NotifyToggle from "@/components/loop/NotifyToggle";
+import { resultsOut } from "@/lib/countdown";
+import { announceResults } from "@/lib/notify";
+import { pushPublicKey } from "@/lib/push";
 import { isDbConfigured } from "@/lib/db/firestore";
 import { getPublicEvent } from "@/lib/events-data";
 import { eventEnd, KIND_COLORS, questionsOpen } from "@/lib/events";
@@ -55,6 +60,9 @@ async function Content({ params }: { params: PageProps<"/events/[slug]">["params
   if (!e) notFound(); // drafts are not public
   const color = KIND_COLORS[e.kind];
   const past = eventEnd(e) < new Date();
+  const started = new Date(e.startsAt) <= new Date();
+  // The first visit after the reveal tells the followers; once only.
+  if (e.status === "published" && resultsOut(e.resultsAt) && !e.resultsNotified) after(() => announceResults(e.id));
   const videos = [...new Set(e.videoUrls.map(youtubeEmbed).filter((v) => v !== null))];
 
   return (
@@ -87,6 +95,27 @@ async function Content({ params }: { params: PageProps<"/events/[slug]">["params
           <dd className="mt-1 font-medium">{e.venue || "To be announced"}</dd>
         </div>
       </dl>
+      {e.status === "published" && !started && (
+        <Countdown to={e.startsAt} label="Starts in" spoken={`Starts ${formatDateTime(e.startsAt)}`} color={color} />
+      )}
+      {e.status === "published" && started && !past && (
+        <Countdown to={eventEnd(e).toISOString()} label="Happening now · ends in" spoken={`Ends ${formatDateTime(eventEnd(e).toISOString())}`} color="#34A853" />
+      )}
+      {e.status === "published" && e.resultsAt && !resultsOut(e.resultsAt) && (
+        <Countdown to={e.resultsAt} label="Results announced in" spoken={`Results are announced ${formatDateTime(e.resultsAt)}`} color="#F9AB00" />
+      )}
+      {e.status !== "cancelled" && e.results && (
+        <section className="mt-6 rounded-3xl bg-g-yellow/10 p-6 ring-1 ring-g-yellow/40">
+          <h2 className="mb-3 text-2xl font-semibold">🏆 Results</h2>
+          <Markdown text={e.results} />
+        </section>
+      )}
+      {/* Anyone can follow until there is nothing left to hear about. */}
+      {e.status === "published" && pushPublicKey() && (!past || (e.resultsAt && !resultsOut(e.resultsAt))) && (
+        <div className="mt-4 sm:max-w-md">
+          <NotifyToggle publicKey={pushPublicKey()} eventId={e.id} label="Notify me about this event" />
+        </div>
+      )}
       {e.registrationUrl && !past && e.status !== "cancelled" && (
         <a
           href={e.registrationUrl}

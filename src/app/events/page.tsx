@@ -8,6 +8,7 @@ import { formatDate, formatDateTime } from "@/lib/time";
 import PortalHeader from "@/components/portal/PortalHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { site } from "@/lib/site";
+import { CountdownChip } from "@/components/Countdown";
 import AddToCalendar from "@/components/portal/AddToCalendar";
 import HappeningNow from "@/components/portal/HappeningNow";
 import Community from "@/components/Community";
@@ -79,6 +80,7 @@ async function List() {
 
 function EventCard({ e, big }: { e: ClubEvent; big?: boolean }) {
   const color = KIND_COLORS[e.kind];
+  const soon = e.status === "published" ? (big ? e.startsAt : e.resultsAt) : null;
   return (
     <li className="flex flex-col gap-2">
       <Link href={`/events/${e.slug}`} className="group flex flex-1 gap-4 rounded-3xl bg-surface p-5 ring-1 ring-ink/5 transition hover:-translate-y-0.5 hover:shadow-lg">
@@ -87,7 +89,8 @@ function EventCard({ e, big }: { e: ClubEvent; big?: boolean }) {
           <span className="mt-1 text-[11px] uppercase">{formatDate(e.startsAt, { month: "short" })}</span>
         </div>
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            {soon && <CountdownChip to={soon} prefix={big ? "in" : "results in"} />}
             <span style={{ color }} className="font-medium">
               {e.kind}
             </span>

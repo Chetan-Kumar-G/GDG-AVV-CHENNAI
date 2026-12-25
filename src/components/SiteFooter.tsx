@@ -1,5 +1,6 @@
 import NavLink from "@/components/portal/NavLink";
 import Logo from "@/components/Logo";
+import StayInLoop from "@/components/loop/StayInLoop";
 import { disabledFeatures } from "@/lib/features-cache";
 import { links } from "@/lib/links";
 import { footerGroups } from "@/lib/nav";
@@ -39,6 +40,7 @@ export default async function SiteFooter() {
             </ul>
           )}
         </div>
+        <StayInLoop />
         <nav aria-label="Footer" className="grid grid-cols-2 gap-8 py-8 sm:grid-cols-3 lg:grid-cols-5">
           {groups.map((g) => (
             <div key={g.title}>

@@ -6,7 +6,7 @@ export const metadata = { title: `Privacy Policy · ${site.chapter}` };
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="24 December 2026">
+    <LegalPage title="Privacy Policy" updated="25 December 2026">
       <p>
         This policy explains what information the {site.chapter} website at {site.college} keeps about you, why, and what you
         can ask us to do with it. We are a student club, not a company, and we keep as little as we can.
@@ -18,6 +18,17 @@ export default function PrivacyPage() {
           You can read the public pages (home, events, team) without an account. We don&apos;t use analytics, advertising or
           tracking cookies, and we don&apos;t sell or share any data.
         </p>
+      </section>
+
+      <section>
+        <h2>Newsletter and notifications</h2>
+        <ul>
+          <li>If you subscribe to the newsletter we keep your email address until you unsubscribe. Every issue has an unsubscribe link.</li>
+          <li>
+            If you turn on browser notifications we keep the address your browser gives us for sending them, and which events you
+            chose. No name or account is stored with it. Turning every alert off deletes it.
+          </li>
+        </ul>
       </section>
 
       <section>

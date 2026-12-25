@@ -1,4 +1,5 @@
 import "server-only";
+import { resultsOut } from "@/lib/countdown";
 import { isId } from "@/lib/db/ids";
 import { findEventBySlug, getEvent, listEvents, type EventRecord } from "@/lib/db/events";
 import { listAssignedTasks, listEventTasks, listTasksForEvents, type TaskRecord } from "@/lib/db/tasks";
@@ -50,6 +51,9 @@ function toEvent(d: EventRecord, people?: Map<string, UserRecord>): ClubEvent {
     premiumRows: d.premiumRows ?? 0,
     premiumExtra: d.premiumExtra ?? 0,
     recap: d.recap ?? "",
+    resultsAt: iso(d.resultsAt),
+    results: resultsOut(d.resultsAt) ? (d.results ?? "") : "",
+    resultsNotified: Boolean(d.resultsNotifiedAt),
     slidesUrl: d.slidesUrl ?? "",
     recordingUrl: d.recordingUrl ?? "",
     photoUrls: d.photoUrls ?? [],

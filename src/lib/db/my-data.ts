@@ -1,8 +1,9 @@
 // Everything the club holds about one person, for them to download.
 import { db } from "./firestore.ts";
+import { getReader } from "./newsletter.ts";
 
 // Secrets, and fields that only mean something to the server.
-const HIDE = new Set(["passwordHash", "sessionVersion", "firebaseUid", "code"]);
+const HIDE = new Set(["passwordHash", "sessionVersion", "firebaseUid", "code", "token"]);
 
 function plain(v: unknown): unknown {
   if (v && typeof v === "object") {
@@ -38,8 +39,10 @@ export async function collectMyData(userId: string) {
   );
   // Only which shifts, not who else is on them.
   const shifts = (await col("shifts").where("userIds", "array-contains", userId).get()).docs.map((d) => ({ title: d.data().title, time: d.data().time }));
+  const profile = (await one("users")) as { email?: string } | null;
   return {
-    profile: await one("users"),
+    profile,
+    newsletter: profile?.email ? plain((await getReader(profile.email)) ?? null) : null,
     teamApplication: await one("applications"),
     lookingForTeam: await one("teamPosts"),
     volunteerShifts: shifts,

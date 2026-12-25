@@ -11,7 +11,7 @@ import { MAX_PER_ROW, MAX_ROWS, VENUES } from "@/lib/venues";
 
 const selectClass = "w-full rounded-xl border border-ink/10 bg-surface px-3.5 py-2.5 text-[15px]";
 
-export default function EventForm({ event, members }: { event?: ClubEvent; members: Person[] }) {
+export default function EventForm({ event, members, results }: { event?: ClubEvent; members: Person[]; results?: string }) {
   const [state, action] = useActionState(event ? updateEvent.bind(null, event.id) : createEvent, {});
   const e = state.fieldErrors ?? {};
   return (
@@ -181,6 +181,15 @@ export default function EventForm({ event, members }: { event?: ClubEvent; membe
       <fieldset className="space-y-4 rounded-2xl p-4 ring-1 ring-ink/10">
         <legend className="px-1 text-sm font-semibold">After the event</legend>
         <TextArea label="Recap" name="recap" rows={4} defaultValue={event?.recap} maxLength={3000} error={e.recap} hint="Markdown works here too." />
+        <Field
+          label="Results announced at (optional)"
+          name="resultsAt"
+          type="datetime-local"
+          defaultValue={toDateTimeInput(event?.resultsAt ?? null)}
+          hint="The event page counts down to this time, then shows the results."
+          error={e.resultsAt}
+        />
+        <TextArea label="Results (hidden until then)" name="results" rows={4} defaultValue={results} maxLength={3000} error={e.results} hint="Markdown works. For example: 1. Team Rockets" />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Slides link" name="slidesUrl" type="url" defaultValue={event?.slidesUrl} placeholder="https://…" error={e.slidesUrl} />
           <Field label="Recording link" name="recordingUrl" type="url" defaultValue={event?.recordingUrl} placeholder="https://…" error={e.recordingUrl} />

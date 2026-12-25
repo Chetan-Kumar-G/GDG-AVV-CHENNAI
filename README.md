@@ -499,3 +499,5 @@ Thanks to everyone who has helped build this site.
 <a href="https://github.com/Chetan-Kumar-G/GDG-AVV-CHENNAI/graphs/contributors">
   <img src="https://contrib-circles.vercel.app/Chetan-Kumar-G/GDG-AVV-CHENNAI?padding=16&borders=none&transparent=true" alt="GDG on Campus site contributors">
 </a>
+
+![Repository activity](https://repobeats.axiom.co/api/embed/19aa148468bfa9af569b1ead6ec3e1033d3f5187.svg "Repobeats analytics image")

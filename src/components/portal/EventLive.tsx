@@ -12,6 +12,7 @@ import { canManageBoard } from "@/lib/events-data";
 import { isHelper } from "@/lib/helpers";
 import { formatDateTime } from "@/lib/time";
 import ActionButton from "./ActionButton";
+import HelpButton from "./HelpButton";
 import AutoRefresh from "./AutoRefresh";
 import SimpleForm from "./SimpleForm";
 
@@ -29,6 +30,9 @@ export default async function EventLive({ event, started, over }: { event: ClubE
   // Who to find, and the Wi-Fi: only for people who are coming or running it.
   const inside = helper || (user && !over ? (await getRsvp(event.id, user.id))?.status === "going" : false);
   const wifi = inside ? await getWifi(event.id) : null;
+  // The help button is for attendees, from half a day before the start.
+  const attending = user && !over ? (await getRsvp(event.id, user.id))?.status === "going" : false;
+  const soon = started || new Date(event.startsAt).getTime() - new Date().getTime() < 12 * 3600_000;
   const coordinators = inside ? [...(await getUsersByIds(event.coordinatorIds)).values()].map((u) => u.name) : [];
 
   return (
@@ -84,11 +88,19 @@ export default async function EventLive({ event, started, over }: { event: ClubE
           )}
         </dl>
       )}
+      {user && attending && soon && <HelpButton eventId={event.id} userId={user.id} />}
+      {user && !over && (attending || helper) && (
+        <p className="mt-4 text-sm">
+          <Link href={`/events/${event.slug}/lost`} className="text-g-blue hover:underline">
+            Lost and found →
+          </Link>
+        </p>
+      )}
       {!over && (event.helpOn || helper || organiser) && (
         <p className="mt-6 flex flex-wrap gap-4 text-sm">
-          {event.helpOn && (
+          {(event.helpOn || helper) && (
             <Link href={`/events/${event.slug}/help`} className="rounded-full bg-ink px-5 py-2.5 font-medium text-surface">
-              Ask a mentor for help
+              {helper ? "Help requests" : "Ask a mentor for help"}
             </Link>
           )}
           {organiser && (
@@ -96,9 +108,9 @@ export default async function EventLive({ event, started, over }: { event: ClubE
               Run this event
             </Link>
           )}
-          {helper && event.snacksOn && (
+          {helper && event.snackMenu && (
             <Link href={`/events/${event.slug}/pickup`} className="rounded-full px-5 py-2.5 font-medium ring-1 ring-ink/10">
-              Hand out snacks
+              Snack counter
             </Link>
           )}
         </p>

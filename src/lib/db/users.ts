@@ -54,7 +54,7 @@ export async function getUser(id: string) {
 }
 
 export async function getUsersByIds(ids: string[]) {
-  const unique = [...new Set(ids)];
+  const unique = [...new Set(ids)].filter(Boolean);
   if (unique.length === 0) return new Map<string, UserRecord>();
   const snaps = await db().getAll(...unique.map((id) => users().doc(id)));
   return new Map(fromDocs<UserRecord>(snaps).map((u) => [u.id, u]));

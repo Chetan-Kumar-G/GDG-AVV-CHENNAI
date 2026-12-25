@@ -1,6 +1,12 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { after } from "next/server";
+import { sendEmail } from "@/lib/email";
+import { siteUrl } from "@/lib/links";
+import { site } from "@/lib/site";
+import { formatDateTime } from "@/lib/time";
+import * as expenses from "@/lib/db/expenses";
 import { z } from "zod";
 import { requireAdmin, requireMember } from "@/lib/auth/dal";
 import { logAction } from "@/lib/db/audit";
@@ -44,6 +50,13 @@ export async function addCoordinator(eventId: string, _prev: FormState, fd: Form
     if (ids.length > 20) return { error: "Up to 20 coordinators." };
     await eventsDb.updateEvent(eventId, { coordinatorIds: ids });
     await logAction(who.me, `Made ${user.name} a coordinator of ${who.event.title}`);
+    if (!who.event.coordinatorIds.includes(id)) {
+      after(() =>
+        sendEmail({ email: user.email, name: user.name }, `You're a coordinator: ${who.event.title}`, `Hi ${user.name},\n\nYou're a coordinator for ${who.event.title} on ${formatDateTime(who.event.startsAt)}.\n\n${siteUrl}/dashboard`, site.chapter).catch((err) =>
+          console.error("[email]", err)
+        )
+      );
+    }
     return { ok: `${user.name} is a coordinator.` };
   });
 }
@@ -120,6 +133,30 @@ export async function deleteSnackStock(name: string): Promise<FormState> {
     if (!validSnackName(name)) return { error: "Unknown snack." };
     await stock.removeStock(name);
     await logAction(me, `Removed ${name} from snack stock`);
+    return { ok: "Removed." };
+  });
+}
+
+/* ---------- what the event cost ---------- */
+
+export async function addEventExpense(eventId: string, _prev: FormState, fd: FormData): Promise<FormState> {
+  const parsed = z.object({ what: z.string().trim().min(2, "Too short").max(80), amount: z.coerce.number("Enter a number").int("Whole rupees").min(1).max(1_000_000) }).safeParse(formObject(fd));
+  if (!parsed.success) return fromZod(parsed.error);
+  return save(async () => {
+    const who = await organiser(eventId);
+    if (!who) return denied;
+    await expenses.addExpense(eventId, parsed.data.what, parsed.data.amount);
+    await logAction(who.me, `Added an expense of ₹${parsed.data.amount} to ${who.event.title}`);
+    return { ok: "Added." };
+  });
+}
+
+export async function removeEventExpense(eventId: string, id: string): Promise<FormState> {
+  return save(async () => {
+    const who = await organiser(eventId);
+    if (!who || !isId(id)) return denied;
+    await expenses.removeExpense(id, eventId);
+    await logAction(who.me, `Removed an expense from ${who.event.title}`);
     return { ok: "Removed." };
   });
 }

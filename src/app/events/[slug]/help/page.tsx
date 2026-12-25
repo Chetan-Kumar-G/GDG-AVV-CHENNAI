@@ -31,7 +31,7 @@ async function Content({ params }: { params: PageProps<"/events/[slug]/help">["p
   const me = await requireUser();
   const { slug } = await params;
   const event = await getEventBySlug(slug);
-  if (!event || event.status !== "published" || !event.helpOn) notFound();
+  if (!event || event.status !== "published") notFound();
   const [queue, rsvp, helper] = await Promise.all([listHelp(event.id), getRsvp(event.id, me.id), isHelper(me, event)]);
   const mineId = helpId(event.id, rsvp?.teamId ?? me.id);
   const mine = queue.find((h) => h.id === mineId);
@@ -46,12 +46,12 @@ async function Content({ params }: { params: PageProps<"/events/[slug]/help">["p
         <Link href={`/events/${event.slug}`} className="text-sm text-ink/60 hover:text-ink">
           ← {event.title}
         </Link>
-        <h1 className="mt-3 text-2xl font-semibold tracking-tight">Mentor help</h1>
+        <h1 className="mt-3 text-2xl font-semibold tracking-tight">{event.helpOn ? "Mentor help" : "Help requests"}</h1>
 
         {over ? (
           <p className="mt-4 text-sm text-ink/60">The event is over.</p>
         ) : (
-          rsvp?.status === "going" && (
+          event.helpOn && rsvp?.status === "going" && (
             <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5">
               {mine && (
                 <p className="mb-4 font-medium">
@@ -72,7 +72,7 @@ async function Content({ params }: { params: PageProps<"/events/[slug]/help">["p
             </section>
           )
         )}
-        {!helper && rsvp?.status !== "going" && <p className="mt-4 text-sm text-ink/60">Sign up for the event to ask for help.</p>}
+        {event.helpOn && !helper && rsvp?.status !== "going" && <p className="mt-4 text-sm text-ink/60">Sign up for the event to ask for help.</p>}
 
         <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5">
           <h2 className="text-lg font-semibold">
@@ -84,7 +84,7 @@ async function Content({ params }: { params: PageProps<"/events/[slug]/help">["p
                 <li key={h.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                   <span>
                     <span className="font-medium">
-                      {h.name} · {h.place}
+                      {h.name}{h.place && ` · ${h.place}`}
                     </span>
                     <span className="block text-ink/60">{h.topic}</span>
                   </span>

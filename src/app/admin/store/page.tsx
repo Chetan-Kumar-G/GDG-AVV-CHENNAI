@@ -53,7 +53,7 @@ async function Content() {
               <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <span>
                   <span className="font-mono font-semibold tracking-widest">{o.pickupCode}</span>
-                  <span className="ml-3 font-medium">{people.get(o.userId)?.name ?? "Deleted account"}</span>
+                  <span className="ml-3 font-medium">{people.get(o.userId)?.name ?? (o.cash ? "Cash sale" : "Deleted account")}</span>
                   <span className="block text-ink/60">
                     {o.qty} × {o.productName}
                     {o.option && ` (${o.option})`} · ₹{o.amount / 100}

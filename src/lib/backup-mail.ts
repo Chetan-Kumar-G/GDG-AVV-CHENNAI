@@ -5,7 +5,7 @@ import { seal } from "@/lib/sealed";
 
 const WEEK = 7 * 86400_000;
 const LIMIT = 4_000_000; // Brevo's limit for one attachment
-const IMAGES = ["avatars", "eventPhotos", "eventWall"]; // too big to email; the Setup page download has them
+const IMAGES = ["avatars", "eventPhotos", "eventWall", "lostFound"]; // too big to email; the Setup page download has them
 
 export const isBackupMailSet = () =>
   Boolean(process.env.BACKUP_EMAIL && (process.env.BACKUP_PASSWORD?.length ?? 0) >= 12 && isEmailConfigured());

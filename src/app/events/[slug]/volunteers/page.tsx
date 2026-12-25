@@ -9,6 +9,7 @@ import { eventEnd } from "@/lib/events";
 import ActionButton from "@/components/portal/ActionButton";
 import { ShiftForm } from "@/components/portal/ClubForms";
 import PortalHeader from "@/components/portal/PortalHeader";
+import SiteFooter from "@/components/SiteFooter";
 import { requireMember } from "@/lib/auth/dal";
 import { listShifts } from "@/lib/db/community";
 import { getUsersByIds } from "@/lib/db/users";
@@ -105,6 +106,7 @@ async function Content({ params }: { params: PageProps<"/events/[slug]/volunteer
           </section>
         )}
       </main>
+      <SiteFooter />
     </>
   );
 }

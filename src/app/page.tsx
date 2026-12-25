@@ -2,18 +2,14 @@ import { Suspense } from "react";
 import Community from "@/components/Community";
 import Landing from "@/components/Landing";
 import HappeningNow from "@/components/portal/HappeningNow";
-import AccountLink from "@/components/portal/AccountLink";
-import { disabledFeatures } from "@/lib/features-cache";
+import PortalHeader from "@/components/portal/PortalHeader";
+import SiteFooter from "@/components/SiteFooter";
 
-export default async function Home() {
+export default function Home() {
   return (
     <Landing
-      off={await disabledFeatures()}
-      account={
-        <Suspense fallback={null}>
-          <AccountLink />
-        </Suspense>
-      }
+      header={<PortalHeader floating />}
+      footer={<SiteFooter />}
       live={
         <Suspense fallback={null}>
           <HappeningNow wide />

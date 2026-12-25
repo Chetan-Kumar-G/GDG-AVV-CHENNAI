@@ -5,6 +5,7 @@ import { getTaskCounts, listActiveMembers, listAllEvents } from "@/lib/events-da
 import { KIND_COLORS, splitByTime, type ClubEvent } from "@/lib/events";
 import { formatDateTime } from "@/lib/time";
 import PortalHeader from "@/components/portal/PortalHeader";
+import SiteFooter from "@/components/SiteFooter";
 import AdminTabs from "@/components/portal/AdminTabs";
 import { site } from "@/lib/site";
 import EventForm from "./EventForm";
@@ -54,6 +55,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/event
         <EventList title="Past" events={past} counts={counts} empty="No past events yet." />
         <RebuildIndex />
       </main>
+      <SiteFooter />
     </>
   );
 }

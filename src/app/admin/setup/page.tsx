@@ -5,6 +5,7 @@ import ActionButton from "@/components/portal/ActionButton";
 import AdminTabs from "@/components/portal/AdminTabs";
 import FeatureForm from "@/components/portal/FeatureForm";
 import PortalHeader from "@/components/portal/PortalHeader";
+import SiteFooter from "@/components/SiteFooter";
 import { alertChannel } from "@/lib/alerts";
 import { requireAdmin } from "@/lib/auth/dal";
 import { listErrors } from "@/lib/db/errors";
@@ -113,6 +114,7 @@ async function Content() {
           )}
         </section>
       </main>
+      <SiteFooter />
     </>
   );
 }

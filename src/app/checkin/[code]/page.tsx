@@ -3,6 +3,7 @@ import Link from "next/link";
 import { checkInAttendee } from "@/app/actions/rsvp";
 import ActionButton from "@/components/portal/ActionButton";
 import PortalHeader from "@/components/portal/PortalHeader";
+import SiteFooter from "@/components/SiteFooter";
 import { requireMember } from "@/lib/auth/dal";
 import { findByCode } from "@/lib/db/rsvps";
 import { getUser } from "@/lib/db/users";
@@ -58,6 +59,7 @@ async function Content({ params }: { params: PageProps<"/checkin/[code]">["param
           </div>
         )}
       </main>
+      <SiteFooter />
     </>
   );
 }

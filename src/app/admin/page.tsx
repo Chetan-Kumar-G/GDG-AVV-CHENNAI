@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/auth/dal";
 import { listByRole } from "@/lib/db/users";
 import { toMember } from "@/lib/members";
 import PortalHeader from "@/components/portal/PortalHeader";
+import SiteFooter from "@/components/SiteFooter";
 import Avatar from "@/components/portal/Avatar";
 import { site } from "@/lib/site";
 import AddMemberForm from "./AddMemberForm";
@@ -133,6 +134,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin">["se
           </ul>
         </section>
       </main>
+      <SiteFooter />
     </>
   );
 }

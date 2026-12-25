@@ -7,6 +7,7 @@ import ActionButton from "@/components/portal/ActionButton";
 import AdminTabs from "@/components/portal/AdminTabs";
 import { AnnouncementForm, PollForm } from "@/components/portal/ClubForms";
 import PortalHeader from "@/components/portal/PortalHeader";
+import SiteFooter from "@/components/SiteFooter";
 import { requireAdmin } from "@/lib/auth/dal";
 import { listAnnouncements, listPolls, listProposals } from "@/lib/db/community";
 import { getUsersByIds } from "@/lib/db/users";
@@ -116,6 +117,7 @@ async function Content() {
           </ul>
         </section>
       </main>
+      <SiteFooter />
     </>
   );
 }

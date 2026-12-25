@@ -6,6 +6,7 @@ import { getEventById, listActiveMembers, listAllEvents } from "@/lib/events-dat
 import { findClashes } from "@/lib/clash";
 import { formatDateTime } from "@/lib/time";
 import PortalHeader from "@/components/portal/PortalHeader";
+import SiteFooter from "@/components/SiteFooter";
 import AdminTabs from "@/components/portal/AdminTabs";
 import StatusBadge from "@/components/portal/StatusBadge";
 import { site } from "@/lib/site";
@@ -112,6 +113,7 @@ async function Content({
           <DeleteEventForm id={event.id} title={event.title} />
         </section>
       </main>
+      <SiteFooter />
     </>
   );
 }

@@ -4,81 +4,82 @@ import { optionalUser } from "@/lib/auth/dal";
 import { isDbConfigured } from "@/lib/db/firestore";
 import Logo from "@/components/Logo";
 import Avatar from "./Avatar";
-import MoreMenu from "./MoreMenu";
-import { disabledFeatures } from "@/lib/features-cache";
-import { visibleGroups } from "@/lib/features";
+import AccountMenu from "./AccountMenu";
+import HeaderNav from "./HeaderNav";
 import SignOutForm from "./SignOutForm";
+import { disabledFeatures } from "@/lib/features-cache";
+import { moreGroups, primaryLinks } from "@/lib/nav";
 import { site } from "@/lib/site";
 import type { Member } from "@/lib/members";
 
-/** Pages that already know the user pass it in. On the rest, the header looks it up itself. */
-export default function PortalHeader({ user }: { user?: Member | null }) {
-  if (user !== undefined) return <Header user={user} />;
+/**
+ * The one header every page uses. Pages that already know the user pass it in; on the rest
+ * it looks it up itself. `floating` is for the home page, which positions it over the hero.
+ */
+export default function PortalHeader({ user, floating }: { user?: Member | null; floating?: boolean }) {
+  if (user !== undefined) return <Header user={user} floating={floating} />;
   return (
-    <Suspense fallback={<Header user={undefined} />}>
-      <SignedInHeader />
+    <Suspense fallback={<Header user={undefined} floating={floating} />}>
+      <SignedInHeader floating={floating} />
     </Suspense>
   );
 }
 
-async function SignedInHeader() {
-  return <Header user={isDbConfigured() ? await optionalUser() : null} />;
+async function SignedInHeader({ floating }: { floating?: boolean }) {
+  return <Header user={isDbConfigured() ? await optionalUser() : null} floating={floating} />;
 }
 
-// undefined = not known yet, so neither "Sign in" nor "Sign out" is shown.
-async function Header({ user }: { user: Member | null | undefined }) {
+// undefined = not known yet, so neither "Sign in" nor your account is shown.
+async function Header({ user, floating }: { user: Member | null | undefined; floating?: boolean }) {
   const off = await disabledFeatures();
   return (
-    <header className="border-b border-ink/5 bg-paper/80 backdrop-blur">
-      <div className="pr-lamp-lane mx-auto flex max-w-6xl items-center justify-between gap-3 py-3 pl-4 sm:pl-6">
-        <Link href="/" className="flex items-center gap-2.5">
-          <Logo className="w-9" />
-          <span className="hidden text-sm font-semibold sm:inline">{site.chapter}</span>
-        </Link>
-        <nav className="flex flex-wrap items-center justify-end gap-1 text-sm">
-          <Link href="/events" className="rounded-full px-3 py-1.5 hover:bg-ink/5">
-            Events
+    <header className={`${floating ? "" : "sticky top-0 z-40"} print:hidden`}>
+      <div className="pr-lamp-lane py-3 pl-3 sm:pl-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 rounded-full border border-ink/10 bg-surface/80 py-1.5 pl-3 pr-1.5 shadow-[0_10px_30px_-18px_rgb(66_133_244/0.6)] backdrop-blur-md">
+          <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label={`${site.chapter} home`}>
+            <Logo className="w-9" />
+            <span className="hidden text-sm font-semibold tracking-tight sm:inline">{site.chapter}</span>
           </Link>
-          {!off.includes("projects") && (
-            <Link href="/projects" className="hidden rounded-full px-3 py-1.5 hover:bg-ink/5 sm:inline">
-              Projects
-            </Link>
-          )}
-          {!off.includes("store") && (
-            <Link href="/store" className="hidden rounded-full px-3 py-1.5 hover:bg-ink/5 sm:inline">
-              Store
-            </Link>
-          )}
-          {!off.includes("ask") && (
-            <Link href="/ask" className="hidden rounded-full px-3 py-1.5 hover:bg-ink/5 sm:inline">
-              Ask AI
-            </Link>
-          )}
-          <MoreMenu groups={visibleGroups(off)} />
-          {user && !user.mustChangePassword && (
-            <>
-              <Link href="/dashboard" className="rounded-full px-3 py-1.5 hover:bg-ink/5">
-                Profile
+          <div className="flex items-center gap-1">
+            <HeaderNav primary={primaryLinks(off)} more={moreGroups(off)} account={<Account user={user} />} />
+            {site.ticketsOpen && (
+              <Link href="/book" className="rounded-full bg-g-blue px-4 py-2 text-sm font-medium text-white">
+                Book ticket
               </Link>
-              {user.role === "admin" && (
-                <Link href="/admin" className="rounded-full px-3 py-1.5 hover:bg-ink/5">
-                  Admin
-                </Link>
-              )}
-            </>
-          )}
-          {user ? (
-            <SignOutForm>
-              <Avatar name={user.name} url={user.avatarUrl} size={30} />
-              <button className="rounded-full px-3 py-1.5 text-ink/70 hover:bg-ink/5">Sign out</button>
-            </SignOutForm>
-          ) : user === null ? (
-            <Link href="/login" className="ml-1 rounded-full bg-ink px-4 py-1.5 font-medium text-surface">
-              Sign in
-            </Link>
-          ) : null}
-        </nav>
+            )}
+          </div>
+        </div>
       </div>
     </header>
+  );
+}
+
+function Account({ user }: { user: Member | null | undefined }) {
+  if (user === undefined) return <span className="w-9" />;
+  if (user === null) {
+    return (
+      <Link href="/login" className="ml-1 rounded-full bg-ink px-4 py-2 text-surface">
+        Sign in
+      </Link>
+    );
+  }
+  // Someone who still has to change their password can only sign out.
+  const links = user.mustChangePassword
+    ? []
+    : [
+        { path: "/dashboard", label: "My profile" },
+        ...(user.role === "admin" ? [{ path: "/admin", label: "Admin" }] : []),
+        { path: "/change-password", label: "Change password" },
+      ];
+  return (
+    <AccountMenu
+      avatar={<Avatar name={user.name} url={user.avatarUrl} size={32} />}
+      links={links}
+      signOut={
+        <SignOutForm>
+          <button className="block w-full rounded-xl px-2 py-1.5 text-left text-g-red hover:bg-ink/5">Sign out</button>
+        </SignOutForm>
+      }
+    />
   );
 }

@@ -5,6 +5,7 @@ import { handleQuestion, voteQuestion } from "@/app/actions/activities";
 import ActionButton from "@/components/portal/ActionButton";
 import { LiveRefresh, QuestionForm } from "@/components/portal/ActivityForms";
 import PortalHeader from "@/components/portal/PortalHeader";
+import SiteFooter from "@/components/SiteFooter";
 import { requireUser } from "@/lib/auth/dal";
 import { listQuestions } from "@/lib/db/activities";
 import { getUsersByIds } from "@/lib/db/users";
@@ -82,6 +83,7 @@ async function Content({ params }: { params: PageProps<"/events/[slug]/questions
           })}
         </ul>
       </main>
+      <SiteFooter />
     </>
   );
 }

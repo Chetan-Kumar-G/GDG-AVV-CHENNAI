@@ -3,6 +3,7 @@ import { removeContent } from "@/app/actions/content";
 import ActionButton from "@/components/portal/ActionButton";
 import AdminTabs from "@/components/portal/AdminTabs";
 import PortalHeader from "@/components/portal/PortalHeader";
+import SiteFooter from "@/components/SiteFooter";
 import { requireAdmin } from "@/lib/auth/dal";
 import { listCoupons, listResources, listSponsors, type Kind } from "@/lib/db/content";
 import { site } from "@/lib/site";
@@ -57,6 +58,7 @@ async function Content() {
           <ResourceForm />
         </Block>
       </main>
+      <SiteFooter />
     </>
   );
 }

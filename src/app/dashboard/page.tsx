@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth/dal";
 import PortalHeader from "@/components/portal/PortalHeader";
+import SiteFooter from "@/components/SiteFooter";
 import Avatar from "@/components/portal/Avatar";
 import { site } from "@/lib/site";
 import MyEvents from "./MyEvents";
@@ -111,6 +112,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/dashboard">
 
         <YourData usePassword={user.hasPassword} isAdmin={user.role === "admin"} />
       </main>
+      <SiteFooter />
     </>
   );
 }

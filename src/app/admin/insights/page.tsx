@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import AdminTabs from "@/components/portal/AdminTabs";
 import PortalHeader from "@/components/portal/PortalHeader";
+import SiteFooter from "@/components/SiteFooter";
 import { requireAdmin } from "@/lib/auth/dal";
 import { listEvents } from "@/lib/db/events";
 import { listAllPayments } from "@/lib/db/payments";
@@ -77,6 +78,7 @@ async function Content() {
           {rows.length === 0 && <p className="py-4 text-center text-sm text-ink/50">No published events yet.</p>}
         </div>
       </main>
+      <SiteFooter />
     </>
   );
 }

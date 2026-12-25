@@ -1,4 +1,6 @@
 import Link from "next/link";
+import QRCode from "qrcode";
+import { wifiCode } from "@/lib/wifi";
 import { deleteNews, postNews } from "@/app/actions/live";
 import { optionalUser } from "@/lib/auth/dal";
 import { listNews } from "@/lib/db/live";
@@ -12,6 +14,12 @@ import { formatDateTime } from "@/lib/time";
 import ActionButton from "./ActionButton";
 import AutoRefresh from "./AutoRefresh";
 import SimpleForm from "./SimpleForm";
+
+async function WifiQr({ name, password }: { name: string; password: string }) {
+  const src = await QRCode.toDataURL(wifiCode(name, password), { width: 320, margin: 2 });
+  // eslint-disable-next-line @next/next/no-img-element -- a data URL, nothing to optimise
+  return <img src={src} alt="Wi-Fi QR code" width={160} height={160} className="rounded-xl" />;
+}
 
 /** Announcements, and the ways into the help queue and snack pickup. */
 export default async function EventLive({ event, started, over }: { event: ClubEvent; started: boolean; over: boolean }) {
@@ -60,6 +68,12 @@ export default async function EventLive({ event, started, over }: { event: ClubE
               <dt className="text-ink/50">Wi-Fi</dt>
               <dd className="font-medium">{wifi.name || "Ask at the venue"}</dd>
               {wifi.password && <dd className="font-mono">{wifi.password}</dd>}
+              {wifi.name && (
+                <dd className="mt-3">
+                  <WifiQr name={wifi.name} password={wifi.password} />
+                  <span className="mt-1 block text-xs text-ink/50">Scan with another phone&apos;s camera to join</span>
+                </dd>
+              )}
             </div>
           )}
           {coordinators.length > 0 && (

@@ -53,6 +53,7 @@ export default function PrivacyPage() {
           <li>At events: help requests you raise (seen by you and the event&apos;s helpers) and announcements you post. If you switch it on, your name is shown to others on your bus route.</li>
           <li>If you are made a coordinator of an event, your name is shown to the people signed up for it.</li>
           <li>Lost and found posts and their photos, seen by people at that event. Pressing the help button shares your name, seat and where you say you are with the event&apos;s helpers.</li>
+          <li>Your memory book: the notes, drawings and photos you put in it. Only you see it on the site, the camera is used only when you open it, and it is left out of club backups.</li>
           <li>Hackathon entries: your project, links and team name, which become public with the results. Judges&apos; marks are seen only by judges and organisers.</li>
           <li>Photos you add to an event&apos;s photo wall. They are public only once an organiser approves them, and you can remove them. Location and camera details are stripped.</li>
           <li>If you switch on your portfolio page: anyone with its link sees your name, photo, bio, skills, links, attendance, certificates, projects and results. You can hide it at any time.</li>

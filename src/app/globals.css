@@ -152,7 +152,8 @@ html[data-theme-switch]::view-transition-new(root) {
   to { opacity: 0; transform: translateY(-48px) scale(1.6); }
 }
 
-/* The contest area (app/ctf) has no festival decorations. */
-body:has([data-ctf]) .festive-root {
+/* The contest area (app/ctf) has no festival decorations, and nothing flies over the memory book. */
+body:has([data-ctf]) .festive-root,
+body:has([data-memory]) .festive-root {
   display: none;
 }

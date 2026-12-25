@@ -65,6 +65,11 @@ async function Content({ searchParams }: { searchParams: PageProps<"/dashboard">
           )}
         </section>
 
+        <Link href="/memories" className="mt-6 block rounded-3xl bg-surface p-6 ring-1 ring-ink/5 hover:bg-ink/[0.03] sm:p-8">
+          <span className="text-lg font-semibold">📔 My memory book</span>
+          <span className="mt-1 block text-sm text-ink/60">Private notes, doodles and photos from your events.</span>
+        </Link>
+
         <Suspense fallback={null}>
           <MyEvents userId={user.id} />
         </Suspense>

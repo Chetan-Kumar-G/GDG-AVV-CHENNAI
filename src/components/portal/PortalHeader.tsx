@@ -68,6 +68,7 @@ function Account({ user }: { user: Member | null | undefined }) {
     ? []
     : [
         { path: "/dashboard", label: "My profile" },
+        { path: "/memories", label: "Memory book" },
         ...(user.role === "admin" ? [{ path: "/admin", label: "Admin" }] : []),
         { path: "/change-password", label: "Change password" },
       ];

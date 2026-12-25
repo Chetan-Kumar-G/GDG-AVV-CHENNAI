@@ -3,6 +3,7 @@ import { Google_Sans, Google_Sans_Code } from "next/font/google";
 import "./globals.css";
 import LampToggle from "@/components/LampToggle";
 import Festive from "@/components/Festive";
+import MemoryNudge from "@/components/MemoryNudge";
 import { THEME_KEY } from "@/lib/theme-key";
 
 const sans = Google_Sans({ subsets: ["latin"], variable: "--font-gsans" });
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         <LampToggle />
         <Festive />
+        <MemoryNudge />
       </body>
     </html>
   );

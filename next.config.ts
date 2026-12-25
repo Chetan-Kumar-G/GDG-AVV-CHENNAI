@@ -44,7 +44,24 @@ const securityHeaders = [
 const stageCsp = csp.replace("frame-src ", `frame-src ${stagePlayers} `);
 
 // Pages behind login should never show up in search results.
-const privatePaths = ["/login", "/change-password", "/dashboard/:path*", "/admin/:path*", "/events/:slug/board", "/events/:slug/attendees", "/events/:slug/scan", "/events/:slug/attendance", "/admin/money", "/checkin/:path*", "/certificate/:path*", "/leaderboard"];
+const privatePaths = ["/login", "/change-password", "/dashboard/:path*", "/admin/:path*", "/events/:slug/board", "/events/:slug/attendees", "/events/:slug/scan", "/events/:slug/attendance", "/admin/money", "/checkin/:path*", "/certificate/:path*", "/leaderboard", "/ctf/:path*"];
+
+// The contest area: nothing from anywhere else, no frames, no payment or sign-in scripts.
+const ctfCsp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "frame-src 'none'",
+  "worker-src 'none'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  ...(isDev ? [] : ["upgrade-insecure-requests"]),
+].join("; ");
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
@@ -63,6 +80,14 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: securityHeaders },
       // Listed after, so it replaces the policy above for this one page.
       { source: "/events/:slug/stage", headers: [{ key: "Content-Security-Policy", value: stageCsp }] },
+      {
+        source: "/ctf/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value: ctfCsp },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+        ],
+      },
       ...privatePaths.map((source) => ({ source, headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] })),
     ];
   },

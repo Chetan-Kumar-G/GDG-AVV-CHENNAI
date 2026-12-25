@@ -1,4 +1,4 @@
-import Link from "next/link";
+import NavLink from "@/components/portal/NavLink";
 import Logo from "@/components/Logo";
 import { disabledFeatures } from "@/lib/features-cache";
 import { links } from "@/lib/links";
@@ -46,9 +46,9 @@ export default async function SiteFooter() {
               <ul className="space-y-2">
                 {g.items.map((i) => (
                   <li key={i.path}>
-                    <Link href={i.path} className="hover:text-white hover:underline">
+                    <NavLink href={i.path} className="hover:text-white hover:underline">
                       {i.label}
-                    </Link>
+                    </NavLink>
                   </li>
                 ))}
               </ul>

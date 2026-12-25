@@ -24,3 +24,17 @@ export function rank<T extends { teamKey: string; teamName: string }>(projects: 
   // Equal scores share a place.
   return rows.map((r) => ({ ...r, place: r.average === null ? null : rows.findIndex((x) => x.average === r.average) + 1 }));
 }
+
+/** Who is on each of the top three teams. Only those checked in, when check-in was used at all. */
+export function winners(
+  ranking: { teamKey: string; place: number | null }[],
+  rsvps: { userId: string; teamId?: string; status: string; checkedInAt: Date | null }[]
+) {
+  const going = rsvps.filter((r) => r.status === "going");
+  const present = going.filter((r) => r.checkedInAt);
+  const counted = present.length ? present : going;
+  return [1, 2, 3].map((place) => {
+    const teams = new Set(ranking.filter((p) => p.place === place).map((p) => p.teamKey));
+    return counted.filter((r) => teams.has(r.teamId || r.userId)).map((r) => r.userId);
+  });
+}

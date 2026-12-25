@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { stripJpegMeta } from "../src/lib/image.ts";
-import { parseCriteria, parseMarks, rank } from "../src/lib/judging.ts";
+import { parseCriteria, parseMarks, rank, winners } from "../src/lib/judging.ts";
 
 test("criteria are trimmed, unique and limited", () => {
   assert.deepEqual(parseCriteria(" Idea \n\nDemo\nIdea\n"), ["Idea", "Demo"]);
@@ -27,4 +27,12 @@ test("photo notes are dropped and the picture kept", () => {
   const start = Buffer.from([0xff, 0xd8]);
   const out = stripJpegMeta(Buffer.concat([start, part(0xe0, "JFIF"), part(0xe1, "Exif GPS"), part(0xfe, "note"), picture]));
   assert.deepEqual(out, Buffer.concat([start, part(0xe0, "JFIF"), picture]));
+});
+
+test("winners are the checked-in members of the top three teams", () => {
+  const ranking = [{ teamKey: "t1", place: 1 }, { teamKey: "u3", place: 2 }, { teamKey: "t4", place: null }];
+  const r = (userId: string, teamId = "", checkedIn = true, status = "going") => ({ userId, teamId, status, checkedInAt: checkedIn ? new Date() : null });
+  const list = [r("u1", "t1"), r("u2", "t1", false), r("u3"), r("u4", "t4"), r("u5", "t1", true, "waitlist")];
+  assert.deepEqual(winners(ranking, list), [["u1"], ["u3"], []]);
+  assert.deepEqual(winners(ranking, [r("u1", "t1", false), r("u2", "t1", false)]), [["u1", "u2"], [], []]);
 });

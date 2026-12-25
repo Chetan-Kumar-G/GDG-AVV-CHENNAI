@@ -94,6 +94,9 @@ async function Content({
             <ActionButton action={duplicateEvent.bind(null, event.id)} variant="light">
               Duplicate
             </ActionButton>
+            <Link href={`/admin/events/${event.id}/report`} className="rounded-full px-5 py-2.5 ring-1 ring-ink/10 hover:bg-ink/5">
+              Event report
+            </Link>
             <Link href={`/events/${event.slug}/board`} className="rounded-full bg-ink px-5 py-2.5 font-medium text-surface">
               Open task board
             </Link>

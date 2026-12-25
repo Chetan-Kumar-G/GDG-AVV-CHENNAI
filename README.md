@@ -491,3 +491,11 @@ Music uses the services' own players. Spotify's personal plans are not licensed 
 
 - **Seat choice:** on an event, pick the kind of place and tick "Let people choose their seat". People choose on the event page, see the view from it, and the count of free seats updates live.
 - **Festival themes:** Christmas (15 Dec to 1 Jan), Pongal (12 to 17 Jan) and Onam (10 days before Thiruvonam to 3 days after) switch on by themselves. Visitors can turn them off. Preview any day with `?season=christmas`, `pongal` or `onam`. Onam dates are listed in `src/lib/season.ts`; check them each year.
+
+## Contributors
+
+Thanks to everyone who has helped build this site.
+
+<a href="https://github.com/Chetan-Kumar-G/GDG-AVV-CHENNAI/graphs/contributors">
+  <img src="https://contrib-circles.vercel.app/Chetan-Kumar-G/GDG-AVV-CHENNAI?padding=16&borders=none&transparent=true" alt="GDG on Campus site contributors">
+</a>

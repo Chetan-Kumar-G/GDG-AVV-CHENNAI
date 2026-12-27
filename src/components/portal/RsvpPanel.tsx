@@ -1,3 +1,4 @@
+import Sticker from "@/components/brand/Sticker";
 import Link from "next/link";
 import { headers } from "next/headers";
 import QRCode from "qrcode";
@@ -249,6 +250,7 @@ async function Ticket({ code, event, seat, holder }: { code: string; event: Club
   const src = await QRCode.toDataURL(`${await origin()}/checkin/${code}`, { width: 440, margin: 2 });
   return (
     <div>
+      <Sticker name="assembly" className="mx-auto w-44" />
       <p className="font-medium">You&apos;re going. Show this at the door:</p>
       <EventTicket title={event.title} when={formatDateTime(event.startsAt)} venue={event.venue} seat={seat} holder={holder} qr={src} />
       <SaveTicket

@@ -15,6 +15,10 @@ export type ClubEvent = {
   busArrives: string;
   busLeaves: string;
   schedule: string;
+  speakers: string; // one a line, see parseSpeakers
+  audience: string;
+  takeaways: string; // one a line
+  prerequisites: string; // one a line
   snacksOn: boolean;
   snackMenu: string;
   helpOn: boolean;

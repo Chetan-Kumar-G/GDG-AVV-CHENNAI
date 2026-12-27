@@ -1,5 +1,6 @@
 import NavLink from "@/components/portal/NavLink";
 import Logo from "@/components/Logo";
+import Sticker from "@/components/brand/Sticker";
 import StayInLoop from "@/components/loop/StayInLoop";
 import { disabledFeatures } from "@/lib/features-cache";
 import { links } from "@/lib/links";
@@ -28,6 +29,7 @@ export default async function SiteFooter() {
               </p>
             </div>
           </div>
+          <Sticker name="slider" className="w-40" />
           {OUTSIDE.length > 0 && (
             <ul className="flex flex-wrap gap-2">
               {OUTSIDE.map((l) => (

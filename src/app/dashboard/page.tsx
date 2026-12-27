@@ -13,6 +13,7 @@ import ProfileForm from "./ProfileForm";
 import MyTasks from "./MyTasks";
 import { getMyOpenTasks, listPublicEvents, listUpcomingForTeam } from "@/lib/events-data";
 import PhotoUpload from "./PhotoUpload";
+import AvatarStudio from "@/components/brand/AvatarStudio";
 import YourData from "./YourData";
 import { formatDateTime } from "@/lib/time";
 
@@ -122,6 +123,12 @@ async function Content({ searchParams }: { searchParams: PageProps<"/dashboard">
           </p>
           <PhotoUpload />
           <ProfileForm user={user} />
+        </section>
+
+        <section className="mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5 sm:p-8">
+          <h2 className="text-lg font-semibold">Your GDG avatar</h2>
+          <p className="mb-5 mt-1 text-sm text-ink/60">Your photo in the official round frame, for LinkedIn and other profiles.</p>
+          <AvatarStudio name={user.name} photo={user.avatarUrl} />
         </section>
 
         <Suspense fallback={null}>

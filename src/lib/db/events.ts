@@ -26,6 +26,10 @@ export type EventRecord = {
   busArrives?: string; // "HH:MM"
   busLeaves?: string;
   schedule?: string; // one item a line, see parseSchedule
+  speakers?: string; // one a line, see parseSpeakers
+  audience?: string;
+  takeaways?: string; // one a line
+  prerequisites?: string; // one a line
   snacksOn?: boolean; // the creator switched snack sales on
   room?: string;
   floor?: string;

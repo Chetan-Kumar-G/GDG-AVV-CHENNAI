@@ -13,6 +13,7 @@ import { requireAdmin, requireMember } from "@/lib/auth/dal";
 import { canManageBoard, getEventById } from "@/lib/events-data";
 import { indexEvent, rebuildIndex } from "@/lib/ai/event-index";
 import { isAiConfigured } from "@/lib/ai/gemini";
+import { linesOf, parseSpeakers } from "@/lib/brand";
 import { DAY_PLAN_KEYS, isTime } from "@/lib/dayplan";
 import { parseMenu } from "@/lib/snacks";
 import { returnLeftovers } from "@/lib/db/snack-stock";
@@ -40,6 +41,17 @@ const optionalId = z
   .trim()
   .refine((v) => v === "" || isId(v), "Unknown member")
   .transform((v) => v || null);
+
+const REQUIRED = [
+  ["summary", "Add a one-line summary"],
+  ["description", "Describe the event"],
+  ["venue", "Say where it is"],
+  ["schedule", "Add at least one agenda item"],
+  ["speakers", "Add at least one speaker or host"],
+  ["audience", "Say who it's for"],
+  ["takeaways", "Say what people will learn"],
+  ["prerequisites", "Say what to bring, or write: Nothing"],
+] as const;
 
 const eventSchema = z
   .object({
@@ -70,6 +82,15 @@ const eventSchema = z
     busArrives: z.string().default("").refine((v) => v === "" || isTime(v), "Invalid time"),
     busLeaves: z.string().default("").refine((v) => v === "" || isTime(v), "Invalid time"),
     schedule: z.string().trim().max(3000, "Keep the schedule under 3000 characters").default(""),
+    speakers: z
+      .string()
+      .trim()
+      .max(3000, "Keep it under 3000 characters")
+      .default("")
+      .refine((v) => parseSpeakers(v).length === linesOf(v).length, "Each line needs at least: Name | Role, organisation | Talk title"),
+    audience: z.string().trim().max(300, "Keep it under 300 characters").default(""),
+    takeaways: z.string().trim().max(1000, "Keep it under 1000 characters").default(""),
+    prerequisites: z.string().trim().max(1000, "Keep it under 1000 characters").default(""),
     snacksOn: z.string().optional().transform((v) => v === "on"),
     helpOn: z.string().optional().transform((v) => v === "on"),
     snackMenu: z.string().trim().max(500).default("").refine((v) => parseMenu(v) !== "bad", "Write them like Samosa:20, Tea:10"),
@@ -140,6 +161,13 @@ const eventSchema = z
       .max(8000)
       .transform((v) => v.split(/\s+/).filter(Boolean))
       .refine((v) => v.length <= 12 && v.every((u) => /^(https:\/\/\S+|\/api\/photo\/[A-Za-z0-9]{20})$/i.test(u)), "Up to 12 photos: uploaded ones, or links starting with https://"),
+  })
+  // Everything the event page, posters and slides are built from. A cancelled event needs none of it.
+  .superRefine((v, ctx) => {
+    if (v.status === "cancelled") return;
+    for (const [field, message] of REQUIRED) {
+      if (!v[field]) ctx.addIssue({ code: "custom", path: [field], message });
+    }
   })
   .refine((e) => !e.snacksOn || e.snackMenu, { path: ["snackMenu"], message: "List at least one snack, or untick the box" })
   .refine((v) => !v.endsAt || !v.startsAt || v.endsAt > v.startsAt, { path: ["endsAt"], message: "Must be after the start" })

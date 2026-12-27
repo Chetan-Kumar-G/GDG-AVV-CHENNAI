@@ -58,8 +58,34 @@ export default function EventForm({ event, members, results, wifi }: { event?: C
           error={e.startsAt}
         />
         <Field label="Ends (optional)" name="endsAt" type="datetime-local" defaultValue={toDateTimeInput(event?.endsAt ?? null)} error={e.endsAt} />
-        <Field label="Room name" name="venue" defaultValue={event?.venue} placeholder="Main Auditorium" error={e.venue} />
+        <Field label="Venue" name="venue" required defaultValue={event?.venue} placeholder="Main Auditorium" error={e.venue} />
       </div>
+      <fieldset className="space-y-4 rounded-2xl p-4 ring-1 ring-ink/10">
+        <legend className="px-1 text-sm font-semibold">Content (all required, used for the event page, posters and slides)</legend>
+        <TextArea
+          label="Speakers or hosts (one a line)"
+          name="speakers"
+          rows={3}
+          maxLength={3000}
+          defaultValue={event?.speakers}
+          error={e.speakers}
+          placeholder="Priya Raman | Android lead, GDG | Your first Compose app | https://photo-link | Builds apps used on campus"
+          hint="Name | Role, organisation | Talk title | Photo link (optional) | Short bio (optional)"
+        />
+        <TextArea
+          label="Agenda (one item a line)"
+          name="schedule"
+          rows={4}
+          maxLength={3000}
+          defaultValue={event?.schedule}
+          error={e.schedule}
+          placeholder={"10:00 | Welcome | campus\n10:15 | Your first Compose app | campus"}
+          hint="Time | what | campus or anywhere. Times use the 24-hour clock."
+        />
+        <Field label="Who is it for?" name="audience" defaultValue={event?.audience} maxLength={300} error={e.audience} placeholder="Anyone who has written a little code" />
+        <TextArea label="What will people learn or do? (one a line)" name="takeaways" rows={3} maxLength={1000} defaultValue={event?.takeaways} error={e.takeaways} />
+        <TextArea label="What to bring or set up first (one a line)" name="prerequisites" rows={3} maxLength={1000} defaultValue={event?.prerequisites} error={e.prerequisites} placeholder="A laptop with Android Studio" />
+      </fieldset>
       <fieldset className="space-y-3 rounded-2xl p-4 ring-1 ring-ink/10">
         <legend className="px-1 text-sm font-semibold">Day scholars</legend>
         <label className="block">
@@ -80,16 +106,6 @@ export default function EventForm({ event, members, results, wifi }: { event?: C
           <Field label="Buses get in at (optional)" name="busArrives" type="time" defaultValue={event?.busArrives} error={e.busArrives} />
           <Field label="Last bus leaves at (optional)" name="busLeaves" type="time" defaultValue={event?.busLeaves} error={e.busLeaves} />
         </div>
-        <TextArea
-          label="Schedule (optional, one item a line)"
-          name="schedule"
-          rows={4}
-          maxLength={3000}
-          defaultValue={event?.schedule}
-          error={e.schedule}
-          placeholder={"Day 1 10:00 | Kickoff | campus\nDay 1 20:00 | Mentor hour | anywhere"}
-          hint="Time | what | campus or anywhere. Times use the 24-hour clock."
-        />
       </fieldset>
       <fieldset className="space-y-3 rounded-2xl p-4 ring-1 ring-ink/10">
         <legend className="px-1 text-sm font-semibold">Snacks</legend>
@@ -155,14 +171,14 @@ export default function EventForm({ event, members, results, wifi }: { event?: C
         </div>
       </fieldset>
       <Field
-        label="Short summary"
+        label="Short summary (required)"
         name="summary"
         defaultValue={event?.summary}
         maxLength={200}
         hint="One line shown on the events list"
         error={e.summary}
       />
-      <TextArea label="Full description" name="description" rows={5} defaultValue={event?.description} maxLength={5000} error={e.description} hint="Markdown works: # headings, **bold**, - lists, [links](https://…), tables." />
+      <TextArea label="Full description (required)" name="description" rows={5} defaultValue={event?.description} maxLength={5000} error={e.description} hint="Markdown works: # headings, **bold**, - lists, [links](https://…), tables." />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Poster image URL" name="posterUrl" type="url" defaultValue={event?.posterUrl} placeholder="https://…" error={e.posterUrl} />
         <Field

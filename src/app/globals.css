@@ -5,16 +5,16 @@
 
 /* Theme colours. Components use paper / ink / surface, so switching these flips the whole site. */
 :root {
-  --paper: #f3f2ee; /* page background */
-  --ink: #111111; /* text and dark buttons */
+  --paper: #f0f0f0; /* page background: the brand's off-white */
+  --ink: #1e1e1e; /* text and dark buttons */
   --surface: #ffffff; /* cards, inputs, light buttons */
   --success: #1e7e34;
   color-scheme: light;
 }
 .dark {
-  --paper: #111113;
+  --paper: #1e1e1e;
   --ink: #ecebe6;
-  --surface: #1c1c1f;
+  --surface: #2a2a2c;
   --success: #81c995;
   color-scheme: dark;
 }

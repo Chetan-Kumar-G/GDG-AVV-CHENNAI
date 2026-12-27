@@ -1,3 +1,5 @@
+import Avatar from "@/components/portal/Avatar";
+import { linesOf, parseSpeakers } from "@/lib/brand";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -9,7 +11,7 @@ import { announceResults } from "@/lib/notify";
 import { pushPublicKey } from "@/lib/push";
 import { isDbConfigured } from "@/lib/db/firestore";
 import { getPublicEvent } from "@/lib/events-data";
-import { eventEnd, KIND_COLORS, questionsOpen } from "@/lib/events";
+import { eventEnd, KIND_COLORS, questionsOpen, type ClubEvent } from "@/lib/events";
 import { DAY_PLANS, isDayPlan, parseSchedule } from "@/lib/dayplan";
 import RsvpPanel from "@/components/portal/RsvpPanel";
 import { PhotoCarousel } from "@/components/showcase";
@@ -204,6 +206,7 @@ async function Content({ params }: { params: PageProps<"/events/[slug]">["params
               <Markdown text={e.description} />
             </section>
           )}
+          <People event={e} />
           {videos.length > 0 && (
             <section className="mt-10 grid gap-4" aria-label="Videos">
               {videos.map((src, i) => (
@@ -250,5 +253,60 @@ async function Content({ params }: { params: PageProps<"/events/[slug]">["params
         </div>
       </div>
     </main>
+  );
+}
+
+/** Who is speaking, who it's for, what you'll learn and what to bring. */
+function People({ event }: { event: ClubEvent }) {
+  const speakers = parseSpeakers(event.speakers);
+  const lists = [
+    ["You'll leave with", linesOf(event.takeaways)],
+    ["Bring or set up", linesOf(event.prerequisites)],
+  ] as const;
+  const card = "mt-6 rounded-3xl bg-surface p-6 ring-1 ring-ink/5";
+  return (
+    <>
+      {speakers.length > 0 && (
+        <section className={card}>
+          <h2 className="text-2xl font-semibold">Speakers</h2>
+          <ul className="mt-4 space-y-4">
+            {speakers.map((s) => (
+              <li key={s.name + s.talk} className="flex gap-4">
+                <Avatar name={s.name} url={s.photo || undefined} size={56} />
+                <div className="min-w-0">
+                  <p className="font-semibold">{s.name}</p>
+                  <p className="text-sm text-ink/60">{s.title}</p>
+                  <p className="mt-1">{s.talk}</p>
+                  {s.bio && <p className="mt-1 text-sm text-ink/70">{s.bio}</p>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {(event.audience || lists.some(([, items]) => items.length)) && (
+        <section className={card}>
+          {event.audience && (
+            <>
+              <h2 className="text-2xl font-semibold">Who it&apos;s for</h2>
+              <p className="mt-2">{event.audience}</p>
+            </>
+          )}
+          {lists.map(
+            ([title, items]) =>
+              items.length > 0 && (
+                <div key={title} className="mt-5 first:mt-0">
+                  <h3 className="font-semibold">{title}</h3>
+                  <ul className="mt-2 list-disc space-y-1 pl-5 text-ink/80">
+                    {items.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              ),
+          )}
+        </section>
+      )}
+    </>
   );
 }

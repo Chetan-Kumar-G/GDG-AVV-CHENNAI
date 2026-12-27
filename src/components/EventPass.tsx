@@ -4,6 +4,8 @@
 import dynamic from "next/dynamic";
 import { useRef, useState, useSyncExternalStore } from "react";
 import TearTicket from "./bits/TearTicket";
+import { INK, mark, OFF_WHITE, PALETTES, shapes, sharpPhoto, toneFor } from "@/lib/brand";
+import { site } from "@/lib/site";
 
 const Lanyard = dynamic(() => import("./bits/Lanyard"), { ssr: false });
 
@@ -123,6 +125,7 @@ const loadImage = (src: string) =>
   new Promise<HTMLImageElement | null>((done) => {
     if (!src) return done(null);
     const img = new Image();
+    img.referrerPolicy = "no-referrer";
     img.crossOrigin = "anonymous"; // a photo without this would stop the badge being saved
     img.onload = () => done(img);
     img.onerror = () => done(null);
@@ -136,47 +139,54 @@ async function drawBadge({ name, role, event, when, photo }: BadgeProps) {
   canvas.width = 800;
   canvas.height = 1125;
   const c = canvas.getContext("2d")!;
-  const picture = await loadImage(photo);
-  c.fillStyle = "#ffffff";
+  const { core, halftone, pastel } = PALETTES[toneFor(event)];
+  const family = getComputedStyle(document.body).fontFamily;
+  const art =
+    mark(48, 56, 150) +
+    shapes.card(48, 210, 704, 560, 40, "#ffffff") +
+    shapes.pill(48, 800, 320, 88, core) +
+    shapes.globe(110, 1010, 62) +
+    shapes.dots(250, 975, 34, 3, halftone) +
+    shapes.scallops(216, 1062, 39, 3);
+  const [picture, decor] = await Promise.all([
+    loadImage(sharpPhoto(photo, 800)),
+    loadImage(`data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1125">${art}</svg>`)}`),
+  ]);
+  c.fillStyle = pastel;
   c.fillRect(0, 0, 800, 1125);
-  c.fillStyle = "#1a73e8";
-  c.fillRect(0, 0, 800, 330);
-  c.textAlign = "center";
-  const line = (text: string, y: number, size: number, color: string, weight = 400) => {
+  if (decor) c.drawImage(decor, 0, 0);
+  const text = (words: string, x: number, y: number, size: number, color: string, weight = 400, width = 640) => {
     c.fillStyle = color;
-    c.font = `${weight} ${size}px system-ui, sans-serif`;
-    c.fillText(text, 400, y, 700);
+    c.font = `${weight} ${size}px ${family}`;
+    c.fillText(words, x, y, width);
   };
-  line("GDG on Campus", 190, 56, "#ffffff", 700);
+  text("Google Developer Group", 220, 98, 38, INK);
+  text(`On Campus · ${site.college}`, 220, 138, 24, INK, 400, 530);
   c.save();
   c.beginPath();
-  c.arc(400, 380, 150, 0, Math.PI * 2);
-  c.fillStyle = "#ffffff";
+  c.arc(400, 400, 140, 0, Math.PI * 2);
+  c.fillStyle = OFF_WHITE;
   c.fill();
-  c.beginPath();
-  c.arc(400, 380, 138, 0, Math.PI * 2);
+  c.lineWidth = 4;
+  c.strokeStyle = INK;
+  c.stroke();
   c.clip();
-  c.fillStyle = "#e8f0fe";
-  c.fillRect(262, 242, 276, 276);
   if (picture) {
     const side = Math.min(picture.width, picture.height);
-    c.drawImage(picture, (picture.width - side) / 2, (picture.height - side) / 2, side, side, 262, 242, 276, 276);
+    c.drawImage(picture, (picture.width - side) / 2, (picture.height - side) / 2, side, side, 260, 260, 280, 280);
   } else {
+    c.textAlign = "center";
     c.textBaseline = "middle";
-    line(name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase(), 384, 110, "#1a73e8", 700);
+    text(name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase(), 400, 404, 110, INK, 700);
   }
   c.restore();
+  c.textAlign = "center";
   c.textBaseline = "alphabetic";
-  line(name, 650, 80, "#111111", 700);
-  line(role, 715, 40, "#5f6368");
-  c.fillStyle = "#e0e0e0";
-  c.fillRect(120, 780, 560, 3);
-  line(event, 870, 48, "#111111", 600);
-  line(when, 935, 34, "#5f6368");
-  ["#4285F4", "#EA4335", "#F9AB00", "#34A853"].forEach((color, i) => {
-    c.fillStyle = color;
-    c.fillRect(i * 200, 1075, 200, 50);
-  });
+  text(name, 400, 636, 68, INK, 700);
+  text(event, 400, 697, 36, INK);
+  text(when, 400, 740, 28, "#5f6368");
+  c.textBaseline = "middle";
+  text(role, 208, 846, 38, "#ffffff", 700, 280);
   return canvas.toDataURL("image/png");
 }
 

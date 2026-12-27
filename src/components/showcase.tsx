@@ -4,6 +4,7 @@
 import dynamic from "next/dynamic";
 import { type ReactNode } from "react";
 import SpotlightCard from "./bits/SpotlightCard";
+import { sharpPhoto } from "@/lib/brand";
 
 const DomeGallery = dynamic(() => import("./bits/DomeGallery"), { ssr: false });
 const DepthCarousel = dynamic(() => import("./bits/DepthCarousel"), { ssr: false });
@@ -43,7 +44,7 @@ export function TeamCard({ children }: { children: ReactNode }) {
 
 export function MemberCard({ name, title, photo, link, linkLabel = "Visit" }: { name: string; title: string; photo: string; link?: string; linkLabel?: string }) {
   // Google hands out thumbnails; ask for one big enough to fill the card.
-  const large = photo.includes("googleusercontent.com") ? photo.replace(/=s\d+(-c)?$/, "=s600-c") : photo;
+  const large = sharpPhoto(photo, 600);
   return (
     <ProfileCard
       name={name}

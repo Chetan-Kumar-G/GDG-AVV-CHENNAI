@@ -5,9 +5,9 @@ import { listTeam } from "@/lib/db/users";
 import { toMember, type Member } from "@/lib/members";
 import PortalHeader from "@/components/portal/PortalHeader";
 import SiteFooter from "@/components/SiteFooter";
-import Avatar from "@/components/portal/Avatar";
+import PhotoFrame from "@/components/brand/PhotoFrame";
 import IntroVideo from "@/components/IntroVideo";
-import { MemberCard, TeamCard } from "@/components/showcase";
+import { TeamCard } from "@/components/showcase";
 import { site } from "@/lib/site";
 
 export const metadata = { title: `Team · ${site.chapter}`, description: `The people behind ${site.chapter}.` };
@@ -54,23 +54,12 @@ async function Members() {
       {members.map((m) => (
         <li key={m.id}>
           <TeamCard>
-          {m.avatarUrl ? (
-            <div className="flex flex-col items-center">
-              <h2 className="sr-only">{m.name}</h2>
-              <MemberCard name={m.name} title={m.team ? `${m.designation} · ${m.team}` : m.designation} photo={m.avatarUrl} />
-            </div>
-          ) : (
-            <div className="flex items-center gap-4">
-              <Avatar name={m.name} size={60} />
-              <div className="min-w-0">
-                <h2 className="truncate font-semibold">{m.name}</h2>
-                <p className="text-sm text-ink/60">
-                  {m.designation}
-                  {m.team ? ` · ${m.team}` : ""}
-                </p>
-              </div>
-            </div>
-          )}
+          <PhotoFrame name={m.name} photo={m.avatarUrl || undefined} />
+          <h2 className="mt-4 truncate text-lg font-semibold">{m.name}</h2>
+          <p className="text-sm text-ink/60">
+            {m.designation}
+            {m.team ? ` · ${m.team}` : ""}
+          </p>
           {m.bio && <p className="mt-4 text-sm text-ink/75">{m.bio}</p>}
           {m.skills.length > 0 && (
             <ul className="mt-4 flex flex-wrap gap-1.5">
